@@ -1,0 +1,51 @@
+name: Build Unsigned iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Organize files into folders
+        run: |
+          mkdir -p Shared TuVung1000App TuVung1000Widget
+          mv -n WordModel.swift SpeechManager.swift words.json Shared/ || true
+          mv -n TuVung1000App.swift ContentView.swift TuVung1000.entitlements TuVung1000App/ || true
+          mv -n TuVung1000Widget.swift TuVung1000Widget.entitlements TuVung1000Widget/ || true
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build iOS App (unsigned)
+        run: |
+          xcodebuild \
+            -project TuVung1000.xcodeproj \
+            -scheme TuVung1000 \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/TuVung1000.app Payload/
+          zip -r TuVung1000.ipa Payload
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TuVung1000-IPA
+          path: TuVung1000.ipa
