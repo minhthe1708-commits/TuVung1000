@@ -12,12 +12,689 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Organize files and fix Widget Info.plist
+      - name: Organize files and update app with Settings
         run: |
           mkdir -p Shared TuVung1000App TuVung1000Widget
           mv -n WordModel.swift SpeechManager.swift words.json Shared/ || true
           mv -n TuVung1000App.swift ContentView.swift TuVung1000.entitlements TuVung1000App/ || true
           mv -n TuVung1000Widget.swift TuVung1000Widget.entitlements TuVung1000Widget/ || true
+
+          cat << 'EOF' > Shared/WordModel.swift
+          import Foundation
+          import WidgetKit
+
+          struct WordItem: Codable, Identifiable, Hashable {
+              let id: Int
+              let word: String
+              let ipa: String
+              let vi: String
+              let ex: String
+              var isCustom: Bool?
+          }
+
+          final class WordStore {
+              static let shared = WordStore()
+              static let appGroupID = "group.com.tuvung1000.shared"
+
+              private let currentIndexKey = "currentWordIndex"
+              private let learnedIDsKey = "learnedWordIDs"
+              private let speechRateKey = "speechRate"
+              private let customWordsKey = "customWordsData"
+              private let autoSpeakKey = "autoSpeakOnNext"
+              private let widgetUnlearnedKey = "widgetUnlearnedOnly"
+              private let refreshMinutesKey = "refreshMinutes"
+
+              private var defaults: UserDefaults {
+                  UserDefaults(suiteName: Self.appGroupID) ?? .standard
+              }
+
+              private lazy var builtInWords: [WordItem] = {
+                  guard let url = Bundle.main.url(forResource: "words", withExtension: "json"),
+                        let data = try? Data(contentsOf: url),
+                        let decoded = try? JSONDecoder().decode([WordItem].self, from: data) else {
+                      return [
+                          WordItem(id: 1, word: "Confirm", ipa: "/kənˈfɜːrm/", vi: "Xác nhận", ex: "Please confirm the order.")
+                      ]
+                  }
+                  return decoded
+              }()
+
+              var customWords: [WordItem] {
+                  get {
+                      guard let data = defaults.data(forKey: customWordsKey),
+                            let decoded = try? JSONDecoder().decode([WordItem].self, from: data) else {
+                          return []
+                      }
+                      return decoded
+                  }
+                  set {
+                      if let data = try? JSONEncoder().encode(newValue) {
+                          defaults.set(data, forKey: customWordsKey)
+                      }
+                  }
+              }
+
+              var allWords: [WordItem] {
+                  builtInWords + customWords
+              }
+
+              var currentIndex: Int {
+                  get {
+                      let idx = defaults.integer(forKey: currentIndexKey)
+                      return (0..<allWords.count).contains(idx) ? idx : 0
+                  }
+                  set {
+                      defaults.set(newValue, forKey: currentIndexKey)
+                  }
+              }
+
+              var currentWord: WordItem {
+                  let list = allWords
+                  guard !list.isEmpty else {
+                      return WordItem(id: 1, word: "Hello", ipa: "/həˈloʊ/", vi: "Xin chào", ex: "Hello!")
+                  }
+                  let idx = (0..<list.count).contains(currentIndex) ? currentIndex : 0
+                  return list[idx]
+              }
+
+              var speechRate: Float {
+                  get {
+                      let saved = defaults.float(forKey: speechRateKey)
+                      return saved > 0 ? saved : 0.38
+                  }
+                  set {
+                      defaults.set(newValue, forKey: speechRateKey)
+                  }
+              }
+
+              var autoSpeakOnNext: Bool {
+                  get {
+                      defaults.object(forKey: autoSpeakKey) == nil ? true : defaults.bool(forKey: autoSpeakKey)
+                  }
+                  set {
+                      defaults.set(newValue, forKey: autoSpeakKey)
+                  }
+              }
+
+              var widgetUnlearnedOnly: Bool {
+                  get {
+                      defaults.bool(forKey: widgetUnlearnedKey)
+                  }
+                  set {
+                      defaults.set(newValue, forKey: widgetUnlearnedKey)
+                      WidgetCenter.shared.reloadAllTimelines()
+                  }
+              }
+
+              var refreshMinutes: Int {
+                  get {
+                      let val = defaults.integer(forKey: refreshMinutesKey)
+                      return val > 0 ? val : 30
+                  }
+                  set {
+                      defaults.set(newValue, forKey: refreshMinutesKey)
+                      WidgetCenter.shared.reloadAllTimelines()
+                  }
+              }
+
+              var learnedIDs: Set<Int> {
+                  get {
+                      let arr = defaults.array(forKey: learnedIDsKey) as? [Int] ?? []
+                      return Set(arr)
+                  }
+                  set {
+                      defaults.set(Array(newValue), forKey: learnedIDsKey)
+                  }
+              }
+
+              @discardableResult
+              func pickRandomNext(unlearnedOnly: Bool = false) -> WordItem {
+                  let list = allWords
+                  guard list.count > 1 else { return currentWord }
+                  let learned = learnedIDs
+                  var candidates = Array(0..<list.count)
+                  if unlearnedOnly {
+                      let unlearned = candidates.filter { !learned.contains(list[$0].id) }
+                      if !unlearned.isEmpty {
+                          candidates = unlearned
+                      }
+                  }
+                  var next = candidates.randomElement() ?? 0
+                  if candidates.count > 1 && next == currentIndex {
+                      let pos = candidates.firstIndex(of: currentIndex) ?? 0
+                      next = candidates[(pos + 1) % candidates.count]
+                  }
+                  currentIndex = next
+                  WidgetCenter.shared.reloadAllTimelines()
+                  return currentWord
+              }
+
+              func selectWord(id: Int) {
+                  if let idx = allWords.firstIndex(where: { $0.id == id }) {
+                      currentIndex = idx
+                      WidgetCenter.shared.reloadAllTimelines()
+                  }
+              }
+
+              func toggleLearned(id: Int) {
+                  var set = learnedIDs
+                  if set.contains(id) {
+                      set.remove(id)
+                  } else {
+                      set.insert(id)
+                  }
+                  learnedIDs = set
+              }
+
+              func resetLearned() {
+                  learnedIDs = []
+              }
+
+              func addCustomWord(word: String, ipa: String, vi: String, ex: String) {
+                  let w = word.trimmingCharacters(in: .whitespacesAndNewlines)
+                  let v = vi.trimmingCharacters(in: .whitespacesAndNewlines)
+                  guard !w.isEmpty, !v.isEmpty else { return }
+                  var current = customWords
+                  let nextID = max(1000, (allWords.map(\.id).max() ?? 1000)) + 1
+                  let item = WordItem(
+                      id: nextID,
+                      word: w,
+                      ipa: ipa.trimmingCharacters(in: .whitespacesAndNewlines),
+                      vi: v,
+                      ex: ex.trimmingCharacters(in: .whitespacesAndNewlines),
+                      isCustom: true
+                  )
+                  current.append(item)
+                  customWords = current
+                  WidgetCenter.shared.reloadAllTimelines()
+              }
+
+              @discardableResult
+              func importBulk(text: String) -> Int {
+                  let lines = text.components(separatedBy: .newlines)
+                  var current = customWords
+                  var nextID = max(1000, (allWords.map(\.id).max() ?? 1000)) + 1
+                  var added = 0
+                  for line in lines {
+                      let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+                      if trimmed.isEmpty { continue }
+                      let parts = trimmed.components(separatedBy: "|").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                      if parts.count >= 2 && !parts[0].isEmpty && !parts[1].isEmpty {
+                          let word = parts[0]
+                          let ipa = parts.count >= 3 ? parts[1] : ""
+                          let vi = parts.count >= 3 ? parts[2] : parts[1]
+                          let ex = parts.count >= 4 ? parts[3] : ""
+                          current.append(WordItem(id: nextID, word: word, ipa: ipa, vi: vi, ex: ex, isCustom: true))
+                          nextID += 1
+                          added += 1
+                      }
+                  }
+                  if added > 0 {
+                      customWords = current
+                      WidgetCenter.shared.reloadAllTimelines()
+                  }
+                  return added
+              }
+
+              func removeCustomWord(id: Int) {
+                  var current = customWords
+                  current.removeAll { $0.id == id }
+                  customWords = current
+                  if currentIndex >= allWords.count {
+                      currentIndex = 0
+                  }
+                  WidgetCenter.shared.reloadAllTimelines()
+              }
+          }
+          EOF
+
+          cat << 'EOF' > TuVung1000App/ContentView.swift
+          import SwiftUI
+
+          struct ContentView: View {
+              @Environment(\.scenePhase) private var scenePhase
+              @State private var currentWord: WordItem = WordStore.shared.currentWord
+              @State private var learnedIDs: Set<Int> = WordStore.shared.learnedIDs
+              @State private var speechRate: Float = WordStore.shared.speechRate
+              @State private var autoSpeakOnNext: Bool = WordStore.shared.autoSpeakOnNext
+              @State private var searchText: String = ""
+              @State private var showSearch: Bool = false
+              @State private var showSettings: Bool = false
+
+              private let store = WordStore.shared
+              private let speech = SpeechManager.shared
+
+              var filteredWords: [WordItem] {
+                  guard !searchText.trimmingCharacters(in: .whitespaces).isEmpty else {
+                      return store.allWords
+                  }
+                  let q = searchText.lowercased()
+                  return store.allWords.filter {
+                      $0.word.lowercased().contains(q) || $0.vi.lowercased().contains(q)
+                  }
+              }
+
+              var body: some View {
+                  NavigationStack {
+                      VStack(spacing: 18) {
+                          HStack {
+                              Text("Đã thuộc: \(learnedIDs.count)/\(store.allWords.count)")
+                                  .font(.subheadline.weight(.medium))
+                                  .foregroundStyle(.secondary)
+                              Spacer()
+                              Text("#\(currentWord.id)")
+                                  .font(.caption.monospacedDigit())
+                                  .padding(.horizontal, 10)
+                                  .padding(.vertical, 4)
+                                  .background(.ultraThinMaterial, in: Capsule())
+                          }
+
+                          VStack(alignment: .leading, spacing: 12) {
+                              HStack(alignment: .top) {
+                                  VStack(alignment: .leading, spacing: 4) {
+                                      Text(currentWord.word)
+                                          .font(.system(size: 34, weight: .bold))
+                                          .foregroundStyle(.white)
+                                      if !currentWord.ipa.isEmpty {
+                                          Text(currentWord.ipa)
+                                              .font(.title3)
+                                              .foregroundStyle(Color(red: 1.0, green: 0.84, blue: 0.04))
+                                      }
+                                  }
+                                  Spacer()
+                                  Button {
+                                      store.toggleLearned(id: currentWord.id)
+                                      learnedIDs = store.learnedIDs
+                                  } label: {
+                                      Image(systemName: learnedIDs.contains(currentWord.id) ? "checkmark.circle.fill" : "circle")
+                                          .font(.title2)
+                                          .foregroundStyle(learnedIDs.contains(currentWord.id) ? .green : .gray)
+                                  }
+                              }
+
+                              Divider().overlay(.white.opacity(0.15))
+
+                              Text(currentWord.vi)
+                                  .font(.title2.weight(.semibold))
+                                  .foregroundStyle(Color(red: 0.19, green: 0.82, blue: 0.35))
+
+                              if !currentWord.ex.isEmpty {
+                                  Text(currentWord.ex)
+                                      .font(.body.italic())
+                                      .foregroundStyle(.white.opacity(0.8))
+                              }
+                          }
+                          .padding(22)
+                          .frame(maxWidth: .infinity, alignment: .leading)
+                          .background(Color(red: 0.11, green: 0.11, blue: 0.12), in: RoundedRectangle(cornerRadius: 20))
+
+                          HStack(spacing: 12) {
+                              Button {
+                                  speech.speak(currentWord.word, rate: speechRate)
+                              } label: {
+                                  Label("Đọc từ", systemImage: "speaker.wave.2.fill")
+                                      .frame(maxWidth: .infinity)
+                              }
+                              .buttonStyle(.borderedProminent)
+                              .tint(.blue)
+
+                              Button {
+                                  let target = currentWord.ex.isEmpty ? currentWord.word : currentWord.ex
+                                  speech.speak(target, rate: speechRate)
+                              } label: {
+                                  Label("Đọc ví dụ", systemImage: "text.bubble.fill")
+                                      .frame(maxWidth: .infinity)
+                              }
+                              .buttonStyle(.bordered)
+                          }
+
+                          Button {
+                              currentWord = store.pickRandomNext(unlearnedOnly: store.widgetUnlearnedOnly)
+                              if autoSpeakOnNext {
+                                  speech.speak(currentWord.word, rate: speechRate)
+                              }
+                          } label: {
+                              Label("Đổi từ mới", systemImage: "arrow.triangle.2.circlepath")
+                                  .font(.headline)
+                                  .frame(maxWidth: .infinity)
+                                  .padding(.vertical, 6)
+                          }
+                          .buttonStyle(.borderedProminent)
+                          .tint(.orange)
+
+                          VStack(alignment: .leading, spacing: 6) {
+                              HStack {
+                                  Text("Tốc độ giọng đọc")
+                                      .font(.subheadline.weight(.medium))
+                                  Spacer()
+                                  Text(String(format: "%.2fx", speechRate * 2))
+                                      .font(.caption.monospacedDigit())
+                                      .foregroundStyle(.secondary)
+                              }
+                              HStack {
+                                  Text("Chậm").font(.caption).foregroundStyle(.secondary)
+                                  Slider(value: $speechRate, in: 0.25...0.55, step: 0.02)
+                                      .onChange(of: speechRate) { _, newValue in
+                                          store.speechRate = newValue
+                                      }
+                                  Text("Nhanh").font(.caption).foregroundStyle(.secondary)
+                              }
+                          }
+                          .padding()
+                          .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
+
+                          Spacer()
+                      }
+                      .padding()
+                      .navigationTitle("1.000 Từ Tiếng Anh")
+                      .toolbar {
+                          ToolbarItemGroup(placement: .topBarTrailing) {
+                              Button {
+                                  showSearch = true
+                              } label: {
+                                  Image(systemName: "magnifyingglass")
+                              }
+                              Button {
+                                  showSettings = true
+                              } label: {
+                                  Image(systemName: "gearshape")
+                              }
+                          }
+                      }
+                      .onChange(of: scenePhase) { _, phase in
+                          if phase == .active {
+                              syncFromStore()
+                          }
+                      }
+                      .onOpenURL { url in
+                          syncFromStore()
+                          if url.host == "speak" {
+                              speech.speak(currentWord.word, rate: speechRate)
+                          }
+                      }
+                      .sheet(isPresented: $showSearch) {
+                          NavigationStack {
+                              List(filteredWords) { item in
+                                  Button {
+                                      store.selectWord(id: item.id)
+                                      currentWord = item
+                                      showSearch = false
+                                  } label: {
+                                      HStack {
+                                          VStack(alignment: .leading) {
+                                              Text(item.word).font(.headline)
+                                              Text(item.vi).font(.subheadline).foregroundStyle(.secondary)
+                                          }
+                                          Spacer()
+                                          if learnedIDs.contains(item.id) {
+                                              Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                                          }
+                                      }
+                                  }
+                                  .foregroundStyle(.primary)
+                              }
+                              .searchable(text: $searchText, prompt: "Tìm từ tiếng Anh hoặc tiếng Việt")
+                              .navigationTitle("Danh sách \(store.allWords.count) từ")
+                              .toolbar {
+                                  ToolbarItem(placement: .topBarTrailing) {
+                                      Button("Đóng") { showSearch = false }
+                                  }
+                              }
+                          }
+                      }
+                      .sheet(isPresented: $showSettings, onDismiss: {
+                          syncFromStore()
+                      }) {
+                          SettingsView()
+                      }
+                  }
+              }
+
+              private func syncFromStore() {
+                  currentWord = store.currentWord
+                  speechRate = store.speechRate
+                  learnedIDs = store.learnedIDs
+                  autoSpeakOnNext = store.autoSpeakOnNext
+              }
+          }
+
+          struct SettingsView: View {
+              @Environment(\.dismiss) private var dismiss
+              @State private var newWord: String = ""
+              @State private var newIPA: String = ""
+              @State private var newVi: String = ""
+              @State private var newEx: String = ""
+              @State private var bulkText: String = ""
+              @State private var importMessage: String = ""
+
+              @State private var autoSpeak: Bool = WordStore.shared.autoSpeakOnNext
+              @State private var unlearnedOnly: Bool = WordStore.shared.widgetUnlearnedOnly
+              @State private var refreshMinutes: Int = WordStore.shared.refreshMinutes
+              @State private var customWords: [WordItem] = WordStore.shared.customWords
+              @State private var showResetConfirm: Bool = false
+
+              private let store = WordStore.shared
+
+              var body: some View {
+                  NavigationStack {
+                      Form {
+                          Section("Thêm 1 từ mới") {
+                              TextField("Từ tiếng Anh (vd: Sample)", text: $newWord)
+                                  .textInputAutocapitalization(.never)
+                              TextField("Phiên âm IPA (tùy chọn)", text: $newIPA)
+                                  .textInputAutocapitalization(.never)
+                              TextField("Nghĩa tiếng Việt (vd: Hàng mẫu)", text: $newVi)
+                              TextField("Câu ví dụ (tùy chọn)", text: $newEx)
+                              Button("Thêm vào kho từ vựng") {
+                                  store.addCustomWord(word: newWord, ipa: newIPA, vi: newVi, ex: newEx)
+                                  newWord = ""; newIPA = ""; newVi = ""; newEx = ""
+                                  customWords = store.customWords
+                                  importMessage = "Đã thêm 1 từ mới!"
+                              }
+                              .disabled(newWord.trimmingCharacters(in: .whitespaces).isEmpty || newVi.trimmingCharacters(in: .whitespaces).isEmpty)
+                          }
+
+                          Section {
+                              Text("Mỗi dòng 1 từ theo mẫu:\nTừ | Phiên âm | Nghĩa | Ví dụ\n(hoặc ngắn gọn: Từ | Nghĩa)")
+                                  .font(.caption)
+                                  .foregroundStyle(.secondary)
+                              TextEditor(text: $bulkText)
+                                  .frame(minHeight: 110)
+                                  .font(.callout)
+                              Button("Nạp danh sách từ") {
+                                  let count = store.importBulk(text: bulkText)
+                                  customWords = store.customWords
+                                  if count > 0 {
+                                      bulkText = ""
+                                      importMessage = "Đã nạp thành công \(count) từ mới!"
+                                  } else {
+                                      importMessage = "Không nhận diện được dòng hợp lệ (cần dấu |)."
+                                  }
+                              }
+                              .disabled(bulkText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                              if !importMessage.isEmpty {
+                                  Text(importMessage)
+                                      .font(.caption.weight(.medium))
+                                      .foregroundStyle(.green)
+                              }
+                          } header: {
+                              Text("Nạp hàng loạt nhiều từ")
+                          }
+
+                          if !customWords.isEmpty {
+                              Section("Từ bạn đã tự thêm (\(customWords.count))") {
+                                  ForEach(customWords) { item in
+                                      HStack {
+                                          VStack(alignment: .leading) {
+                                              Text(item.word).font(.headline)
+                                              Text(item.vi).font(.caption).foregroundStyle(.secondary)
+                                          }
+                                          Spacer()
+                                          Button(role: .destructive) {
+                                              store.removeCustomWord(id: item.id)
+                                              customWords = store.customWords
+                                          } label: {
+                                              Image(systemName: "trash")
+                                          }
+                                      }
+                                  }
+                              }
+                          }
+
+                          Section("Cài đặt học & Widget") {
+                              Toggle("Tự động đọc khi bấm Đổi từ", isOn: $autoSpeak)
+                                  .onChange(of: autoSpeak) { _, val in
+                                      store.autoSpeakOnNext = val
+                                  }
+                              Toggle("Chỉ hiện từ chưa thuộc trên Widget", isOn: $unlearnedOnly)
+                                  .onChange(of: unlearnedOnly) { _, val in
+                                      store.widgetUnlearnedOnly = val
+                                  }
+                              Picker("Chu kỳ tự đổi từ trên Widget", selection: $refreshMinutes) {
+                                  Text("15 phút").tag(15)
+                                  Text("30 phút").tag(30)
+                                  Text("1 giờ").tag(60)
+                                  Text("2 giờ").tag(120)
+                              }
+                              .onChange(of: refreshMinutes) { _, val in
+                                  store.refreshMinutes = val
+                              }
+                          }
+
+                          Section("Dữ liệu học tập") {
+                              Button("Đặt lại tiến độ Đã thuộc", role: .destructive) {
+                                  showResetConfirm = true
+                              }
+                          }
+                      }
+                      .navigationTitle("Cài đặt")
+                      .toolbar {
+                          ToolbarItem(placement: .topBarTrailing) {
+                              Button("Xong") { dismiss() }
+                          }
+                      }
+                      .confirmationDialog("Xóa toàn bộ đánh dấu Đã thuộc?", isPresented: $showResetConfirm, titleVisibility: .visible) {
+                          Button("Đặt lại", role: .destructive) {
+                              store.resetLearned()
+                          }
+                          Button("Hủy", role: .cancel) {}
+                      }
+                  }
+              }
+          }
+          EOF
+
+          cat << 'EOF' > TuVung1000Widget/TuVung1000Widget.swift
+          import WidgetKit
+          import SwiftUI
+          import AppIntents
+
+          struct NextWordIntent: AppIntent {
+              static var title: LocalizedStringResource = "Đổi từ mới"
+              static var description = IntentDescription("Chuyển sang một từ tiếng Anh ngẫu nhiên khác.")
+
+              func perform() async throws -> some IntentResult {
+                  WordStore.shared.pickRandomNext(unlearnedOnly: WordStore.shared.widgetUnlearnedOnly)
+                  return .result()
+              }
+          }
+
+          struct WordEntry: TimelineEntry {
+              let date: Date
+              let item: WordItem
+          }
+
+          struct WordProvider: TimelineProvider {
+              func placeholder(in context: Context) -> WordEntry {
+                  WordEntry(date: .now, item: WordStore.shared.currentWord)
+              }
+
+              func getSnapshot(in context: Context, completion: @escaping (WordEntry) -> Void) {
+                  completion(WordEntry(date: .now, item: WordStore.shared.currentWord))
+              }
+
+              func getTimeline(in context: Context, completion: @escaping (Timeline<WordEntry>) -> Void) {
+                  let current = WordStore.shared.currentWord
+                  let entry = WordEntry(date: .now, item: current)
+                  let mins = WordStore.shared.refreshMinutes
+                  let nextUpdate = Calendar.current.date(byAdding: .minute, value: mins, to: .now) ?? .now.addingTimeInterval(Double(mins * 60))
+                  completion(Timeline(entries: [entry], policy: .after(nextUpdate)))
+              }
+          }
+
+          struct TuVungWidgetEntryView: View {
+              @Environment(\.widgetFamily) var family
+              var entry: WordProvider.Entry
+
+              var body: some View {
+                  VStack(alignment: .leading, spacing: 4) {
+                      HStack(alignment: .center) {
+                          Text(entry.item.word)
+                              .font(.system(size: family == .systemSmall ? 18 : 22, weight: .bold))
+                              .foregroundStyle(.white)
+                              .lineLimit(1)
+                              .minimumScaleFactor(0.7)
+
+                          Spacer()
+
+                          if family != .systemSmall {
+                              Button(intent: NextWordIntent()) {
+                                  Label("Đổi từ", systemImage: "arrow.triangle.2.circlepath")
+                                      .font(.caption.weight(.semibold))
+                                      .padding(.horizontal, 8)
+                                      .padding(.vertical, 4)
+                                      .background(Color.white.opacity(0.15), in: Capsule())
+                                      .foregroundStyle(Color(red: 1.0, green: 0.84, blue: 0.04))
+                              }
+                              .buttonStyle(.plain)
+                          }
+                      }
+
+                      if !entry.item.ipa.isEmpty {
+                          Text(entry.item.ipa)
+                              .font(.caption)
+                              .foregroundStyle(Color(red: 1.0, green: 0.84, blue: 0.04))
+                      }
+
+                      Spacer(minLength: 2)
+
+                      Text(entry.item.vi)
+                          .font(.subheadline.weight(.semibold))
+                          .foregroundStyle(Color(red: 0.19, green: 0.82, blue: 0.35))
+                          .lineLimit(2)
+
+                      if family != .systemSmall {
+                          HStack {
+                              Text(entry.item.ex)
+                                  .font(.caption.italic())
+                                  .foregroundStyle(.white.opacity(0.75))
+                                  .lineLimit(2)
+                              Spacer()
+                              Text("#\(entry.item.id)")
+                                  .font(.caption2.monospacedDigit())
+                                  .foregroundStyle(.gray)
+                          }
+                      }
+                  }
+                  .widgetURL(URL(string: "tuvung1000://speak"))
+                  .containerBackground(Color(red: 0.11, green: 0.11, blue: 0.12), for: .widget)
+              }
+          }
+
+          @main
+          struct TuVung1000Widget: Widget {
+              let kind: String = "TuVung1000Widget"
+
+              var body: some WidgetConfiguration {
+                  StaticConfiguration(kind: kind, provider: WordProvider()) { entry in
+                      TuVungWidgetEntryView(entry: entry)
+                  }
+                  .configurationDisplayName("1.000 Từ Tiếng Anh")
+                  .description("Hiển thị từ vựng tiếng Anh kèm IPA, nghĩa tiếng Việt và nút đổi từ ngay trên màn hình.")
+                  .supportedFamilies([.systemSmall, .systemMedium])
+              }
+          }
+          EOF
 
           cat << 'EOF' > project.yml
           name: TuVung1000
@@ -33,6 +710,14 @@ jobs:
               sources:
                 - path: TuVung1000App
                 - path: Shared
+              info:
+                path: TuVung1000App/Info.plist
+                properties:
+                  CFBundleDisplayName: "1000 Từ"
+                  UILaunchScreen: {}
+                  CFBundleURLTypes:
+                    - CFBundleURLSchemes:
+                        - tuvung1000
               entitlements:
                 path: TuVung1000App/TuVung1000.entitlements
                 properties:
@@ -41,9 +726,6 @@ jobs:
               settings:
                 base:
                   PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app
-                  GENERATE_INFOPLIST_FILE: YES
-                  INFOPLIST_KEY_CFBundleDisplayName: "1000 Từ"
-                  INFOPLIST_KEY_UILaunchScreen_Generation: YES
                   SWIFT_VERSION: "5.0"
               dependencies:
                 - target: TuVung1000Widget
