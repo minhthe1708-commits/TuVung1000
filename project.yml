@@ -1,0 +1,49 @@
+name: TuVung1000
+options:
+  bundleIdPrefix: com.tuvung1000
+  deploymentTarget:
+    iOS: "17.0"
+
+targets:
+  TuVung1000:
+    type: application
+    platform: iOS
+    sources:
+      - path: TuVung1000App
+      - path: Shared
+    entitlements:
+      path: TuVung1000App/TuVung1000.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.tuvung1000.shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: "1000 Từ"
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        SWIFT_VERSION: "5.0"
+    dependencies:
+      - target: TuVung1000Widget
+
+  TuVung1000Widget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: TuVung1000Widget
+      - path: Shared/WordModel.swift
+      - path: Shared/words.json
+    entitlements:
+      path: TuVung1000Widget/TuVung1000Widget.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.tuvung1000.shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app.widget
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: "1000 Từ Widget"
+        INFOPLIST_KEY_NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        SWIFT_VERSION: "5.0"
+        SKIP_INSTALL: YES

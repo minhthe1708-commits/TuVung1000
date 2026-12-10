@@ -1,0 +1,7002 @@
+[
+  {
+    "id": 1,
+    "word": "Hello",
+    "ipa": "/həˈloʊ/",
+    "vi": "Xin chào",
+    "ex": "Hello, how are you?"
+  },
+  {
+    "id": 2,
+    "word": "Goodbye",
+    "ipa": "/ˌɡʊdˈbaɪ/",
+    "vi": "Tạm biệt",
+    "ex": "Goodbye, see you tomorrow."
+  },
+  {
+    "id": 3,
+    "word": "Please",
+    "ipa": "/pliːz/",
+    "vi": "Làm ơn / Vui lòng",
+    "ex": "Please help me with this."
+  },
+  {
+    "id": 4,
+    "word": "Thank",
+    "ipa": "/θæŋk/",
+    "vi": "Cảm ơn",
+    "ex": "Thank you very much."
+  },
+  {
+    "id": 5,
+    "word": "Sorry",
+    "ipa": "/ˈsɑːri/",
+    "vi": "Xin lỗi",
+    "ex": "Sorry, I am late."
+  },
+  {
+    "id": 6,
+    "word": "Excuse",
+    "ipa": "/ɪkˈskjuːz/",
+    "vi": "Xin phép / Thứ lỗi",
+    "ex": "Excuse me, where is the exit?"
+  },
+  {
+    "id": 7,
+    "word": "Yes",
+    "ipa": "/jes/",
+    "vi": "Vâng / Có",
+    "ex": "Yes, I understand."
+  },
+  {
+    "id": 8,
+    "word": "No",
+    "ipa": "/noʊ/",
+    "vi": "Không",
+    "ex": "No, thank you."
+  },
+  {
+    "id": 9,
+    "word": "Morning",
+    "ipa": "/ˈmɔːrnɪŋ/",
+    "vi": "Buổi sáng",
+    "ex": "Good morning, everyone."
+  },
+  {
+    "id": 10,
+    "word": "Afternoon",
+    "ipa": "/ˌæftərˈnuːn/",
+    "vi": "Buổi chiều",
+    "ex": "See you this afternoon."
+  },
+  {
+    "id": 11,
+    "word": "Evening",
+    "ipa": "/ˈiːvnɪŋ/",
+    "vi": "Buổi tối",
+    "ex": "Good evening, sir."
+  },
+  {
+    "id": 12,
+    "word": "Night",
+    "ipa": "/naɪt/",
+    "vi": "Ban đêm",
+    "ex": "Have a good night."
+  },
+  {
+    "id": 13,
+    "word": "Today",
+    "ipa": "/təˈdeɪ/",
+    "vi": "Hôm nay",
+    "ex": "I am busy today."
+  },
+  {
+    "id": 14,
+    "word": "Tomorrow",
+    "ipa": "/təˈmɔːroʊ/",
+    "vi": "Ngày mai",
+    "ex": "Let's meet tomorrow."
+  },
+  {
+    "id": 15,
+    "word": "Yesterday",
+    "ipa": "/ˈjestərdeɪ/",
+    "vi": "Hôm qua",
+    "ex": "I called you yesterday."
+  },
+  {
+    "id": 16,
+    "word": "Now",
+    "ipa": "/naʊ/",
+    "vi": "Bây giờ",
+    "ex": "I need it right now."
+  },
+  {
+    "id": 17,
+    "word": "Later",
+    "ipa": "/ˈleɪtər/",
+    "vi": "Sau này / Lát nữa",
+    "ex": "I will call you later."
+  },
+  {
+    "id": 18,
+    "word": "Soon",
+    "ipa": "/suːn/",
+    "vi": "Sớm",
+    "ex": "See you soon."
+  },
+  {
+    "id": 19,
+    "word": "Always",
+    "ipa": "/ˈɔːlweɪz/",
+    "vi": "Luôn luôn",
+    "ex": "She is always on time."
+  },
+  {
+    "id": 20,
+    "word": "Usually",
+    "ipa": "/ˈjuːʒuəli/",
+    "vi": "Thường xuyên",
+    "ex": "I usually drink coffee."
+  },
+  {
+    "id": 21,
+    "word": "Often",
+    "ipa": "/ˈɔːfn/",
+    "vi": "Thường",
+    "ex": "How often do you go there?"
+  },
+  {
+    "id": 22,
+    "word": "Sometimes",
+    "ipa": "/ˈsʌmtaɪmz/",
+    "vi": "Thỉnh thoảng",
+    "ex": "Sometimes I work from home."
+  },
+  {
+    "id": 23,
+    "word": "Never",
+    "ipa": "/ˈnevər/",
+    "vi": "Không bao giờ",
+    "ex": "I never skip breakfast."
+  },
+  {
+    "id": 24,
+    "word": "Early",
+    "ipa": "/ˈɜːrli/",
+    "vi": "Sớm",
+    "ex": "I arrived early today."
+  },
+  {
+    "id": 25,
+    "word": "Late",
+    "ipa": "/leɪt/",
+    "vi": "Muộn / Trễ",
+    "ex": "Don't be late for work."
+  },
+  {
+    "id": 26,
+    "word": "Time",
+    "ipa": "/taɪm/",
+    "vi": "Thời gian",
+    "ex": "What time is it?"
+  },
+  {
+    "id": 27,
+    "word": "Hour",
+    "ipa": "/ˈaʊər/",
+    "vi": "Giờ / Tiếng",
+    "ex": "Wait for one hour."
+  },
+  {
+    "id": 28,
+    "word": "Minute",
+    "ipa": "/ˈmɪnɪt/",
+    "vi": "Phút",
+    "ex": "Just give me a minute."
+  },
+  {
+    "id": 29,
+    "word": "Second",
+    "ipa": "/ˈsekənd/",
+    "vi": "Giây / Thứ hai",
+    "ex": "Wait a second, please."
+  },
+  {
+    "id": 30,
+    "word": "Day",
+    "ipa": "/deɪ/",
+    "vi": "Ngày",
+    "ex": "Have a nice day."
+  },
+  {
+    "id": 31,
+    "word": "Week",
+    "ipa": "/wiːk/",
+    "vi": "Tuần",
+    "ex": "See you next week."
+  },
+  {
+    "id": 32,
+    "word": "Month",
+    "ipa": "/mʌnθ/",
+    "vi": "Tháng",
+    "ex": "We pay every month."
+  },
+  {
+    "id": 33,
+    "word": "Year",
+    "ipa": "/jɪr/",
+    "vi": "Năm",
+    "ex": "Happy New Year!"
+  },
+  {
+    "id": 34,
+    "word": "Monday",
+    "ipa": "/ˈmʌndeɪ/",
+    "vi": "Thứ Hai",
+    "ex": "The meeting is on Monday."
+  },
+  {
+    "id": 35,
+    "word": "Tuesday",
+    "ipa": "/ˈtuːzdeɪ/",
+    "vi": "Thứ Ba",
+    "ex": "I am free on Tuesday."
+  },
+  {
+    "id": 36,
+    "word": "Wednesday",
+    "ipa": "/ˈwenzdeɪ/",
+    "vi": "Thứ Tư",
+    "ex": "Send it by Wednesday."
+  },
+  {
+    "id": 37,
+    "word": "Thursday",
+    "ipa": "/ˈθɜːrzdeɪ/",
+    "vi": "Thứ Năm",
+    "ex": "We ship on Thursday."
+  },
+  {
+    "id": 38,
+    "word": "Friday",
+    "ipa": "/ˈfraɪdeɪ/",
+    "vi": "Thứ Sáu",
+    "ex": "Friday is my favorite day."
+  },
+  {
+    "id": 39,
+    "word": "Saturday",
+    "ipa": "/ˈsætərdeɪ/",
+    "vi": "Thứ Bảy",
+    "ex": "I rest on Saturday."
+  },
+  {
+    "id": 40,
+    "word": "Sunday",
+    "ipa": "/ˈsʌndeɪ/",
+    "vi": "Chủ Nhật",
+    "ex": "Let's meet on Sunday."
+  },
+  {
+    "id": 41,
+    "word": "Name",
+    "ipa": "/neɪm/",
+    "vi": "Tên",
+    "ex": "What is your name?"
+  },
+  {
+    "id": 42,
+    "word": "Age",
+    "ipa": "/eɪdʒ/",
+    "vi": "Tuổi",
+    "ex": "What is his age?"
+  },
+  {
+    "id": 43,
+    "word": "Family",
+    "ipa": "/ˈfæməli/",
+    "vi": "Gia đình",
+    "ex": "I love my family."
+  },
+  {
+    "id": 44,
+    "word": "Friend",
+    "ipa": "/frend/",
+    "vi": "Bạn bè",
+    "ex": "He is my close friend."
+  },
+  {
+    "id": 45,
+    "word": "People",
+    "ipa": "/ˈpiːpl/",
+    "vi": "Mọi người",
+    "ex": "Many people like this."
+  },
+  {
+    "id": 46,
+    "word": "Man",
+    "ipa": "/mæn/",
+    "vi": "Đàn ông",
+    "ex": "That man is my boss."
+  },
+  {
+    "id": 47,
+    "word": "Woman",
+    "ipa": "/ˈwʊmən/",
+    "vi": "Phụ nữ",
+    "ex": "The woman is a manager."
+  },
+  {
+    "id": 48,
+    "word": "Child",
+    "ipa": "/tʃaɪld/",
+    "vi": "Trẻ em",
+    "ex": "This toy is for a child."
+  },
+  {
+    "id": 49,
+    "word": "Parent",
+    "ipa": "/ˈperənt/",
+    "vi": "Bố mẹ / Phụ huynh",
+    "ex": "I live with my parents."
+  },
+  {
+    "id": 50,
+    "word": "Brother",
+    "ipa": "/ˈbrʌðər/",
+    "vi": "Anh / Em trai",
+    "ex": "My brother works in IT."
+  },
+  {
+    "id": 51,
+    "word": "Sister",
+    "ipa": "/ˈsɪstər/",
+    "vi": "Chị / Em gái",
+    "ex": "My sister lives in Hanoi."
+  },
+  {
+    "id": 52,
+    "word": "Home",
+    "ipa": "/hoʊm/",
+    "vi": "Nhà",
+    "ex": "I am going home now."
+  },
+  {
+    "id": 53,
+    "word": "House",
+    "ipa": "/haʊs/",
+    "vi": "Ngôi nhà",
+    "ex": "Their house is big."
+  },
+  {
+    "id": 54,
+    "word": "Room",
+    "ipa": "/ruːm/",
+    "vi": "Phòng",
+    "ex": "This room is clean."
+  },
+  {
+    "id": 55,
+    "word": "Door",
+    "ipa": "/dɔːr/",
+    "vi": "Cửa",
+    "ex": "Please close the door."
+  },
+  {
+    "id": 56,
+    "word": "Window",
+    "ipa": "/ˈwɪndoʊ/",
+    "vi": "Cửa sổ",
+    "ex": "Open the window, please."
+  },
+  {
+    "id": 57,
+    "word": "Table",
+    "ipa": "/ˈteɪbl/",
+    "vi": "Cái bàn",
+    "ex": "Put it on the table."
+  },
+  {
+    "id": 58,
+    "word": "Chair",
+    "ipa": "/tʃer/",
+    "vi": "Cái ghế",
+    "ex": "Take a chair and sit."
+  },
+  {
+    "id": 59,
+    "word": "Bed",
+    "ipa": "/bed/",
+    "vi": "Cái giường",
+    "ex": "I go to bed at 11."
+  },
+  {
+    "id": 60,
+    "word": "Kitchen",
+    "ipa": "/ˈkɪtʃɪn/",
+    "vi": "Nhà bếp",
+    "ex": "She is in the kitchen."
+  },
+  {
+    "id": 61,
+    "word": "Water",
+    "ipa": "/ˈwɔːtər/",
+    "vi": "Nước",
+    "ex": "Can I have some water?"
+  },
+  {
+    "id": 62,
+    "word": "Food",
+    "ipa": "/fuːd/",
+    "vi": "Thức ăn",
+    "ex": "The food is delicious."
+  },
+  {
+    "id": 63,
+    "word": "Coffee",
+    "ipa": "/ˈkɔːfi/",
+    "vi": "Cà phê",
+    "ex": "I drink coffee every morning."
+  },
+  {
+    "id": 64,
+    "word": "Tea",
+    "ipa": "/tiː/",
+    "vi": "Trà",
+    "ex": "Would you like some tea?"
+  },
+  {
+    "id": 65,
+    "word": "Bread",
+    "ipa": "/bred/",
+    "vi": "Bánh mì",
+    "ex": "I eat bread for breakfast."
+  },
+  {
+    "id": 66,
+    "word": "Rice",
+    "ipa": "/raɪs/",
+    "vi": "Cơm / Gạo",
+    "ex": "We eat rice every day."
+  },
+  {
+    "id": 67,
+    "word": "Meat",
+    "ipa": "/miːt/",
+    "vi": "Thịt",
+    "ex": "I don't eat much meat."
+  },
+  {
+    "id": 68,
+    "word": "Fish",
+    "ipa": "/fɪʃ/",
+    "vi": "Cá",
+    "ex": "Fresh fish is healthy."
+  },
+  {
+    "id": 69,
+    "word": "Fruit",
+    "ipa": "/fruːt/",
+    "vi": "Trái cây",
+    "ex": "Eat more fresh fruit."
+  },
+  {
+    "id": 70,
+    "word": "Breakfast",
+    "ipa": "/ˈbrekfəst/",
+    "vi": "Bữa sáng",
+    "ex": "What do you have for breakfast?"
+  },
+  {
+    "id": 71,
+    "word": "Lunch",
+    "ipa": "/lʌntʃ/",
+    "vi": "Bữa trưa",
+    "ex": "Let's have lunch together."
+  },
+  {
+    "id": 72,
+    "word": "Dinner",
+    "ipa": "/ˈdɪnər/",
+    "vi": "Bữa tối",
+    "ex": "Dinner is ready."
+  },
+  {
+    "id": 73,
+    "word": "Eat",
+    "ipa": "/iːt/",
+    "vi": "Ăn",
+    "ex": "Where should we eat?"
+  },
+  {
+    "id": 74,
+    "word": "Drink",
+    "ipa": "/drɪŋk/",
+    "vi": "Uống",
+    "ex": "Drink plenty of water."
+  },
+  {
+    "id": 75,
+    "word": "Cook",
+    "ipa": "/kʊk/",
+    "vi": "Nấu ăn",
+    "ex": "I can cook simple meals."
+  },
+  {
+    "id": 76,
+    "word": "Sleep",
+    "ipa": "/sliːp/",
+    "vi": "Ngủ",
+    "ex": "I need to sleep early."
+  },
+  {
+    "id": 77,
+    "word": "Wake",
+    "ipa": "/weɪk/",
+    "vi": "Thức dậy",
+    "ex": "I wake up at 6 AM."
+  },
+  {
+    "id": 78,
+    "word": "Walk",
+    "ipa": "/wɔːk/",
+    "vi": "Đi bộ",
+    "ex": "I walk to the park."
+  },
+  {
+    "id": 79,
+    "word": "Run",
+    "ipa": "/rʌn/",
+    "vi": "Chạy",
+    "ex": "Don't run in the office."
+  },
+  {
+    "id": 80,
+    "word": "Sit",
+    "ipa": "/sɪt/",
+    "vi": "Ngồi",
+    "ex": "Please sit down."
+  },
+  {
+    "id": 81,
+    "word": "Stand",
+    "ipa": "/stænd/",
+    "vi": "Đứng",
+    "ex": "Stand up, please."
+  },
+  {
+    "id": 82,
+    "word": "Go",
+    "ipa": "/ɡoʊ/",
+    "vi": "Đi",
+    "ex": "Let's go to work."
+  },
+  {
+    "id": 83,
+    "word": "Come",
+    "ipa": "/kʌm/",
+    "vi": "Đến",
+    "ex": "Come here, please."
+  },
+  {
+    "id": 84,
+    "word": "Leave",
+    "ipa": "/liːv/",
+    "vi": "Rời đi",
+    "ex": "I leave home at 7:30."
+  },
+  {
+    "id": 85,
+    "word": "Arrive",
+    "ipa": "/əˈraɪv/",
+    "vi": "Đến nơi",
+    "ex": "When will you arrive?"
+  },
+  {
+    "id": 86,
+    "word": "Stay",
+    "ipa": "/steɪ/",
+    "vi": "Ở lại",
+    "ex": "Stay here for a moment."
+  },
+  {
+    "id": 87,
+    "word": "Wait",
+    "ipa": "/weɪt/",
+    "vi": "Đợi / Chờ",
+    "ex": "Please wait for me."
+  },
+  {
+    "id": 88,
+    "word": "Stop",
+    "ipa": "/stɑːp/",
+    "vi": "Dừng lại",
+    "ex": "Stop at the red light."
+  },
+  {
+    "id": 89,
+    "word": "Start",
+    "ipa": "/stɑːrt/",
+    "vi": "Bắt đầu",
+    "ex": "Let's start the meeting."
+  },
+  {
+    "id": 90,
+    "word": "Finish",
+    "ipa": "/ˈfɪnɪʃ/",
+    "vi": "Hoàn thành / Kết thúc",
+    "ex": "I will finish it today."
+  },
+  {
+    "id": 91,
+    "word": "Open",
+    "ipa": "/ˈoʊpən/",
+    "vi": "Mở",
+    "ex": "Open the box carefully."
+  },
+  {
+    "id": 92,
+    "word": "Close",
+    "ipa": "/kloʊz/",
+    "vi": "Đóng",
+    "ex": "We close at 6 PM."
+  },
+  {
+    "id": 93,
+    "word": "Look",
+    "ipa": "/lʊk/",
+    "vi": "Nhìn",
+    "ex": "Look at this picture."
+  },
+  {
+    "id": 94,
+    "word": "See",
+    "ipa": "/siː/",
+    "vi": "Thấy / Gặp",
+    "ex": "I see what you mean."
+  },
+  {
+    "id": 95,
+    "word": "Watch",
+    "ipa": "/wɑːtʃ/",
+    "vi": "Xem",
+    "ex": "I watch videos to learn."
+  },
+  {
+    "id": 96,
+    "word": "Listen",
+    "ipa": "/ˈlɪsn/",
+    "vi": "Lắng nghe",
+    "ex": "Listen to the audio."
+  },
+  {
+    "id": 97,
+    "word": "Hear",
+    "ipa": "/hɪr/",
+    "vi": "Nghe thấy",
+    "ex": "Can you hear me clearly?"
+  },
+  {
+    "id": 98,
+    "word": "Speak",
+    "ipa": "/spiːk/",
+    "vi": "Nói",
+    "ex": "Do you speak English?"
+  },
+  {
+    "id": 99,
+    "word": "Talk",
+    "ipa": "/tɔːk/",
+    "vi": "Nói chuyện",
+    "ex": "Can we talk for a minute?"
+  },
+  {
+    "id": 100,
+    "word": "Say",
+    "ipa": "/seɪ/",
+    "vi": "Nói rằng",
+    "ex": "What did he say?"
+  },
+  {
+    "id": 101,
+    "word": "Tell",
+    "ipa": "/tel/",
+    "vi": "Kể / Bảo",
+    "ex": "Tell me the truth."
+  },
+  {
+    "id": 102,
+    "word": "Ask",
+    "ipa": "/æsk/",
+    "vi": "Hỏi / Yêu cầu",
+    "ex": "Can I ask a question?"
+  },
+  {
+    "id": 103,
+    "word": "Answer",
+    "ipa": "/ˈænsər/",
+    "vi": "Trả lời",
+    "ex": "Please answer my email."
+  },
+  {
+    "id": 104,
+    "word": "Read",
+    "ipa": "/riːd/",
+    "vi": "Đọc",
+    "ex": "Read the instructions first."
+  },
+  {
+    "id": 105,
+    "word": "Write",
+    "ipa": "/raɪt/",
+    "vi": "Viết",
+    "ex": "Write down your phone number."
+  },
+  {
+    "id": 106,
+    "word": "Learn",
+    "ipa": "/lɜːrn/",
+    "vi": "Học",
+    "ex": "I learn 5 words a day."
+  },
+  {
+    "id": 107,
+    "word": "Study",
+    "ipa": "/ˈstʌdi/",
+    "vi": "Học tập / Nghiên cứu",
+    "ex": "I study English every night."
+  },
+  {
+    "id": 108,
+    "word": "Know",
+    "ipa": "/noʊ/",
+    "vi": "Biết",
+    "ex": "Do you know his name?"
+  },
+  {
+    "id": 109,
+    "word": "Understand",
+    "ipa": "/ˌʌndərˈstænd/",
+    "vi": "Hiểu",
+    "ex": "I understand your point."
+  },
+  {
+    "id": 110,
+    "word": "Think",
+    "ipa": "/θɪŋk/",
+    "vi": "Nghĩ",
+    "ex": "What do you think?"
+  },
+  {
+    "id": 111,
+    "word": "Remember",
+    "ipa": "/rɪˈmembər/",
+    "vi": "Nhớ",
+    "ex": "I remember this word."
+  },
+  {
+    "id": 112,
+    "word": "Forget",
+    "ipa": "/fərˈɡet/",
+    "vi": "Quên",
+    "ex": "Don't forget to send it."
+  },
+  {
+    "id": 113,
+    "word": "Want",
+    "ipa": "/wɑːnt/",
+    "vi": "Muốn",
+    "ex": "I want to improve my English."
+  },
+  {
+    "id": 114,
+    "word": "Need",
+    "ipa": "/niːd/",
+    "vi": "Cần",
+    "ex": "We need more samples."
+  },
+  {
+    "id": 115,
+    "word": "Like",
+    "ipa": "/laɪk/",
+    "vi": "Thích",
+    "ex": "I like this design."
+  },
+  {
+    "id": 116,
+    "word": "Love",
+    "ipa": "/lʌv/",
+    "vi": "Yêu thích",
+    "ex": "Customers love this color."
+  },
+  {
+    "id": 117,
+    "word": "Hate",
+    "ipa": "/heɪt/",
+    "vi": "Ghét",
+    "ex": "I hate traffic jams."
+  },
+  {
+    "id": 118,
+    "word": "Hope",
+    "ipa": "/hoʊp/",
+    "vi": "Hy vọng",
+    "ex": "I hope to see you soon."
+  },
+  {
+    "id": 119,
+    "word": "Try",
+    "ipa": "/traɪ/",
+    "vi": "Thử / Cố gắng",
+    "ex": "Let me try again."
+  },
+  {
+    "id": 120,
+    "word": "Help",
+    "ipa": "/help/",
+    "vi": "Giúp đỡ",
+    "ex": "Can you help me?"
+  },
+  {
+    "id": 121,
+    "word": "Give",
+    "ipa": "/ɡɪv/",
+    "vi": "Đưa / Cho",
+    "ex": "Give me your feedback."
+  },
+  {
+    "id": 122,
+    "word": "Take",
+    "ipa": "/teɪk/",
+    "vi": "Lấy / Cầm",
+    "ex": "Take this one, please."
+  },
+  {
+    "id": 123,
+    "word": "Get",
+    "ipa": "/ɡet/",
+    "vi": "Nhận / Lấy được",
+    "ex": "Did you get my message?"
+  },
+  {
+    "id": 124,
+    "word": "Keep",
+    "ipa": "/kiːp/",
+    "vi": "Giữ",
+    "ex": "Keep the receipt, please."
+  },
+  {
+    "id": 125,
+    "word": "Put",
+    "ipa": "/pʊt/",
+    "vi": "Đặt / Để",
+    "ex": "Put it in the box."
+  },
+  {
+    "id": 126,
+    "word": "Bring",
+    "ipa": "/brɪŋ/",
+    "vi": "Mang theo",
+    "ex": "Bring your laptop tomorrow."
+  },
+  {
+    "id": 127,
+    "word": "Send",
+    "ipa": "/send/",
+    "vi": "Gửi",
+    "ex": "I will send it now."
+  },
+  {
+    "id": 128,
+    "word": "Receive",
+    "ipa": "/rɪˈsiːv/",
+    "vi": "Nhận được",
+    "ex": "We received the goods."
+  },
+  {
+    "id": 129,
+    "word": "Make",
+    "ipa": "/meɪk/",
+    "vi": "Làm / Tạo ra",
+    "ex": "Let's make a plan."
+  },
+  {
+    "id": 130,
+    "word": "Do",
+    "ipa": "/duː/",
+    "vi": "Làm",
+    "ex": "What do you do?"
+  },
+  {
+    "id": 131,
+    "word": "Use",
+    "ipa": "/juːz/",
+    "vi": "Sử dụng",
+    "ex": "How do you use this?"
+  },
+  {
+    "id": 132,
+    "word": "Find",
+    "ipa": "/faɪnd/",
+    "vi": "Tìm thấy",
+    "ex": "I can't find the file."
+  },
+  {
+    "id": 133,
+    "word": "Lose",
+    "ipa": "/luːz/",
+    "vi": "Mất / Thua",
+    "ex": "Don't lose the key."
+  },
+  {
+    "id": 134,
+    "word": "Show",
+    "ipa": "/ʃoʊ/",
+    "vi": "Cho xem / Trình bày",
+    "ex": "Show me the new model."
+  },
+  {
+    "id": 135,
+    "word": "Hide",
+    "ipa": "/haɪd/",
+    "vi": "Giấu",
+    "ex": "Don't hide the problem."
+  },
+  {
+    "id": 136,
+    "word": "Change",
+    "ipa": "/tʃeɪndʒ/",
+    "vi": "Thay đổi",
+    "ex": "We need to change the date."
+  },
+  {
+    "id": 137,
+    "word": "Fix",
+    "ipa": "/fɪks/",
+    "vi": "Sửa chữa",
+    "ex": "Can you fix this error?"
+  },
+  {
+    "id": 138,
+    "word": "Break",
+    "ipa": "/breɪk/",
+    "vi": "Làm vỡ / Nghỉ giải lao",
+    "ex": "Let's take a short break."
+  },
+  {
+    "id": 139,
+    "word": "Clean",
+    "ipa": "/kliːn/",
+    "vi": "Sạch sẽ / Lau dọn",
+    "ex": "Keep the desk clean."
+  },
+  {
+    "id": 140,
+    "word": "Wash",
+    "ipa": "/wɑːʃ/",
+    "vi": "Rửa / Giặt",
+    "ex": "Wash your hands first."
+  },
+  {
+    "id": 141,
+    "word": "Car",
+    "ipa": "/kɑːr/",
+    "vi": "Xe hơi",
+    "ex": "I go to work by car."
+  },
+  {
+    "id": 142,
+    "word": "Bus",
+    "ipa": "/bʌs/",
+    "vi": "Xe buýt",
+    "ex": "She takes the bus."
+  },
+  {
+    "id": 143,
+    "word": "Bike",
+    "ipa": "/baɪk/",
+    "vi": "Xe đạp / Xe máy",
+    "ex": "I ride my bike to work."
+  },
+  {
+    "id": 144,
+    "word": "Train",
+    "ipa": "/treɪn/",
+    "vi": "Tàu hỏa",
+    "ex": "The train arrives at 8."
+  },
+  {
+    "id": 145,
+    "word": "Plane",
+    "ipa": "/pleɪn/",
+    "vi": "Máy bay",
+    "ex": "The plane landed safely."
+  },
+  {
+    "id": 146,
+    "word": "Road",
+    "ipa": "/roʊd/",
+    "vi": "Con đường",
+    "ex": "This road is very busy."
+  },
+  {
+    "id": 147,
+    "word": "Street",
+    "ipa": "/striːt/",
+    "vi": "Đường phố",
+    "ex": "Our office is on this street."
+  },
+  {
+    "id": 148,
+    "word": "City",
+    "ipa": "/ˈsɪti/",
+    "vi": "Thành phố",
+    "ex": "Ho Chi Minh City is lively."
+  },
+  {
+    "id": 149,
+    "word": "Country",
+    "ipa": "/ˈkʌntri/",
+    "vi": "Đất nước / Quốc gia",
+    "ex": "Which country is it from?"
+  },
+  {
+    "id": 150,
+    "word": "Place",
+    "ipa": "/pleɪs/",
+    "vi": "Nơi chốn / Địa điểm",
+    "ex": "This is a good place."
+  },
+  {
+    "id": 151,
+    "word": "Map",
+    "ipa": "/mæp/",
+    "vi": "Bản đồ",
+    "ex": "Check the map first."
+  },
+  {
+    "id": 152,
+    "word": "Left",
+    "ipa": "/left/",
+    "vi": "Bên trái",
+    "ex": "Turn left at the corner."
+  },
+  {
+    "id": 153,
+    "word": "Right",
+    "ipa": "/raɪt/",
+    "vi": "Bên phải / Đúng",
+    "ex": "You are right."
+  },
+  {
+    "id": 154,
+    "word": "Straight",
+    "ipa": "/streɪt/",
+    "vi": "Thẳng",
+    "ex": "Go straight ahead."
+  },
+  {
+    "id": 155,
+    "word": "Near",
+    "ipa": "/nɪr/",
+    "vi": "Gần",
+    "ex": "The store is near here."
+  },
+  {
+    "id": 156,
+    "word": "Far",
+    "ipa": "/fɑːr/",
+    "vi": "Xa",
+    "ex": "Is it far from your home?"
+  },
+  {
+    "id": 157,
+    "word": "Here",
+    "ipa": "/hɪr/",
+    "vi": "Ở đây",
+    "ex": "Sign here, please."
+  },
+  {
+    "id": 158,
+    "word": "There",
+    "ipa": "/ðer/",
+    "vi": "Ở đó",
+    "ex": "Put the box over there."
+  },
+  {
+    "id": 159,
+    "word": "Inside",
+    "ipa": "/ˌɪnˈsaɪd/",
+    "vi": "Bên trong",
+    "ex": "What is inside the bag?"
+  },
+  {
+    "id": 160,
+    "word": "Outside",
+    "ipa": "/ˌaʊtˈsaɪd/",
+    "vi": "Bên ngoài",
+    "ex": "It is raining outside."
+  },
+  {
+    "id": 161,
+    "word": "Up",
+    "ipa": "/ʌp/",
+    "vi": "Lên trên",
+    "ex": "Sales are going up."
+  },
+  {
+    "id": 162,
+    "word": "Down",
+    "ipa": "/daʊn/",
+    "vi": "Xuống dưới",
+    "ex": "Prices went down."
+  },
+  {
+    "id": 163,
+    "word": "Big",
+    "ipa": "/bɪɡ/",
+    "vi": "To / Lớn",
+    "ex": "That is a big order."
+  },
+  {
+    "id": 164,
+    "word": "Small",
+    "ipa": "/smɔːl/",
+    "vi": "Nhỏ",
+    "ex": "We need a small size."
+  },
+  {
+    "id": 165,
+    "word": "Large",
+    "ipa": "/lɑːrdʒ/",
+    "vi": "Rộng / Lớn",
+    "ex": "Do you have a large box?"
+  },
+  {
+    "id": 166,
+    "word": "Long",
+    "ipa": "/lɔːŋ/",
+    "vi": "Dài",
+    "ex": "It takes a long time."
+  },
+  {
+    "id": 167,
+    "word": "Short",
+    "ipa": "/ʃɔːrt/",
+    "vi": "Ngắn",
+    "ex": "Keep the email short."
+  },
+  {
+    "id": 168,
+    "word": "High",
+    "ipa": "/haɪ/",
+    "vi": "Cao",
+    "ex": "The quality is very high."
+  },
+  {
+    "id": 169,
+    "word": "Low",
+    "ipa": "/loʊ/",
+    "vi": "Thấp",
+    "ex": "The price is too low."
+  },
+  {
+    "id": 170,
+    "word": "Fast",
+    "ipa": "/fæst/",
+    "vi": "Nhanh",
+    "ex": "Delivery is very fast."
+  },
+  {
+    "id": 171,
+    "word": "Slow",
+    "ipa": "/sloʊ/",
+    "vi": "Chậm",
+    "ex": "The internet is slow today."
+  },
+  {
+    "id": 172,
+    "word": "New",
+    "ipa": "/nuː/",
+    "vi": "Mới",
+    "ex": "We launched a new product."
+  },
+  {
+    "id": 173,
+    "word": "Old",
+    "ipa": "/oʊld/",
+    "vi": "Cũ / Già",
+    "ex": "Replace the old cable."
+  },
+  {
+    "id": 174,
+    "word": "Good",
+    "ipa": "/ɡʊd/",
+    "vi": "Tốt",
+    "ex": "That is a good idea."
+  },
+  {
+    "id": 175,
+    "word": "Bad",
+    "ipa": "/bæd/",
+    "vi": "Tệ / Xấu",
+    "ex": "The weather is bad today."
+  },
+  {
+    "id": 176,
+    "word": "Best",
+    "ipa": "/best/",
+    "vi": "Tốt nhất",
+    "ex": "Give me your best price."
+  },
+  {
+    "id": 177,
+    "word": "Better",
+    "ipa": "/ˈbetər/",
+    "vi": "Tốt hơn",
+    "ex": "This option is better."
+  },
+  {
+    "id": 178,
+    "word": "Worse",
+    "ipa": "/wɜːrs/",
+    "vi": "Tệ hơn",
+    "ex": "It is getting worse."
+  },
+  {
+    "id": 179,
+    "word": "Easy",
+    "ipa": "/ˈiːzi/",
+    "vi": "Dễ dàng",
+    "ex": "This app is easy to use."
+  },
+  {
+    "id": 180,
+    "word": "Hard",
+    "ipa": "/hɑːrd/",
+    "vi": "Khó / Chăm chỉ",
+    "ex": "She works very hard."
+  },
+  {
+    "id": 181,
+    "word": "Difficult",
+    "ipa": "/ˈdɪfɪkəlt/",
+    "vi": "Khó khăn",
+    "ex": "It is not too difficult."
+  },
+  {
+    "id": 182,
+    "word": "Simple",
+    "ipa": "/ˈsɪmpl/",
+    "vi": "Đơn giản",
+    "ex": "Keep it simple."
+  },
+  {
+    "id": 183,
+    "word": "Important",
+    "ipa": "/ɪmˈpɔːrtnt/",
+    "vi": "Quan trọng",
+    "ex": "This step is important."
+  },
+  {
+    "id": 184,
+    "word": "Necessary",
+    "ipa": "/ˈnesəseri/",
+    "vi": "Cần thiết",
+    "ex": "Is it necessary to change?"
+  },
+  {
+    "id": 185,
+    "word": "Possible",
+    "ipa": "/ˈpɑːsəbl/",
+    "vi": "Có thể",
+    "ex": "Send it as soon as possible."
+  },
+  {
+    "id": 186,
+    "word": "Ready",
+    "ipa": "/ˈredi/",
+    "vi": "Sẵn sàng",
+    "ex": "The goods are ready."
+  },
+  {
+    "id": 187,
+    "word": "Busy",
+    "ipa": "/ˈbɪzi/",
+    "vi": "Bận rộn",
+    "ex": "I am busy right now."
+  },
+  {
+    "id": 188,
+    "word": "Free",
+    "ipa": "/friː/",
+    "vi": "Rảnh rỗi / Miễn phí",
+    "ex": "Are you free at 3 PM?"
+  },
+  {
+    "id": 189,
+    "word": "Full",
+    "ipa": "/fʊl/",
+    "vi": "Đầy",
+    "ex": "The warehouse is full."
+  },
+  {
+    "id": 190,
+    "word": "Empty",
+    "ipa": "/ˈempti/",
+    "vi": "Trống rỗng",
+    "ex": "The box is empty."
+  },
+  {
+    "id": 191,
+    "word": "Heavy",
+    "ipa": "/ˈhevi/",
+    "vi": "Nặng",
+    "ex": "This package is heavy."
+  },
+  {
+    "id": 192,
+    "word": "Light",
+    "ipa": "/laɪt/",
+    "vi": "Nhẹ / Ánh sáng",
+    "ex": "This case is very light."
+  },
+  {
+    "id": 193,
+    "word": "Hot",
+    "ipa": "/hɑːt/",
+    "vi": "Nóng",
+    "ex": "It is hot outside."
+  },
+  {
+    "id": 194,
+    "word": "Cold",
+    "ipa": "/koʊld/",
+    "vi": "Lạnh",
+    "ex": "I like cold water."
+  },
+  {
+    "id": 195,
+    "word": "Warm",
+    "ipa": "/wɔːrm/",
+    "vi": "Ấm áp",
+    "ex": "The weather is warm."
+  },
+  {
+    "id": 196,
+    "word": "Cool",
+    "ipa": "/kuːl/",
+    "vi": "Mát mẻ / Tuyệt",
+    "ex": "That sounds cool!"
+  },
+  {
+    "id": 197,
+    "word": "Happy",
+    "ipa": "/ˈhæpi/",
+    "vi": "Vui vẻ",
+    "ex": "I am happy with the result."
+  },
+  {
+    "id": 198,
+    "word": "Sad",
+    "ipa": "/sæd/",
+    "vi": "Buồn",
+    "ex": "Don't be sad."
+  },
+  {
+    "id": 199,
+    "word": "Tired",
+    "ipa": "/ˈtaɪərd/",
+    "vi": "Mệt mỏi",
+    "ex": "I feel tired after work."
+  },
+  {
+    "id": 200,
+    "word": "Angry",
+    "ipa": "/ˈæŋɡri/",
+    "vi": "Tức giận",
+    "ex": "The client was angry."
+  },
+  {
+    "id": 201,
+    "word": "Worried",
+    "ipa": "/ˈwɜːrid/",
+    "vi": "Lo lắng",
+    "ex": "Don't be worried about it."
+  },
+  {
+    "id": 202,
+    "word": "Sure",
+    "ipa": "/ʃʊr/",
+    "vi": "Chắc chắn",
+    "ex": "Are you sure about that?"
+  },
+  {
+    "id": 203,
+    "word": "Clear",
+    "ipa": "/klɪr/",
+    "vi": "Rõ ràng",
+    "ex": "Your explanation is clear."
+  },
+  {
+    "id": 204,
+    "word": "Same",
+    "ipa": "/seɪm/",
+    "vi": "Giống nhau",
+    "ex": "It is the same price."
+  },
+  {
+    "id": 205,
+    "word": "Different",
+    "ipa": "/ˈdɪfrənt/",
+    "vi": "Khác nhau",
+    "ex": "We have different colors."
+  },
+  {
+    "id": 206,
+    "word": "True",
+    "ipa": "/truː/",
+    "vi": "Đúng / Thật",
+    "ex": "Is that true?"
+  },
+  {
+    "id": 207,
+    "word": "False",
+    "ipa": "/fɔːls/",
+    "vi": "Sai",
+    "ex": "That statement is false."
+  },
+  {
+    "id": 208,
+    "word": "Wrong",
+    "ipa": "/rɔːŋ/",
+    "vi": "Sai / Nhầm",
+    "ex": "I got the wrong item."
+  },
+  {
+    "id": 209,
+    "word": "Correct",
+    "ipa": "/kəˈrekt/",
+    "vi": "Chính xác",
+    "ex": "Your answer is correct."
+  },
+  {
+    "id": 210,
+    "word": "Cheap",
+    "ipa": "/tʃiːp/",
+    "vi": "Rẻ",
+    "ex": "This cable is quite cheap."
+  },
+  {
+    "id": 211,
+    "word": "Expensive",
+    "ipa": "/ɪkˈspensɪv/",
+    "vi": "Đắt đỏ",
+    "ex": "Shipping is too expensive."
+  },
+  {
+    "id": 212,
+    "word": "Rich",
+    "ipa": "/rɪtʃ/",
+    "vi": "Giàu có",
+    "ex": "He wants to be rich."
+  },
+  {
+    "id": 213,
+    "word": "Poor",
+    "ipa": "/pʊr/",
+    "vi": "Nghèo / Kém",
+    "ex": "Poor quality causes returns."
+  },
+  {
+    "id": 214,
+    "word": "Strong",
+    "ipa": "/strɔːŋ/",
+    "vi": "Mạnh mẽ / Bền",
+    "ex": "Use a strong box."
+  },
+  {
+    "id": 215,
+    "word": "Weak",
+    "ipa": "/wiːk/",
+    "vi": "Yếu",
+    "ex": "The signal is weak."
+  },
+  {
+    "id": 216,
+    "word": "Safe",
+    "ipa": "/seɪf/",
+    "vi": "An toàn",
+    "ex": "Is this charger safe?"
+  },
+  {
+    "id": 217,
+    "word": "Dangerous",
+    "ipa": "/ˈdeɪndʒərəs/",
+    "vi": "Nguy hiểm",
+    "ex": "Cheap batteries are dangerous."
+  },
+  {
+    "id": 218,
+    "word": "Color",
+    "ipa": "/ˈkʌlər/",
+    "vi": "Màu sắc",
+    "ex": "What color do you want?"
+  },
+  {
+    "id": 219,
+    "word": "Black",
+    "ipa": "/blæk/",
+    "vi": "Màu đen",
+    "ex": "Black sells very well."
+  },
+  {
+    "id": 220,
+    "word": "White",
+    "ipa": "/waɪt/",
+    "vi": "Màu trắng",
+    "ex": "I prefer the white one."
+  },
+  {
+    "id": 221,
+    "word": "Red",
+    "ipa": "/red/",
+    "vi": "Màu đỏ",
+    "ex": "Red is out of stock."
+  },
+  {
+    "id": 222,
+    "word": "Blue",
+    "ipa": "/bluː/",
+    "vi": "Màu xanh dương",
+    "ex": "We ordered 100 blue cases."
+  },
+  {
+    "id": 223,
+    "word": "Green",
+    "ipa": "/ɡriːn/",
+    "vi": "Màu xanh lá",
+    "ex": "Green looks fresh."
+  },
+  {
+    "id": 224,
+    "word": "Yellow",
+    "ipa": "/ˈjeloʊ/",
+    "vi": "Màu vàng",
+    "ex": "Highlight it in yellow."
+  },
+  {
+    "id": 225,
+    "word": "Gray",
+    "ipa": "/ɡreɪ/",
+    "vi": "Màu xám",
+    "ex": "Space gray is popular."
+  },
+  {
+    "id": 226,
+    "word": "Pink",
+    "ipa": "/pɪŋk/",
+    "vi": "Màu hồng",
+    "ex": "Pink is good for gifts."
+  },
+  {
+    "id": 227,
+    "word": "Number",
+    "ipa": "/ˈnʌmbər/",
+    "vi": "Con số",
+    "ex": "Check the tracking number."
+  },
+  {
+    "id": 228,
+    "word": "One",
+    "ipa": "/wʌn/",
+    "vi": "Một",
+    "ex": "I need one sample."
+  },
+  {
+    "id": 229,
+    "word": "First",
+    "ipa": "/fɜːrst/",
+    "vi": "Đầu tiên",
+    "ex": "Check the first page."
+  },
+  {
+    "id": 230,
+    "word": "Last",
+    "ipa": "/læst/",
+    "vi": "Cuối cùng",
+    "ex": "Last week was busy."
+  },
+  {
+    "id": 231,
+    "word": "Next",
+    "ipa": "/nekst/",
+    "vi": "Tiếp theo",
+    "ex": "Who is next?"
+  },
+  {
+    "id": 232,
+    "word": "Many",
+    "ipa": "/ˈmeni/",
+    "vi": "Nhiều (đếm được)",
+    "ex": "How many units do you need?"
+  },
+  {
+    "id": 233,
+    "word": "Much",
+    "ipa": "/mʌtʃ/",
+    "vi": "Nhiều (không đếm được)",
+    "ex": "How much does it cost?"
+  },
+  {
+    "id": 234,
+    "word": "More",
+    "ipa": "/mɔːr/",
+    "vi": "Thêm nữa",
+    "ex": "We need more stock."
+  },
+  {
+    "id": 235,
+    "word": "Less",
+    "ipa": "/les/",
+    "vi": "Ít hơn",
+    "ex": "It costs less than $5."
+  },
+  {
+    "id": 236,
+    "word": "Most",
+    "ipa": "/moʊst/",
+    "vi": "Hầu hết / Nhất",
+    "ex": "Most customers like it."
+  },
+  {
+    "id": 237,
+    "word": "Some",
+    "ipa": "/sʌm/",
+    "vi": "Một vài",
+    "ex": "I have some questions."
+  },
+  {
+    "id": 238,
+    "word": "Any",
+    "ipa": "/ˈeni/",
+    "vi": "Bất kỳ",
+    "ex": "Do you have any updates?"
+  },
+  {
+    "id": 239,
+    "word": "All",
+    "ipa": "/ɔːl/",
+    "vi": "Tất cả",
+    "ex": "All items are packed."
+  },
+  {
+    "id": 240,
+    "word": "Every",
+    "ipa": "/ˈevri/",
+    "vi": "Mỗi / Mọi",
+    "ex": "Check every box carefully."
+  },
+  {
+    "id": 241,
+    "word": "Both",
+    "ipa": "/boʊθ/",
+    "vi": "Cả hai",
+    "ex": "I like both options."
+  },
+  {
+    "id": 242,
+    "word": "Half",
+    "ipa": "/hæf/",
+    "vi": "Một nửa",
+    "ex": "Pay half in advance."
+  },
+  {
+    "id": 243,
+    "word": "Zero",
+    "ipa": "/ˈzɪroʊ/",
+    "vi": "Số không",
+    "ex": "We have zero defects."
+  },
+  {
+    "id": 244,
+    "word": "Hundred",
+    "ipa": "/ˈhʌndrəd/",
+    "vi": "Trăm",
+    "ex": "Order five hundred pieces."
+  },
+  {
+    "id": 245,
+    "word": "Thousand",
+    "ipa": "/ˈθaʊznd/",
+    "vi": "Nghìn",
+    "ex": "We sold two thousand units."
+  },
+  {
+    "id": 246,
+    "word": "Million",
+    "ipa": "/ˈmɪljən/",
+    "vi": "Triệu",
+    "ex": "Over one million users."
+  },
+  {
+    "id": 247,
+    "word": "Weather",
+    "ipa": "/ˈweðər/",
+    "vi": "Thời tiết",
+    "ex": "How is the weather today?"
+  },
+  {
+    "id": 248,
+    "word": "Rain",
+    "ipa": "/reɪn/",
+    "vi": "Mưa",
+    "ex": "Bring an umbrella for rain."
+  },
+  {
+    "id": 249,
+    "word": "Sun",
+    "ipa": "/sʌn/",
+    "vi": "Mặt trời",
+    "ex": "The sun is shining."
+  },
+  {
+    "id": 250,
+    "word": "Wind",
+    "ipa": "/wɪnd/",
+    "vi": "Gió",
+    "ex": "The wind is strong today."
+  },
+  {
+    "id": 251,
+    "word": "Air",
+    "ipa": "/er/",
+    "vi": "Không khí",
+    "ex": "Ship it by air."
+  },
+  {
+    "id": 252,
+    "word": "Tree",
+    "ipa": "/triː/",
+    "vi": "Cây cối",
+    "ex": "There is a big tree outside."
+  },
+  {
+    "id": 253,
+    "word": "Work",
+    "ipa": "/wɜːrk/",
+    "vi": "Làm việc / Công việc",
+    "ex": "I work in purchasing."
+  },
+  {
+    "id": 254,
+    "word": "Job",
+    "ipa": "/dʒɑːb/",
+    "vi": "Công việc / Nghề nghiệp",
+    "ex": "She loves her job."
+  },
+  {
+    "id": 255,
+    "word": "Office",
+    "ipa": "/ˈɔːfɪs/",
+    "vi": "Văn phòng",
+    "ex": "I am at the office."
+  },
+  {
+    "id": 256,
+    "word": "Company",
+    "ipa": "/ˈkʌmpəni/",
+    "vi": "Công ty",
+    "ex": "Our company sells accessories."
+  },
+  {
+    "id": 257,
+    "word": "Team",
+    "ipa": "/tiːm/",
+    "vi": "Nhóm / Đội ngũ",
+    "ex": "Our team works well together."
+  },
+  {
+    "id": 258,
+    "word": "Manager",
+    "ipa": "/ˈmænɪdʒər/",
+    "vi": "Quản lý",
+    "ex": "Ask the manager first."
+  },
+  {
+    "id": 259,
+    "word": "Boss",
+    "ipa": "/bɔːs/",
+    "vi": "Sếp",
+    "ex": "My boss approved the budget."
+  },
+  {
+    "id": 260,
+    "word": "Staff",
+    "ipa": "/stæf/",
+    "vi": "Nhân viên",
+    "ex": "All staff must attend."
+  },
+  {
+    "id": 261,
+    "word": "Colleague",
+    "ipa": "/ˈkɑːliːɡ/",
+    "vi": "Đồng nghiệp",
+    "ex": "My colleague helped me."
+  },
+  {
+    "id": 262,
+    "word": "Client",
+    "ipa": "/ˈklaɪənt/",
+    "vi": "Khách hàng (dịch vụ/B2B)",
+    "ex": "We have a meeting with the client."
+  },
+  {
+    "id": 263,
+    "word": "Customer",
+    "ipa": "/ˈkʌstəmər/",
+    "vi": "Khách hàng",
+    "ex": "The customer wants a refund."
+  },
+  {
+    "id": 264,
+    "word": "Meeting",
+    "ipa": "/ˈmiːtɪŋ/",
+    "vi": "Cuộc họp",
+    "ex": "The meeting starts at 9."
+  },
+  {
+    "id": 265,
+    "word": "Call",
+    "ipa": "/kɔːl/",
+    "vi": "Cuộc gọi / Gọi điện",
+    "ex": "Give me a call later."
+  },
+  {
+    "id": 266,
+    "word": "Email",
+    "ipa": "/ˈiːmeɪl/",
+    "vi": "Thư điện tử",
+    "ex": "I sent you an email."
+  },
+  {
+    "id": 267,
+    "word": "Message",
+    "ipa": "/ˈmesɪdʒ/",
+    "vi": "Tin nhắn",
+    "ex": "Did you get my message?"
+  },
+  {
+    "id": 268,
+    "word": "Reply",
+    "ipa": "/rɪˈplaɪ/",
+    "vi": "Phản hồi / Trả lời",
+    "ex": "Please reply by Friday."
+  },
+  {
+    "id": 269,
+    "word": "Forward",
+    "ipa": "/ˈfɔːrwərd/",
+    "vi": "Chuyển tiếp",
+    "ex": "Forward the email to me."
+  },
+  {
+    "id": 270,
+    "word": "Report",
+    "ipa": "/rɪˈpɔːrt/",
+    "vi": "Báo cáo",
+    "ex": "Write a weekly report."
+  },
+  {
+    "id": 271,
+    "word": "Project",
+    "ipa": "/ˈprɑːdʒekt/",
+    "vi": "Dự án",
+    "ex": "We started a new project."
+  },
+  {
+    "id": 272,
+    "word": "Task",
+    "ipa": "/tæsk/",
+    "vi": "Nhiệm vụ / Đầu việc",
+    "ex": "Finish this task first."
+  },
+  {
+    "id": 273,
+    "word": "Plan",
+    "ipa": "/plæn/",
+    "vi": "Kế hoạch",
+    "ex": "What is our backup plan?"
+  },
+  {
+    "id": 274,
+    "word": "Goal",
+    "ipa": "/ɡoʊl/",
+    "vi": "Mục tiêu",
+    "ex": "Our goal is 1,000 units."
+  },
+  {
+    "id": 275,
+    "word": "Result",
+    "ipa": "/rɪˈzʌlt/",
+    "vi": "Kết quả",
+    "ex": "Check the test results."
+  },
+  {
+    "id": 276,
+    "word": "Problem",
+    "ipa": "/ˈprɑːbləm/",
+    "vi": "Vấn đề",
+    "ex": "We found a small problem."
+  },
+  {
+    "id": 277,
+    "word": "Issue",
+    "ipa": "/ˈɪʃuː/",
+    "vi": "Vấn đề / Sự cố",
+    "ex": "Fix this issue quickly."
+  },
+  {
+    "id": 278,
+    "word": "Solution",
+    "ipa": "/səˈluːʃn/",
+    "vi": "Giải pháp",
+    "ex": "We need a fast solution."
+  },
+  {
+    "id": 279,
+    "word": "Idea",
+    "ipa": "/aɪˈdiːə/",
+    "vi": "Ý tưởng",
+    "ex": "That is a great idea."
+  },
+  {
+    "id": 280,
+    "word": "Decision",
+    "ipa": "/dɪˈsɪʒn/",
+    "vi": "Quyết định",
+    "ex": "Make a final decision."
+  },
+  {
+    "id": 281,
+    "word": "Choice",
+    "ipa": "/tʃɔɪs/",
+    "vi": "Sự lựa chọn",
+    "ex": "We have two choices."
+  },
+  {
+    "id": 282,
+    "word": "Option",
+    "ipa": "/ˈɑːpʃn/",
+    "vi": "Tùy chọn / Phương án",
+    "ex": "Which option is cheaper?"
+  },
+  {
+    "id": 283,
+    "word": "Reason",
+    "ipa": "/ˈriːzn/",
+    "vi": "Lý do",
+    "ex": "What is the reason for the delay?"
+  },
+  {
+    "id": 284,
+    "word": "Detail",
+    "ipa": "/ˈdiːteɪl/",
+    "vi": "Chi tiết",
+    "ex": "Send me the full details."
+  },
+  {
+    "id": 285,
+    "word": "Information",
+    "ipa": "/ˌɪnfərˈmeɪʃn/",
+    "vi": "Thông tin",
+    "ex": "Thanks for the information."
+  },
+  {
+    "id": 286,
+    "word": "Data",
+    "ipa": "/ˈdeɪtə/",
+    "vi": "Dữ liệu",
+    "ex": "Check the sales data."
+  },
+  {
+    "id": 287,
+    "word": "File",
+    "ipa": "/faɪl/",
+    "vi": "Tệp tin / Hồ sơ",
+    "ex": "Open the Excel file."
+  },
+  {
+    "id": 288,
+    "word": "Document",
+    "ipa": "/ˈdɑːkjumənt/",
+    "vi": "Tài liệu",
+    "ex": "Sign this document, please."
+  },
+  {
+    "id": 289,
+    "word": "Folder",
+    "ipa": "/ˈfoʊldər/",
+    "vi": "Thư mục",
+    "ex": "Save it in the shared folder."
+  },
+  {
+    "id": 290,
+    "word": "Sheet",
+    "ipa": "/ʃiːt/",
+    "vi": "Bảng tính / Tờ",
+    "ex": "Update the price sheet."
+  },
+  {
+    "id": 291,
+    "word": "List",
+    "ipa": "/lɪst/",
+    "vi": "Danh sách",
+    "ex": "Check the product list."
+  },
+  {
+    "id": 292,
+    "word": "Note",
+    "ipa": "/noʊt/",
+    "vi": "Ghi chú",
+    "ex": "Take notes during the call."
+  },
+  {
+    "id": 293,
+    "word": "Form",
+    "ipa": "/fɔːrm/",
+    "vi": "Biểu mẫu",
+    "ex": "Fill out this form."
+  },
+  {
+    "id": 294,
+    "word": "Page",
+    "ipa": "/peɪdʒ/",
+    "vi": "Trang",
+    "ex": "Look at page two."
+  },
+  {
+    "id": 295,
+    "word": "Line",
+    "ipa": "/laɪn/",
+    "vi": "Dòng / Đường dây",
+    "ex": "Sign on the bottom line."
+  },
+  {
+    "id": 296,
+    "word": "Word",
+    "ipa": "/wɜːrd/",
+    "vi": "Từ ngữ",
+    "ex": "Learn one word a day."
+  },
+  {
+    "id": 297,
+    "word": "Sentence",
+    "ipa": "/ˈsentəns/",
+    "vi": "Câu",
+    "ex": "Read the full sentence."
+  },
+  {
+    "id": 298,
+    "word": "Question",
+    "ipa": "/ˈkwestʃən/",
+    "vi": "Câu hỏi",
+    "ex": "I have one question."
+  },
+  {
+    "id": 299,
+    "word": "Rule",
+    "ipa": "/ruːl/",
+    "vi": "Quy tắc",
+    "ex": "Follow the company rules."
+  },
+  {
+    "id": 300,
+    "word": "Policy",
+    "ipa": "/ˈpɑːləsi/",
+    "vi": "Chính sách",
+    "ex": "Check our return policy."
+  },
+  {
+    "id": 301,
+    "word": "Process",
+    "ipa": "/ˈprɑːses/",
+    "vi": "Quy trình",
+    "ex": "The process takes 3 days."
+  },
+  {
+    "id": 302,
+    "word": "Step",
+    "ipa": "/step/",
+    "vi": "Bước",
+    "ex": "Follow step by step."
+  },
+  {
+    "id": 303,
+    "word": "System",
+    "ipa": "/ˈsɪstəm/",
+    "vi": "Hệ thống",
+    "ex": "Update it in the system."
+  },
+  {
+    "id": 304,
+    "word": "Computer",
+    "ipa": "/kəmˈpjuːtər/",
+    "vi": "Máy tính",
+    "ex": "My computer is updating."
+  },
+  {
+    "id": 305,
+    "word": "Laptop",
+    "ipa": "/ˈlæptɑːp/",
+    "vi": "Máy tính xách tay",
+    "ex": "Bring your laptop."
+  },
+  {
+    "id": 306,
+    "word": "Screen",
+    "ipa": "/skriːn/",
+    "vi": "Màn hình",
+    "ex": "Look at the screen."
+  },
+  {
+    "id": 307,
+    "word": "Keyboard",
+    "ipa": "/ˈkiːbɔːrd/",
+    "vi": "Bàn phím",
+    "ex": "We sell wireless keyboards."
+  },
+  {
+    "id": 308,
+    "word": "Mouse",
+    "ipa": "/maʊs/",
+    "vi": "Chuột máy tính",
+    "ex": "This mouse is quiet."
+  },
+  {
+    "id": 309,
+    "word": "Phone",
+    "ipa": "/foʊn/",
+    "vi": "Điện thoại",
+    "ex": "My phone battery is low."
+  },
+  {
+    "id": 310,
+    "word": "Internet",
+    "ipa": "/ˈɪntərnet/",
+    "vi": "Mạng Internet",
+    "ex": "Connect to the internet."
+  },
+  {
+    "id": 311,
+    "word": "Website",
+    "ipa": "/ˈwebsaɪt/",
+    "vi": "Trang web",
+    "ex": "Visit our website."
+  },
+  {
+    "id": 312,
+    "word": "Link",
+    "ipa": "/lɪŋk/",
+    "vi": "Đường dẫn",
+    "ex": "Click the link below."
+  },
+  {
+    "id": 313,
+    "word": "App",
+    "ipa": "/æp/",
+    "vi": "Ứng dụng",
+    "ex": "Download the mobile app."
+  },
+  {
+    "id": 314,
+    "word": "Account",
+    "ipa": "/əˈkaʊnt/",
+    "vi": "Tài khoản",
+    "ex": "Log in to your account."
+  },
+  {
+    "id": 315,
+    "word": "Password",
+    "ipa": "/ˈpæswɜːrd/",
+    "vi": "Mật khẩu",
+    "ex": "Don't share your password."
+  },
+  {
+    "id": 316,
+    "word": "Print",
+    "ipa": "/prɪnt/",
+    "vi": "In ấn",
+    "ex": "Print two copies, please."
+  },
+  {
+    "id": 317,
+    "word": "Copy",
+    "ipa": "/ˈkɑːpi/",
+    "vi": "Sao chép / Bản sao",
+    "ex": "Send me a copy."
+  },
+  {
+    "id": 318,
+    "word": "Save",
+    "ipa": "/seɪv/",
+    "vi": "Lưu / Tiết kiệm",
+    "ex": "Save the file before closing."
+  },
+  {
+    "id": 319,
+    "word": "Delete",
+    "ipa": "/dɪˈliːt/",
+    "vi": "Xóa",
+    "ex": "Delete the old version."
+  },
+  {
+    "id": 320,
+    "word": "Edit",
+    "ipa": "/ˈedɪt/",
+    "vi": "Chỉnh sửa",
+    "ex": "Edit the text carefully."
+  },
+  {
+    "id": 321,
+    "word": "Check",
+    "ipa": "/tʃek/",
+    "vi": "Kiểm tra",
+    "ex": "Check the numbers again."
+  },
+  {
+    "id": 322,
+    "word": "Verify",
+    "ipa": "/ˈverɪfaɪ/",
+    "vi": "Xác minh",
+    "ex": "Verify the supplier address."
+  },
+  {
+    "id": 323,
+    "word": "Approve",
+    "ipa": "/əˈpruːv/",
+    "vi": "Phê duyệt",
+    "ex": "My manager approved it."
+  },
+  {
+    "id": 324,
+    "word": "Reject",
+    "ipa": "/rɪˈdʒekt/",
+    "vi": "Từ chối / Loại bỏ",
+    "ex": "We rejected the bad batch."
+  },
+  {
+    "id": 325,
+    "word": "Accept",
+    "ipa": "/əkˈsept/",
+    "vi": "Chấp nhận",
+    "ex": "Do you accept credit cards?"
+  },
+  {
+    "id": 326,
+    "word": "Refuse",
+    "ipa": "/rɪˈfjuːz/",
+    "vi": "Từ chối",
+    "ex": "They refused the offer."
+  },
+  {
+    "id": 327,
+    "word": "Cancel",
+    "ipa": "/ˈkænsl/",
+    "vi": "Hủy bỏ",
+    "ex": "We had to cancel the order."
+  },
+  {
+    "id": 328,
+    "word": "Postpone",
+    "ipa": "/poʊˈspoʊn/",
+    "vi": "Hoãn lại",
+    "ex": "Postpone the meeting to Friday."
+  },
+  {
+    "id": 329,
+    "word": "Reschedule",
+    "ipa": "/ˌriːˈskedʒuːl/",
+    "vi": "Đổi lịch",
+    "ex": "Can we reschedule the call?"
+  },
+  {
+    "id": 330,
+    "word": "Join",
+    "ipa": "/dʒɔɪn/",
+    "vi": "Tham gia",
+    "ex": "Join the video call now."
+  },
+  {
+    "id": 331,
+    "word": "Attend",
+    "ipa": "/əˈtend/",
+    "vi": "Tham dự",
+    "ex": "I will attend the trade show."
+  },
+  {
+    "id": 332,
+    "word": "Lead",
+    "ipa": "/liːd/",
+    "vi": "Dẫn dắt",
+    "ex": "She leads the sales team."
+  },
+  {
+    "id": 333,
+    "word": "Manage",
+    "ipa": "/ˈmænɪdʒ/",
+    "vi": "Quản lý",
+    "ex": "He manages ten suppliers."
+  },
+  {
+    "id": 334,
+    "word": "Control",
+    "ipa": "/kənˈtroʊl/",
+    "vi": "Kiểm soát",
+    "ex": "Control the quality closely."
+  },
+  {
+    "id": 335,
+    "word": "Support",
+    "ipa": "/səˈpɔːrt/",
+    "vi": "Hỗ trợ",
+    "ex": "Thanks for your support."
+  },
+  {
+    "id": 336,
+    "word": "Explain",
+    "ipa": "/ɪkˈspleɪn/",
+    "vi": "Giải thích",
+    "ex": "Can you explain this again?"
+  },
+  {
+    "id": 337,
+    "word": "Discuss",
+    "ipa": "/dɪˈskʌs/",
+    "vi": "Thảo luận",
+    "ex": "Let's discuss the price."
+  },
+  {
+    "id": 338,
+    "word": "Share",
+    "ipa": "/ʃer/",
+    "vi": "Chia sẻ",
+    "ex": "Share the screen, please."
+  },
+  {
+    "id": 339,
+    "word": "Present",
+    "ipa": "/prɪˈzent/",
+    "vi": "Trình bày",
+    "ex": "Present your plan today."
+  },
+  {
+    "id": 340,
+    "word": "Create",
+    "ipa": "/kriˈeɪt/",
+    "vi": "Tạo mới",
+    "ex": "Create a new order."
+  },
+  {
+    "id": 341,
+    "word": "Build",
+    "ipa": "/bɪld/",
+    "vi": "Xây dựng",
+    "ex": "Build a good relationship."
+  },
+  {
+    "id": 342,
+    "word": "Develop",
+    "ipa": "/dɪˈveləp/",
+    "vi": "Phát triển",
+    "ex": "Develop new products."
+  },
+  {
+    "id": 343,
+    "word": "Design",
+    "ipa": "/dɪˈzaɪn/",
+    "vi": "Thiết kế",
+    "ex": "I like this simple design."
+  },
+  {
+    "id": 344,
+    "word": "Improve",
+    "ipa": "/ɪmˈpruːv/",
+    "vi": "Cải thiện",
+    "ex": "Improve the packaging."
+  },
+  {
+    "id": 345,
+    "word": "Increase",
+    "ipa": "/ɪnˈkriːs/",
+    "vi": "Tăng lên",
+    "ex": "Sales increased by 20%."
+  },
+  {
+    "id": 346,
+    "word": "Decrease",
+    "ipa": "/dɪˈkriːs/",
+    "vi": "Giảm xuống",
+    "ex": "Costs decreased this month."
+  },
+  {
+    "id": 347,
+    "word": "Reduce",
+    "ipa": "/rɪˈduːs/",
+    "vi": "Cắt giảm",
+    "ex": "Can we reduce the price?"
+  },
+  {
+    "id": 348,
+    "word": "Grow",
+    "ipa": "/ɡroʊ/",
+    "vi": "Tăng trưởng",
+    "ex": "Our business is growing."
+  },
+  {
+    "id": 349,
+    "word": "Drop",
+    "ipa": "/drɑːp/",
+    "vi": "Giảm / Rơi",
+    "ex": "Prices dropped slightly."
+  },
+  {
+    "id": 350,
+    "word": "Reach",
+    "ipa": "/riːtʃ/",
+    "vi": "Đạt tới / Liên hệ",
+    "ex": "How can I reach you?"
+  },
+  {
+    "id": 351,
+    "word": "Contact",
+    "ipa": "/ˈkɑːntækt/",
+    "vi": "Liên hệ",
+    "ex": "Contact me via Zalo."
+  },
+  {
+    "id": 352,
+    "word": "Connect",
+    "ipa": "/kəˈnekt/",
+    "vi": "Kết nối",
+    "ex": "Connect with suppliers."
+  },
+  {
+    "id": 353,
+    "word": "Follow",
+    "ipa": "/ˈfɑːloʊ/",
+    "vi": "Theo dõi / Làm theo",
+    "ex": "Follow up next week."
+  },
+  {
+    "id": 354,
+    "word": "Remind",
+    "ipa": "/rɪˈmaɪnd/",
+    "vi": "Nhắc nhở",
+    "ex": "Remind me tomorrow morning."
+  },
+  {
+    "id": 355,
+    "word": "Promise",
+    "ipa": "/ˈprɑːmɪs/",
+    "vi": "Hứa",
+    "ex": "They promised fast delivery."
+  },
+  {
+    "id": 356,
+    "word": "Expect",
+    "ipa": "/ɪkˈspekt/",
+    "vi": "Mong đợi / Dự kiến",
+    "ex": "We expect delivery on Monday."
+  },
+  {
+    "id": 357,
+    "word": "Worry",
+    "ipa": "/ˈwɜːri/",
+    "vi": "Lo lắng",
+    "ex": "Don't worry about shipping."
+  },
+  {
+    "id": 358,
+    "word": "Trust",
+    "ipa": "/trʌst/",
+    "vi": "Tin tưởng",
+    "ex": "We trust this supplier."
+  },
+  {
+    "id": 359,
+    "word": "Doubt",
+    "ipa": "/daʊt/",
+    "vi": "Nghi ngờ",
+    "ex": "I doubt it will arrive today."
+  },
+  {
+    "id": 360,
+    "word": "Care",
+    "ipa": "/ker/",
+    "vi": "Quan tâm",
+    "ex": "Customers care about quality."
+  },
+  {
+    "id": 361,
+    "word": "Focus",
+    "ipa": "/ˈfoʊkəs/",
+    "vi": "Tập trung",
+    "ex": "Focus on best-selling items."
+  },
+  {
+    "id": 362,
+    "word": "Priority",
+    "ipa": "/praɪˈɔːrəti/",
+    "vi": "Ưu tiên",
+    "ex": "Quality is our top priority."
+  },
+  {
+    "id": 363,
+    "word": "Deadline",
+    "ipa": "/ˈdedlaɪn/",
+    "vi": "Hạn chót",
+    "ex": "The deadline is Friday."
+  },
+  {
+    "id": 364,
+    "word": "Target",
+    "ipa": "/ˈtɑːrɡɪt/",
+    "vi": "Chỉ tiêu / Mục tiêu",
+    "ex": "We hit our monthly target."
+  },
+  {
+    "id": 365,
+    "word": "Budget",
+    "ipa": "/ˈbʌdʒɪt/",
+    "vi": "Ngân sách",
+    "ex": "Stay within the budget."
+  },
+  {
+    "id": 366,
+    "word": "Cost",
+    "ipa": "/kɔːst/",
+    "vi": "Chi phí",
+    "ex": "What is the total cost?"
+  },
+  {
+    "id": 367,
+    "word": "Expense",
+    "ipa": "/ɪkˈspens/",
+    "vi": "Khoản chi",
+    "ex": "Cut unnecessary expenses."
+  },
+  {
+    "id": 368,
+    "word": "Profit",
+    "ipa": "/ˈprɑːfɪt/",
+    "vi": "Lợi nhuận",
+    "ex": "Higher margin means more profit."
+  },
+  {
+    "id": 369,
+    "word": "Loss",
+    "ipa": "/lɔːs/",
+    "vi": "Thua lỗ / Mất mát",
+    "ex": "Avoid any financial loss."
+  },
+  {
+    "id": 370,
+    "word": "Revenue",
+    "ipa": "/ˈrevənuː/",
+    "vi": "Doanh thu",
+    "ex": "Monthly revenue went up."
+  },
+  {
+    "id": 371,
+    "word": "Income",
+    "ipa": "/ˈɪnkʌm/",
+    "vi": "Thu nhập",
+    "ex": "Increase your income."
+  },
+  {
+    "id": 372,
+    "word": "Salary",
+    "ipa": "/ˈsæləri/",
+    "vi": "Tiền lương",
+    "ex": "Salary is paid monthly."
+  },
+  {
+    "id": 373,
+    "word": "Bonus",
+    "ipa": "/ˈboʊnəs/",
+    "vi": "Tiền thưởng",
+    "ex": "We get a year-end bonus."
+  },
+  {
+    "id": 374,
+    "word": "Skill",
+    "ipa": "/skɪl/",
+    "vi": "Kỹ năng",
+    "ex": "Negotiation is a key skill."
+  },
+  {
+    "id": 375,
+    "word": "Experience",
+    "ipa": "/ɪkˈspɪriəns/",
+    "vi": "Kinh nghiệm",
+    "ex": "She has 5 years of experience."
+  },
+  {
+    "id": 376,
+    "word": "Knowledge",
+    "ipa": "/ˈnɑːlɪdʒ/",
+    "vi": "Kiến thức",
+    "ex": "Share your product knowledge."
+  },
+  {
+    "id": 377,
+    "word": "Training",
+    "ipa": "/ˈtreɪnɪŋ/",
+    "vi": "Đào tạo",
+    "ex": "New staff need training."
+  },
+  {
+    "id": 378,
+    "word": "Practice",
+    "ipa": "/ˈpræktɪs/",
+    "vi": "Thực hành / Luyện tập",
+    "ex": "Practice speaking every day."
+  },
+  {
+    "id": 379,
+    "word": "Mistake",
+    "ipa": "/mɪˈsteɪk/",
+    "vi": "Lỗi sai",
+    "ex": "Learn from your mistakes."
+  },
+  {
+    "id": 380,
+    "word": "Error",
+    "ipa": "/ˈerər/",
+    "vi": "Lỗi",
+    "ex": "There is a typing error."
+  },
+  {
+    "id": 381,
+    "word": "Success",
+    "ipa": "/səkˈses/",
+    "vi": "Thành công",
+    "ex": "Good teamwork brings success."
+  },
+  {
+    "id": 382,
+    "word": "Failure",
+    "ipa": "/ˈfeɪljər/",
+    "vi": "Thất bại",
+    "ex": "Check the cause of failure."
+  },
+  {
+    "id": 383,
+    "word": "Effort",
+    "ipa": "/ˈefərt/",
+    "vi": "Nỗ lực",
+    "ex": "Thanks for your effort."
+  },
+  {
+    "id": 384,
+    "word": "Progress",
+    "ipa": "/ˈprɑːɡres/",
+    "vi": "Tiến độ",
+    "ex": "What is the project progress?"
+  },
+  {
+    "id": 385,
+    "word": "Status",
+    "ipa": "/ˈsteɪtəs/",
+    "vi": "Trạng thái",
+    "ex": "Check the order status."
+  },
+  {
+    "id": 386,
+    "word": "Level",
+    "ipa": "/ˈlevl/",
+    "vi": "Mức độ / Cấp độ",
+    "ex": "Start at beginner level."
+  },
+  {
+    "id": 387,
+    "word": "Standard",
+    "ipa": "/ˈstændərd/",
+    "vi": "Tiêu chuẩn",
+    "ex": "Does it meet safety standards?"
+  },
+  {
+    "id": 388,
+    "word": "Type",
+    "ipa": "/taɪp/",
+    "vi": "Loại / Kiểu",
+    "ex": "Which type of cable is this?"
+  },
+  {
+    "id": 389,
+    "word": "Kind",
+    "ipa": "/kaɪnd/",
+    "vi": "Loại / Tốt bụng",
+    "ex": "What kind of material is it?"
+  },
+  {
+    "id": 390,
+    "word": "Style",
+    "ipa": "/staɪl/",
+    "vi": "Phong cách / Kiểu dáng",
+    "ex": "Customers like this style."
+  },
+  {
+    "id": 391,
+    "word": "Shape",
+    "ipa": "/ʃeɪp/",
+    "vi": "Hình dạng",
+    "ex": "Check the shape of the plug."
+  },
+  {
+    "id": 392,
+    "word": "Size",
+    "ipa": "/saɪz/",
+    "vi": "Kích thước / Cỡ",
+    "ex": "What size is the screen?"
+  },
+  {
+    "id": 393,
+    "word": "Weight",
+    "ipa": "/weɪt/",
+    "vi": "Trọng lượng",
+    "ex": "What is the gross weight?"
+  },
+  {
+    "id": 394,
+    "word": "Length",
+    "ipa": "/leŋθ/",
+    "vi": "Chiều dài",
+    "ex": "The cable length is 1 meter."
+  },
+  {
+    "id": 395,
+    "word": "Width",
+    "ipa": "/wɪdθ/",
+    "vi": "Chiều rộng",
+    "ex": "Measure the box width."
+  },
+  {
+    "id": 396,
+    "word": "Height",
+    "ipa": "/haɪt/",
+    "vi": "Chiều cao",
+    "ex": "Check the shelf height."
+  },
+  {
+    "id": 397,
+    "word": "Material",
+    "ipa": "/məˈtɪriəl/",
+    "vi": "Chất liệu / Vật liệu",
+    "ex": "What material is the case made of?"
+  },
+  {
+    "id": 398,
+    "word": "Plastic",
+    "ipa": "/ˈplæstɪk/",
+    "vi": "Nhựa",
+    "ex": "It is made of hard plastic."
+  },
+  {
+    "id": 399,
+    "word": "Metal",
+    "ipa": "/ˈmetl/",
+    "vi": "Kim loại",
+    "ex": "Metal connectors last longer."
+  },
+  {
+    "id": 400,
+    "word": "Glass",
+    "ipa": "/ɡlæs/",
+    "vi": "Kính / Thủy tinh",
+    "ex": "Tempered glass protects screens."
+  },
+  {
+    "id": 401,
+    "word": "Leather",
+    "ipa": "/ˈleðər/",
+    "vi": "Da",
+    "ex": "A synthetic leather case."
+  },
+  {
+    "id": 402,
+    "word": "Silicone",
+    "ipa": "/ˈsɪlɪkoʊn/",
+    "vi": "Silicone",
+    "ex": "Soft silicone feels nice."
+  },
+  {
+    "id": 403,
+    "word": "Rubber",
+    "ipa": "/ˈrʌbər/",
+    "vi": "Cao su",
+    "ex": "Rubber prevents slipping."
+  },
+  {
+    "id": 404,
+    "word": "Paper",
+    "ipa": "/ˈpeɪpər/",
+    "vi": "Giấy",
+    "ex": "Print it on A4 paper."
+  },
+  {
+    "id": 405,
+    "word": "Cardboard",
+    "ipa": "/ˈkɑːrdbɔːrd/",
+    "vi": "Bìa cứng",
+    "ex": "Pack it in a cardboard box."
+  },
+  {
+    "id": 406,
+    "word": "Wood",
+    "ipa": "/wʊd/",
+    "vi": "Gỗ",
+    "ex": "The desk is made of wood."
+  },
+  {
+    "id": 407,
+    "word": "Surface",
+    "ipa": "/ˈsɜːrfɪs/",
+    "vi": "Bề mặt",
+    "ex": "Keep the surface smooth."
+  },
+  {
+    "id": 408,
+    "word": "Edge",
+    "ipa": "/edʒ/",
+    "vi": "Cạnh / Viền",
+    "ex": "Protect the phone edges."
+  },
+  {
+    "id": 409,
+    "word": "Corner",
+    "ipa": "/ˈkɔːrnər/",
+    "vi": "Góc",
+    "ex": "Reinforced corners absorb shock."
+  },
+  {
+    "id": 410,
+    "word": "Back",
+    "ipa": "/bæk/",
+    "vi": "Mặt sau / Quay lại",
+    "ex": "Check the back of the box."
+  },
+  {
+    "id": 411,
+    "word": "Front",
+    "ipa": "/frʌnt/",
+    "vi": "Mặt trước",
+    "ex": "Put the logo on the front."
+  },
+  {
+    "id": 412,
+    "word": "Top",
+    "ipa": "/tɑːp/",
+    "vi": "Phía trên / Đỉnh",
+    "ex": "This is our top seller."
+  },
+  {
+    "id": 413,
+    "word": "Bottom",
+    "ipa": "/ˈbɑːtəm/",
+    "vi": "Phía dưới / Đáy",
+    "ex": "Sign at the bottom."
+  },
+  {
+    "id": 414,
+    "word": "Middle",
+    "ipa": "/ˈmɪdl/",
+    "vi": "Ở giữa",
+    "ex": "Place it in the middle."
+  },
+  {
+    "id": 415,
+    "word": "Side",
+    "ipa": "/saɪd/",
+    "vi": "Bên cạnh / Mặt",
+    "ex": "Check the side buttons."
+  },
+  {
+    "id": 416,
+    "word": "Part",
+    "ipa": "/pɑːrt/",
+    "vi": "Bộ phận / Phần",
+    "ex": "One part is missing."
+  },
+  {
+    "id": 417,
+    "word": "Piece",
+    "ipa": "/piːs/",
+    "vi": "Cái / Chiếc / Mảnh",
+    "ex": "How much per piece?"
+  },
+  {
+    "id": 418,
+    "word": "Set",
+    "ipa": "/set/",
+    "vi": "Bộ",
+    "ex": "Sold as a set of three."
+  },
+  {
+    "id": 419,
+    "word": "Pair",
+    "ipa": "/per/",
+    "vi": "Cặp / Đôi",
+    "ex": "A pair of earbuds."
+  },
+  {
+    "id": 420,
+    "word": "Group",
+    "ipa": "/ɡruːp/",
+    "vi": "Nhóm",
+    "ex": "Group items by category."
+  },
+  {
+    "id": 421,
+    "word": "Category",
+    "ipa": "/ˈkætəɡɔːri/",
+    "vi": "Danh mục / Ngành hàng",
+    "ex": "I manage the accessories category."
+  },
+  {
+    "id": 422,
+    "word": "Brand",
+    "ipa": "/brænd/",
+    "vi": "Thương hiệu",
+    "ex": "Is it an original brand?"
+  },
+  {
+    "id": 423,
+    "word": "Model",
+    "ipa": "/ˈmɑːdl/",
+    "vi": "Mẫu mã / Đời máy",
+    "ex": "Which phone model is this for?"
+  },
+  {
+    "id": 424,
+    "word": "Version",
+    "ipa": "/ˈvɜːrʒn/",
+    "vi": "Phiên bản",
+    "ex": "Send the latest version."
+  },
+  {
+    "id": 425,
+    "word": "Series",
+    "ipa": "/ˈsɪriːz/",
+    "vi": "Dòng sản phẩm",
+    "ex": "For the iPhone 16 series."
+  },
+  {
+    "id": 426,
+    "word": "Feature",
+    "ipa": "/ˈfiːtʃər/",
+    "vi": "Tính năng",
+    "ex": "Fast charging is a key feature."
+  },
+  {
+    "id": 427,
+    "word": "Function",
+    "ipa": "/ˈfʌŋkʃn/",
+    "vi": "Chức năng",
+    "ex": "Test every function."
+  },
+  {
+    "id": 428,
+    "word": "Benefit",
+    "ipa": "/ˈbenɪfɪt/",
+    "vi": "Lợi ích",
+    "ex": "Explain the main benefits."
+  },
+  {
+    "id": 429,
+    "word": "Advantage",
+    "ipa": "/ədˈvæntɪdʒ/",
+    "vi": "Lợi thế",
+    "ex": "Price is our big advantage."
+  },
+  {
+    "id": 430,
+    "word": "Value",
+    "ipa": "/ˈvæljuː/",
+    "vi": "Giá trị",
+    "ex": "Great value for money."
+  },
+  {
+    "id": 431,
+    "word": "Trend",
+    "ipa": "/trend/",
+    "vi": "Xu hướng",
+    "ex": "Follow the market trend."
+  },
+  {
+    "id": 432,
+    "word": "Market",
+    "ipa": "/ˈmɑːrkɪt/",
+    "vi": "Thị trường",
+    "ex": "Research the local market."
+  },
+  {
+    "id": 433,
+    "word": "Demand",
+    "ipa": "/dɪˈmænd/",
+    "vi": "Nhu cầu",
+    "ex": "Demand is high this season."
+  },
+  {
+    "id": 434,
+    "word": "Supply",
+    "ipa": "/səˈplaɪ/",
+    "vi": "Nguồn cung",
+    "ex": "Check the supply chain."
+  },
+  {
+    "id": 435,
+    "word": "Competitor",
+    "ipa": "/kəmˈpetɪtər/",
+    "vi": "Đối thủ cạnh tranh",
+    "ex": "Compare with competitors."
+  },
+  {
+    "id": 436,
+    "word": "Launch",
+    "ipa": "/lɔːntʃ/",
+    "vi": "Ra mắt",
+    "ex": "Launch the product next month."
+  },
+  {
+    "id": 437,
+    "word": "Promote",
+    "ipa": "/prəˈmoʊt/",
+    "vi": "Quảng bá / Khuyến mãi",
+    "ex": "Promote it on social media."
+  },
+  {
+    "id": 438,
+    "word": "Advertise",
+    "ipa": "/ˈædvərtaɪz/",
+    "vi": "Quảng cáo",
+    "ex": "Advertise the new arrivals."
+  },
+  {
+    "id": 439,
+    "word": "Campaign",
+    "ipa": "/kæmˈpeɪn/",
+    "vi": "Chiến dịch",
+    "ex": "Run a holiday campaign."
+  },
+  {
+    "id": 440,
+    "word": "Offer",
+    "ipa": "/ˈɔːfər/",
+    "vi": "Ưu đãi / Chào giá",
+    "ex": "They made a good offer."
+  },
+  {
+    "id": 441,
+    "word": "Deal",
+    "ipa": "/diːl/",
+    "vi": "Thỏa thuận / Khuyến mãi",
+    "ex": "We closed the deal."
+  },
+  {
+    "id": 442,
+    "word": "Event",
+    "ipa": "/ɪˈvent/",
+    "vi": "Sự kiện",
+    "ex": "Join the weekend event."
+  },
+  {
+    "id": 443,
+    "word": "Exhibition",
+    "ipa": "/ˌeksɪˈbɪʃn/",
+    "vi": "Triển lãm",
+    "ex": "Visit the electronics exhibition."
+  },
+  {
+    "id": 444,
+    "word": "Showroom",
+    "ipa": "/ˈʃoʊruːm/",
+    "vi": "Phòng trưng bày",
+    "ex": "Display samples in the showroom."
+  },
+  {
+    "id": 445,
+    "word": "Store",
+    "ipa": "/stɔːr/",
+    "vi": "Cửa hàng",
+    "ex": "Visit our retail store."
+  },
+  {
+    "id": 446,
+    "word": "Shop",
+    "ipa": "/ʃɑːp/",
+    "vi": "Cửa hàng / Mua sắm",
+    "ex": "Customers shop online often."
+  },
+  {
+    "id": 447,
+    "word": "Branch",
+    "ipa": "/bræntʃ/",
+    "vi": "Chi nhánh",
+    "ex": "We have 50 branches."
+  },
+  {
+    "id": 448,
+    "word": "Chain",
+    "ipa": "/tʃeɪn/",
+    "vi": "Chuỗi (cửa hàng/cung ứng)",
+    "ex": "A leading retail chain."
+  },
+  {
+    "id": 449,
+    "word": "Online",
+    "ipa": "/ˌɑːnˈlaɪn/",
+    "vi": "Trực tuyến",
+    "ex": "Order online for fast delivery."
+  },
+  {
+    "id": 450,
+    "word": "Offline",
+    "ipa": "/ˌɔːfˈlaɪn/",
+    "vi": "Tại cửa hàng / Ngoại tuyến",
+    "ex": "Offline sales are steady."
+  },
+  {
+    "id": 451,
+    "word": "Channel",
+    "ipa": "/ˈtʃænl/",
+    "vi": "Kênh (bán hàng)",
+    "ex": "Sell on multiple channels."
+  },
+  {
+    "id": 452,
+    "word": "Platform",
+    "ipa": "/ˈplætfɔːrm/",
+    "vi": "Nền tảng",
+    "ex": "Which e-commerce platform?"
+  },
+  {
+    "id": 453,
+    "word": "Service",
+    "ipa": "/ˈsɜːrvɪs/",
+    "vi": "Dịch vụ",
+    "ex": "Customer service is great."
+  },
+  {
+    "id": 454,
+    "word": "Feedback",
+    "ipa": "/ˈfiːdbæk/",
+    "vi": "Phản hồi / Đánh giá",
+    "ex": "Read customer feedback."
+  },
+  {
+    "id": 455,
+    "word": "Comment",
+    "ipa": "/ˈkɑːment/",
+    "vi": "Bình luận / Nhận xét",
+    "ex": "Leave a comment below."
+  },
+  {
+    "id": 456,
+    "word": "Rating",
+    "ipa": "/ˈreɪtɪŋ/",
+    "vi": "Điểm đánh giá",
+    "ex": "The product has a 5-star rating."
+  },
+  {
+    "id": 457,
+    "word": "Complaint",
+    "ipa": "/kəmˈpleɪnt/",
+    "vi": "Khiếu nại",
+    "ex": "Handle complaints politely."
+  },
+  {
+    "id": 458,
+    "word": "Survey",
+    "ipa": "/ˈsɜːrveɪ/",
+    "vi": "Khảo sát",
+    "ex": "Send a quick survey."
+  },
+  {
+    "id": 459,
+    "word": "Analysis",
+    "ipa": "/əˈnæləsɪs/",
+    "vi": "Phân tích",
+    "ex": "Do a sales analysis."
+  },
+  {
+    "id": 460,
+    "word": "Summary",
+    "ipa": "/ˈsʌməri/",
+    "vi": "Tóm tắt",
+    "ex": "Give me a short summary."
+  },
+  {
+    "id": 461,
+    "word": "Overview",
+    "ipa": "/ˈoʊvərvjuː/",
+    "vi": "Tổng quan",
+    "ex": "Here is a quick overview."
+  },
+  {
+    "id": 462,
+    "word": "Chart",
+    "ipa": "/tʃɑːrt/",
+    "vi": "Biểu đồ",
+    "ex": "Look at the sales chart."
+  },
+  {
+    "id": 463,
+    "word": "Graph",
+    "ipa": "/ɡræf/",
+    "vi": "Đồ thị",
+    "ex": "The graph shows growth."
+  },
+  {
+    "id": 464,
+    "word": "Figure",
+    "ipa": "/ˈfɪɡjər/",
+    "vi": "Số liệu",
+    "ex": "Check the monthly figures."
+  },
+  {
+    "id": 465,
+    "word": "Percent",
+    "ipa": "/pərˈsent/",
+    "vi": "Phần trăm",
+    "ex": "We got a 10 percent discount."
+  },
+  {
+    "id": 466,
+    "word": "Average",
+    "ipa": "/ˈævrɪdʒ/",
+    "vi": "Trung bình",
+    "ex": "What is the average price?"
+  },
+  {
+    "id": 467,
+    "word": "Total",
+    "ipa": "/ˈtoʊtl/",
+    "vi": "Tổng cộng",
+    "ex": "What is the total amount?"
+  },
+  {
+    "id": 468,
+    "word": "Exact",
+    "ipa": "/ɪɡˈzækt/",
+    "vi": "Chính xác",
+    "ex": "Give me the exact number."
+  },
+  {
+    "id": 469,
+    "word": "Rough",
+    "ipa": "/rʌf/",
+    "vi": "Ước chừng / Sơ bộ",
+    "ex": "Give me a rough estimate."
+  },
+  {
+    "id": 470,
+    "word": "Estimate",
+    "ipa": "/ˈestɪmət/",
+    "vi": "Ước tính",
+    "ex": "Estimate the shipping cost."
+  },
+  {
+    "id": 471,
+    "word": "Calculate",
+    "ipa": "/ˈkælkjuleɪt/",
+    "vi": "Tính toán",
+    "ex": "Calculate the final margin."
+  },
+  {
+    "id": 472,
+    "word": "Measure",
+    "ipa": "/ˈmeʒər/",
+    "vi": "Đo lường",
+    "ex": "Measure the box dimensions."
+  },
+  {
+    "id": 473,
+    "word": "Count",
+    "ipa": "/kaʊnt/",
+    "vi": "Đếm",
+    "ex": "Count the items in stock."
+  },
+  {
+    "id": 474,
+    "word": "Checkup",
+    "ipa": "/ˈtʃekʌp/",
+    "vi": "Kiểm tra tổng thể",
+    "ex": "Do a routine checkup."
+  },
+  {
+    "id": 475,
+    "word": "Record",
+    "ipa": "/ˈrekərd/",
+    "vi": "Hồ sơ / Ghi chép",
+    "ex": "Keep a record of all orders."
+  },
+  {
+    "id": 476,
+    "word": "History",
+    "ipa": "/ˈhɪstri/",
+    "vi": "Lịch sử",
+    "ex": "Check the order history."
+  },
+  {
+    "id": 477,
+    "word": "Forecast",
+    "ipa": "/ˈfɔːrkæst/",
+    "vi": "Dự báo",
+    "ex": "Prepare a sales forecast."
+  },
+  {
+    "id": 478,
+    "word": "Risk",
+    "ipa": "/rɪsk/",
+    "vi": "Rủi ro",
+    "ex": "Reduce supply chain risk."
+  },
+  {
+    "id": 479,
+    "word": "Safety",
+    "ipa": "/ˈseɪfti/",
+    "vi": "Sự an toàn",
+    "ex": "Safety comes first."
+  },
+  {
+    "id": 480,
+    "word": "Security",
+    "ipa": "/sɪˈkjʊrəti/",
+    "vi": "An ninh / Bảo mật",
+    "ex": "Check warehouse security."
+  },
+  {
+    "id": 481,
+    "word": "Respect",
+    "ipa": "/rɪˈspekt/",
+    "vi": "Sự tôn trọng",
+    "ex": "Treat partners with respect."
+  },
+  {
+    "id": 482,
+    "word": "Honest",
+    "ipa": "/ˈɑːnɪst/",
+    "vi": "Trung thực",
+    "ex": "Be honest about lead times."
+  },
+  {
+    "id": 483,
+    "word": "Polite",
+    "ipa": "/pəˈlaɪt/",
+    "vi": "Lịch sự",
+    "ex": "Always use a polite tone."
+  },
+  {
+    "id": 484,
+    "word": "Professional",
+    "ipa": "/prəˈfeʃənl/",
+    "vi": "Chuyên nghiệp",
+    "ex": "Keep the email professional."
+  },
+  {
+    "id": 485,
+    "word": "Friendly",
+    "ipa": "/ˈfrendli/",
+    "vi": "Thân thiện",
+    "ex": "Be friendly to customers."
+  },
+  {
+    "id": 486,
+    "word": "Helpful",
+    "ipa": "/ˈhelpfl/",
+    "vi": "Hữu ích / Nhiệt tình",
+    "ex": "Your team is very helpful."
+  },
+  {
+    "id": 487,
+    "word": "Patient",
+    "ipa": "/ˈpeɪʃnt/",
+    "vi": "Kiên nhẫn",
+    "ex": "Be patient when negotiating."
+  },
+  {
+    "id": 488,
+    "word": "Careful",
+    "ipa": "/ˈkerfl/",
+    "vi": "Cẩn thận",
+    "ex": "Be careful with fragile items."
+  },
+  {
+    "id": 489,
+    "word": "Quick",
+    "ipa": "/kwɪk/",
+    "vi": "Nhanh chóng",
+    "ex": "Thanks for the quick reply."
+  },
+  {
+    "id": 490,
+    "word": "Effective",
+    "ipa": "/ɪˈfektɪv/",
+    "vi": "Hiệu quả",
+    "ex": "Find an effective method."
+  },
+  {
+    "id": 491,
+    "word": "Successful",
+    "ipa": "/səkˈsesfl/",
+    "vi": "Thành công",
+    "ex": "We had a successful launch."
+  },
+  {
+    "id": 492,
+    "word": "Purchase",
+    "ipa": "/ˈpɜːrtʃəs/",
+    "vi": "Mua / Thu mua",
+    "ex": "We will purchase 500 units."
+  },
+  {
+    "id": 493,
+    "word": "Supplier",
+    "ipa": "/səˈplaɪər/",
+    "vi": "Nhà cung cấp",
+    "ex": "Find a reliable supplier."
+  },
+  {
+    "id": 494,
+    "word": "Vendor",
+    "ipa": "/ˈvendər/",
+    "vi": "Nhà cung cấp / Bên bán",
+    "ex": "Register the new vendor."
+  },
+  {
+    "id": 495,
+    "word": "Manufacturer",
+    "ipa": "/ˌmænjuˈfæktʃərər/",
+    "vi": "Nhà sản xuất",
+    "ex": "Buy directly from the manufacturer."
+  },
+  {
+    "id": 496,
+    "word": "Factory",
+    "ipa": "/ˈfæktəri/",
+    "vi": "Nhà máy",
+    "ex": "Visit the factory next week."
+  },
+  {
+    "id": 497,
+    "word": "Distributor",
+    "ipa": "/dɪˈstrɪbjuːtər/",
+    "vi": "Nhà phân phối",
+    "ex": "We are an authorized distributor."
+  },
+  {
+    "id": 498,
+    "word": "Wholesaler",
+    "ipa": "/ˈhoʊlseɪlər/",
+    "vi": "Nhà bán buôn / Bán sỉ",
+    "ex": "Wholesalers buy in bulk."
+  },
+  {
+    "id": 499,
+    "word": "Retailer",
+    "ipa": "/ˈriːteɪlər/",
+    "vi": "Nhà bán lẻ",
+    "ex": "Retailers need good margins."
+  },
+  {
+    "id": 500,
+    "word": "Source",
+    "ipa": "/sɔːrs/",
+    "vi": "Tìm nguồn hàng",
+    "ex": "We source accessories from China."
+  },
+  {
+    "id": 501,
+    "word": "Procure",
+    "ipa": "/prəˈkjʊr/",
+    "vi": "Thu mua",
+    "ex": "Procure raw materials early."
+  },
+  {
+    "id": 502,
+    "word": "Order",
+    "ipa": "/ˈɔːrdər/",
+    "vi": "Đơn hàng / Đặt hàng",
+    "ex": "Place a new order today."
+  },
+  {
+    "id": 503,
+    "word": "Quantity",
+    "ipa": "/ˈkwɑːntəti/",
+    "vi": "Số lượng",
+    "ex": "What is the order quantity?"
+  },
+  {
+    "id": 504,
+    "word": "MOQ",
+    "ipa": "/ˌem oʊ ˈkjuː/",
+    "vi": "Số lượng đặt tối thiểu",
+    "ex": "What is your MOQ for this case?"
+  },
+  {
+    "id": 505,
+    "word": "Unit",
+    "ipa": "/ˈjuːnɪt/",
+    "vi": "Đơn vị / Chiếc",
+    "ex": "Price is $2 per unit."
+  },
+  {
+    "id": 506,
+    "word": "Bulk",
+    "ipa": "/bʌlk/",
+    "vi": "Số lượng lớn / Hàng xá",
+    "ex": "Buying in bulk saves money."
+  },
+  {
+    "id": 507,
+    "word": "Batch",
+    "ipa": "/bætʃ/",
+    "vi": "Lô hàng / Đợt sản xuất",
+    "ex": "Check the latest batch."
+  },
+  {
+    "id": 508,
+    "word": "Lot",
+    "ipa": "/lɑːt/",
+    "vi": "Lô hàng",
+    "ex": "Inspect the entire lot."
+  },
+  {
+    "id": 509,
+    "word": "Variant",
+    "ipa": "/ˈveriənt/",
+    "vi": "Biến thể (màu/cỡ)",
+    "ex": "We have four color variants."
+  },
+  {
+    "id": 510,
+    "word": "SKU",
+    "ipa": "/ˌes keɪ ˈjuː/",
+    "vi": "Mã hàng hóa",
+    "ex": "Each variant has a unique SKU."
+  },
+  {
+    "id": 511,
+    "word": "Barcode",
+    "ipa": "/ˈbɑːrkoʊd/",
+    "vi": "Mã vạch",
+    "ex": "Print the barcode on the box."
+  },
+  {
+    "id": 512,
+    "word": "Label",
+    "ipa": "/ˈleɪbl/",
+    "vi": "Nhãn dán",
+    "ex": "Put the warning label here."
+  },
+  {
+    "id": 513,
+    "word": "Tag",
+    "ipa": "/tæɡ/",
+    "vi": "Thẻ treo / Nhãn",
+    "ex": "Attach the price tag."
+  },
+  {
+    "id": 514,
+    "word": "Logo",
+    "ipa": "/ˈloʊɡoʊ/",
+    "vi": "Logo / Biểu trưng",
+    "ex": "Print our logo on the cable."
+  },
+  {
+    "id": 515,
+    "word": "Custom",
+    "ipa": "/ˈkʌstəm/",
+    "vi": "Tùy chỉnh / Theo yêu cầu",
+    "ex": "We offer custom packaging."
+  },
+  {
+    "id": 516,
+    "word": "OEM",
+    "ipa": "/ˌoʊ iː ˈem/",
+    "vi": "Gia công theo thương hiệu riêng",
+    "ex": "Do you support OEM orders?"
+  },
+  {
+    "id": 517,
+    "word": "ODM",
+    "ipa": "/ˌoʊ diː ˈem/",
+    "vi": "Thiết kế & sản xuất theo yêu cầu",
+    "ex": "They are a strong ODM partner."
+  },
+  {
+    "id": 518,
+    "word": "Price",
+    "ipa": "/praɪs/",
+    "vi": "Giá cả",
+    "ex": "The price is too high."
+  },
+  {
+    "id": 519,
+    "word": "Discount",
+    "ipa": "/ˈdɪskaʊnt/",
+    "vi": "Chiết khấu / Giảm giá",
+    "ex": "Give us a 5% discount."
+  },
+  {
+    "id": 520,
+    "word": "Margin",
+    "ipa": "/ˈmɑːrdʒɪn/",
+    "vi": "Biên lợi nhuận",
+    "ex": "We need a 30% margin."
+  },
+  {
+    "id": 521,
+    "word": "Markup",
+    "ipa": "/ˈmɑːrkʌp/",
+    "vi": "Mức tăng giá bán",
+    "ex": "Calculate the retail markup."
+  },
+  {
+    "id": 522,
+    "word": "Tax",
+    "ipa": "/tæks/",
+    "vi": "Thuế",
+    "ex": "Does the price include tax?"
+  },
+  {
+    "id": 523,
+    "word": "VAT",
+    "ipa": "/ˌviː eɪ ˈtiː/",
+    "vi": "Thuế giá trị gia tăng",
+    "ex": "Send us a VAT invoice."
+  },
+  {
+    "id": 524,
+    "word": "Duty",
+    "ipa": "/ˈduːti/",
+    "vi": "Thuế nhập khẩu",
+    "ex": "Check the import duty rate."
+  },
+  {
+    "id": 525,
+    "word": "Fee",
+    "ipa": "/fiː/",
+    "vi": "Phí / Lệ phí",
+    "ex": "There is no hidden fee."
+  },
+  {
+    "id": 526,
+    "word": "Charge",
+    "ipa": "/tʃɑːrdʒ/",
+    "vi": "Tính phí / Sạc pin",
+    "ex": "How much do you charge for shipping?"
+  },
+  {
+    "id": 527,
+    "word": "Currency",
+    "ipa": "/ˈkɜːrənsi/",
+    "vi": "Tiền tệ",
+    "ex": "We pay in US dollars."
+  },
+  {
+    "id": 528,
+    "word": "Exchange",
+    "ipa": "/ɪksˈtʃeɪndʒ/",
+    "vi": "Đổi trả / Tỷ giá",
+    "ex": "Check the exchange rate."
+  },
+  {
+    "id": 529,
+    "word": "Invoice",
+    "ipa": "/ˈɪnvɔɪs/",
+    "vi": "Hóa đơn",
+    "ex": "Send the commercial invoice."
+  },
+  {
+    "id": 530,
+    "word": "Receipt",
+    "ipa": "/rɪˈsiːt/",
+    "vi": "Biên lai",
+    "ex": "Keep the payment receipt."
+  },
+  {
+    "id": 531,
+    "word": "Bill",
+    "ipa": "/bɪl/",
+    "vi": "Hóa đơn / Vận đơn",
+    "ex": "Pay the electricity bill."
+  },
+  {
+    "id": 532,
+    "word": "Contract",
+    "ipa": "/ˈkɑːntrækt/",
+    "vi": "Hợp đồng",
+    "ex": "Sign the supply contract."
+  },
+  {
+    "id": 533,
+    "word": "Agreement",
+    "ipa": "/əˈɡriːmənt/",
+    "vi": "Thỏa thuận",
+    "ex": "Read the agreement carefully."
+  },
+  {
+    "id": 534,
+    "word": "Term",
+    "ipa": "/tɜːrm/",
+    "vi": "Điều khoản",
+    "ex": "Check the payment terms."
+  },
+  {
+    "id": 535,
+    "word": "Condition",
+    "ipa": "/kənˈdɪʃn/",
+    "vi": "Điều kiện / Tình trạng",
+    "ex": "Good condition upon arrival."
+  },
+  {
+    "id": 536,
+    "word": "Clause",
+    "ipa": "/klɔːz/",
+    "vi": "Điều khoản (trong hợp đồng)",
+    "ex": "Add a warranty clause."
+  },
+  {
+    "id": 537,
+    "word": "Deposit",
+    "ipa": "/dɪˈpɑːzɪt/",
+    "vi": "Tiền đặt cọc",
+    "ex": "Pay a 30% deposit first."
+  },
+  {
+    "id": 538,
+    "word": "Balance",
+    "ipa": "/ˈbæləns/",
+    "vi": "Số dư / Phần còn lại",
+    "ex": "Pay the balance before shipping."
+  },
+  {
+    "id": 539,
+    "word": "Advance",
+    "ipa": "/ədˈvæns/",
+    "vi": "Trả trước",
+    "ex": "Payment in advance."
+  },
+  {
+    "id": 540,
+    "word": "Credit",
+    "ipa": "/ˈkredɪt/",
+    "vi": "Tín dụng / Công nợ",
+    "ex": "We offer 30-day credit terms."
+  },
+  {
+    "id": 541,
+    "word": "Cash",
+    "ipa": "/kæʃ/",
+    "vi": "Tiền mặt",
+    "ex": "Pay in cash on delivery."
+  },
+  {
+    "id": 542,
+    "word": "Transfer",
+    "ipa": "/ˈtrænsfɜːr/",
+    "vi": "Chuyển khoản",
+    "ex": "Make a bank transfer."
+  },
+  {
+    "id": 543,
+    "word": "Refund",
+    "ipa": "/ˈriːfʌnd/",
+    "vi": "Hoàn tiền",
+    "ex": "Request a full refund."
+  },
+  {
+    "id": 544,
+    "word": "Negotiate",
+    "ipa": "/nɪˈɡoʊʃieɪt/",
+    "vi": "Đàm phán / Thương lượng",
+    "ex": "Let's negotiate the unit price."
+  },
+  {
+    "id": 545,
+    "word": "Counter",
+    "ipa": "/ˈkaʊntər/",
+    "vi": "Đề xuất ngược lại",
+    "ex": "We made a counteroffer."
+  },
+  {
+    "id": 546,
+    "word": "Compromise",
+    "ipa": "/ˈkɑːmprəmaɪz/",
+    "vi": "Thỏa hiệp",
+    "ex": "Both sides reached a compromise."
+  },
+  {
+    "id": 547,
+    "word": "Sign",
+    "ipa": "/saɪn/",
+    "vi": "Ký tên",
+    "ex": "Sign and stamp the PO."
+  },
+  {
+    "id": 548,
+    "word": "Stamp",
+    "ipa": "/stæmp/",
+    "vi": "Đóng dấu / Con dấu",
+    "ex": "Add the company stamp."
+  },
+  {
+    "id": 549,
+    "word": "Seal",
+    "ipa": "/siːl/",
+    "vi": "Niêm phong",
+    "ex": "Check the security seal."
+  },
+  {
+    "id": 550,
+    "word": "Ship",
+    "ipa": "/ʃɪp/",
+    "vi": "Vận chuyển / Giao hàng",
+    "ex": "When can you ship the order?"
+  },
+  {
+    "id": 551,
+    "word": "Deliver",
+    "ipa": "/dɪˈlɪvər/",
+    "vi": "Giao hàng",
+    "ex": "Deliver to our main warehouse."
+  },
+  {
+    "id": 552,
+    "word": "Dispatch",
+    "ipa": "/dɪˈspætʃ/",
+    "vi": "Xuất hàng / Gửi đi",
+    "ex": "The goods were dispatched today."
+  },
+  {
+    "id": 553,
+    "word": "Freight",
+    "ipa": "/freɪt/",
+    "vi": "Cước vận chuyển hàng hóa",
+    "ex": "Sea freight is cheaper."
+  },
+  {
+    "id": 554,
+    "word": "Cargo",
+    "ipa": "/ˈkɑːrɡoʊ/",
+    "vi": "Hàng hóa vận chuyển",
+    "ex": "Track the air cargo."
+  },
+  {
+    "id": 555,
+    "word": "Container",
+    "ipa": "/kənˈteɪnər/",
+    "vi": "Thùng công-te-nơ",
+    "ex": "Book a 20-foot container."
+  },
+  {
+    "id": 556,
+    "word": "Pallet",
+    "ipa": "/ˈpælɪt/",
+    "vi": "Kệ kê hàng (Pallet)",
+    "ex": "Stack boxes on a pallet."
+  },
+  {
+    "id": 557,
+    "word": "Carton",
+    "ipa": "/ˈkɑːrtn/",
+    "vi": "Thùng các-tông",
+    "ex": "50 pieces per master carton."
+  },
+  {
+    "id": 558,
+    "word": "Parcel",
+    "ipa": "/ˈpɑːrsl/",
+    "vi": "Bưu kiện",
+    "ex": "The parcel arrived damaged."
+  },
+  {
+    "id": 559,
+    "word": "Package",
+    "ipa": "/ˈpækɪdʒ/",
+    "vi": "Gói hàng / Kiện hàng",
+    "ex": "Track your package online."
+  },
+  {
+    "id": 560,
+    "word": "Wrap",
+    "ipa": "/ræp/",
+    "vi": "Bọc / Gói",
+    "ex": "Wrap fragile items in bubble wrap."
+  },
+  {
+    "id": 561,
+    "word": "Load",
+    "ipa": "/loʊd/",
+    "vi": "Chất hàng lên xe",
+    "ex": "Load the truck at 8 AM."
+  },
+  {
+    "id": 562,
+    "word": "Unload",
+    "ipa": "/ˌʌnˈloʊd/",
+    "vi": "Dỡ hàng xuống",
+    "ex": "Unload the goods carefully."
+  },
+  {
+    "id": 563,
+    "word": "Port",
+    "ipa": "/pɔːrt/",
+    "vi": "Cảng (biển/hàng không)",
+    "ex": "Arrived at Cat Lai port."
+  },
+  {
+    "id": 564,
+    "word": "Customs",
+    "ipa": "/ˈkʌstəmz/",
+    "vi": "Hải quan",
+    "ex": "Cleared customs yesterday."
+  },
+  {
+    "id": 565,
+    "word": "Import",
+    "ipa": "/ˈɪmpɔːrt/",
+    "vi": "Nhập khẩu",
+    "ex": "We import phone accessories."
+  },
+  {
+    "id": 566,
+    "word": "Export",
+    "ipa": "/ˈekspɔːrt/",
+    "vi": "Xuất khẩu",
+    "ex": "They export worldwide."
+  },
+  {
+    "id": 567,
+    "word": "Warehouse",
+    "ipa": "/ˈwerhaʊs/",
+    "vi": "Nhà kho",
+    "ex": "Store it in the warehouse."
+  },
+  {
+    "id": 568,
+    "word": "Inventory",
+    "ipa": "/ˈɪnvəntɔːri/",
+    "vi": "Hàng tồn kho / Kiểm kê",
+    "ex": "Do a monthly inventory check."
+  },
+  {
+    "id": 569,
+    "word": "Shortage",
+    "ipa": "/ˈʃɔːrtɪdʒ/",
+    "vi": "Sự thiếu hụt",
+    "ex": "There is a chip shortage."
+  },
+  {
+    "id": 570,
+    "word": "Surplus",
+    "ipa": "/ˈsɜːrpləs/",
+    "vi": "Dư thừa",
+    "ex": "Clear the surplus stock."
+  },
+  {
+    "id": 571,
+    "word": "Restock",
+    "ipa": "/ˌriːˈstɑːk/",
+    "vi": "Nhập thêm hàng",
+    "ex": "Restock best-sellers weekly."
+  },
+  {
+    "id": 572,
+    "word": "Track",
+    "ipa": "/træk/",
+    "vi": "Theo dõi",
+    "ex": "Track the shipment status."
+  },
+  {
+    "id": 573,
+    "word": "Transit",
+    "ipa": "/ˈtrænzɪt/",
+    "vi": "Đang vận chuyển",
+    "ex": "The goods are in transit."
+  },
+  {
+    "id": 574,
+    "word": "Route",
+    "ipa": "/ruːt/",
+    "vi": "Tuyến đường",
+    "ex": "Choose the fastest route."
+  },
+  {
+    "id": 575,
+    "word": "Courier",
+    "ipa": "/ˈkʊriər/",
+    "vi": "Đơn vị chuyển phát nhanh",
+    "ex": "Send samples by courier."
+  },
+  {
+    "id": 576,
+    "word": "Express",
+    "ipa": "/ɪkˈspres/",
+    "vi": "Chuyển phát nhanh",
+    "ex": "Use express shipping."
+  },
+  {
+    "id": 577,
+    "word": "Inspect",
+    "ipa": "/ɪnˈspekt/",
+    "vi": "Kiểm tra / Thanh tra",
+    "ex": "Inspect goods before shipping."
+  },
+  {
+    "id": 578,
+    "word": "Defect",
+    "ipa": "/ˈdiːfekt/",
+    "vi": "Lỗi sản phẩm",
+    "ex": "Zero defects allowed."
+  },
+  {
+    "id": 579,
+    "word": "Damage",
+    "ipa": "/ˈdæmɪdʒ/",
+    "vi": "Hư hỏng",
+    "ex": "Check for water damage."
+  },
+  {
+    "id": 580,
+    "word": "Scratch",
+    "ipa": "/skrætʃ/",
+    "vi": "Trầy xước",
+    "ex": "The screen has a scratch."
+  },
+  {
+    "id": 581,
+    "word": "Crack",
+    "ipa": "/kræk/",
+    "vi": "Nứt / Vỡ",
+    "ex": "Reject any cracked glass."
+  },
+  {
+    "id": 582,
+    "word": "Broken",
+    "ipa": "/ˈbroʊkən/",
+    "vi": "Bị hỏng / Vỡ",
+    "ex": "Replace the broken parts."
+  },
+  {
+    "id": 583,
+    "word": "Faulty",
+    "ipa": "/ˈfɔːlti/",
+    "vi": "Bị lỗi kỹ thuật",
+    "ex": "Return faulty chargers."
+  },
+  {
+    "id": 584,
+    "word": "Replace",
+    "ipa": "/rɪˈpleɪs/",
+    "vi": "Thay thế",
+    "ex": "Replace defective units free."
+  },
+  {
+    "id": 585,
+    "word": "Repair",
+    "ipa": "/rɪˈper/",
+    "vi": "Sửa chữa",
+    "ex": "Can you repair this cable?"
+  },
+  {
+    "id": 586,
+    "word": "Warranty",
+    "ipa": "/ˈwɔːrənti/",
+    "vi": "Bảo hành",
+    "ex": "12-month warranty included."
+  },
+  {
+    "id": 587,
+    "word": "Guarantee",
+    "ipa": "/ˌɡærənˈtiː/",
+    "vi": "Bảo đảm / Cam kết",
+    "ex": "We guarantee high quality."
+  },
+  {
+    "id": 588,
+    "word": "Certificate",
+    "ipa": "/sərˈtɪfɪkət/",
+    "vi": "Giấy chứng nhận",
+    "ex": "Provide a safety certificate."
+  },
+  {
+    "id": 589,
+    "word": "Test",
+    "ipa": "/test/",
+    "vi": "Kiểm tra / Thử nghiệm",
+    "ex": "Test the charging speed."
+  },
+  {
+    "id": 590,
+    "word": "Pass",
+    "ipa": "/pæs/",
+    "vi": "Đạt (kiểm định)",
+    "ex": "All samples passed the test."
+  },
+  {
+    "id": 591,
+    "word": "Fail",
+    "ipa": "/feɪl/",
+    "vi": "Trượt / Không đạt",
+    "ex": "Two units failed inspection."
+  },
+  {
+    "id": 592,
+    "word": "Accessory",
+    "ipa": "/əkˈsesəri/",
+    "vi": "Phụ kiện",
+    "ex": "Mobile accessories sell fast."
+  },
+  {
+    "id": 593,
+    "word": "Charger",
+    "ipa": "/ˈtʃɑːrdʒər/",
+    "vi": "Củ sạc / Bộ sạc",
+    "ex": "A 20W fast charger."
+  },
+  {
+    "id": 594,
+    "word": "Cable",
+    "ipa": "/ˈkeɪbl/",
+    "vi": "Dây cáp",
+    "ex": "A braided USB-C cable."
+  },
+  {
+    "id": 595,
+    "word": "Adapter",
+    "ipa": "/əˈdæptər/",
+    "vi": "Bộ chuyển đổi",
+    "ex": "Need a USB-C adapter."
+  },
+  {
+    "id": 596,
+    "word": "Case",
+    "ipa": "/keɪs/",
+    "vi": "Ốp lưng / Hộp đựng",
+    "ex": "A clear shockproof case."
+  },
+  {
+    "id": 597,
+    "word": "Cover",
+    "ipa": "/ˈkʌvər/",
+    "vi": "Vỏ bọc / Nắp đậy",
+    "ex": "Silicone protective cover."
+  },
+  {
+    "id": 598,
+    "word": "Protector",
+    "ipa": "/prəˈtektər/",
+    "vi": "Miếng dán bảo vệ",
+    "ex": "Tempered glass screen protector."
+  },
+  {
+    "id": 599,
+    "word": "Battery",
+    "ipa": "/ˈbætəri/",
+    "vi": "Pin",
+    "ex": "Long battery life."
+  },
+  {
+    "id": 600,
+    "word": "Powerbank",
+    "ipa": "/ˈpaʊərbæŋk/",
+    "vi": "Sạc dự phòng",
+    "ex": "10,000mAh slim powerbank."
+  },
+  {
+    "id": 601,
+    "word": "Earbuds",
+    "ipa": "/ˈɪrbʌdz/",
+    "vi": "Tai nghe nhét tai",
+    "ex": "Wireless Bluetooth earbuds."
+  },
+  {
+    "id": 602,
+    "word": "Headphones",
+    "ipa": "/ˈhedfoʊnz/",
+    "vi": "Tai nghe chụp tai",
+    "ex": "Noise-canceling headphones."
+  },
+  {
+    "id": 603,
+    "word": "Speaker",
+    "ipa": "/ˈspiːkər/",
+    "vi": "Loa",
+    "ex": "Portable Bluetooth speaker."
+  },
+  {
+    "id": 604,
+    "word": "Holder",
+    "ipa": "/ˈhoʊldər/",
+    "vi": "Kẹp / Giá giữ",
+    "ex": "Magnetic car phone holder."
+  },
+  {
+    "id": 605,
+    "word": "Mount",
+    "ipa": "/maʊnt/",
+    "vi": "Ngàm gắn / Giá gắn",
+    "ex": "Dashboard phone mount."
+  },
+  {
+    "id": 606,
+    "word": "Strap",
+    "ipa": "/stræp/",
+    "vi": "Dây đeo",
+    "ex": "Apple Watch silicone strap."
+  },
+  {
+    "id": 607,
+    "word": "Dock",
+    "ipa": "/dɑːk/",
+    "vi": "Đế sạc / Trạm kết nối",
+    "ex": "3-in-1 wireless charging dock."
+  },
+  {
+    "id": 608,
+    "word": "Hub",
+    "ipa": "/hʌb/",
+    "vi": "Bộ chia cổng",
+    "ex": "USB-C multiport hub."
+  },
+  {
+    "id": 609,
+    "word": "Plug",
+    "ipa": "/plʌɡ/",
+    "vi": "Phích cắm / Đầu cắm",
+    "ex": "US or EU plug type?"
+  },
+  {
+    "id": 610,
+    "word": "Socket",
+    "ipa": "/ˈsɑːkɪt/",
+    "vi": "Ổ cắm",
+    "ex": "Wall power socket."
+  },
+  {
+    "id": 611,
+    "word": "Wire",
+    "ipa": "/ˈwaɪər/",
+    "vi": "Dây điện / Dây dẫn",
+    "ex": "Thick copper wire inside."
+  },
+  {
+    "id": 612,
+    "word": "Wireless",
+    "ipa": "/ˈwaɪərləs/",
+    "vi": "Không dây",
+    "ex": "Supports wireless charging."
+  },
+  {
+    "id": 613,
+    "word": "Magnetic",
+    "ipa": "/mæɡˈnetɪk/",
+    "vi": "Từ tính / Nam châm",
+    "ex": "Strong magnetic ring."
+  },
+  {
+    "id": 614,
+    "word": "Waterproof",
+    "ipa": "/ˈwɔːtərpruːf/",
+    "vi": "Chống nước",
+    "ex": "Waterproof pouch for travel."
+  },
+  {
+    "id": 615,
+    "word": "Shockproof",
+    "ipa": "/ˈʃɑːkpruːf/",
+    "vi": "Chống sốc",
+    "ex": "Shockproof rugged case."
+  },
+  {
+    "id": 616,
+    "word": "Scratchproof",
+    "ipa": "/ˈskrætʃpruːf/",
+    "vi": "Chống trầy",
+    "ex": "Scratchproof matte finish."
+  },
+  {
+    "id": 617,
+    "word": "Durable",
+    "ipa": "/ˈdʊrəbl/",
+    "vi": "Bền bỉ",
+    "ex": "Very durable nylon cable."
+  },
+  {
+    "id": 618,
+    "word": "Flexible",
+    "ipa": "/ˈfleksəbl/",
+    "vi": "Linh hoạt / Dẻo",
+    "ex": "Flexible silicone material."
+  },
+  {
+    "id": 619,
+    "word": "Portable",
+    "ipa": "/ˈpɔːrtəbl/",
+    "vi": "Di động / Nhỏ gọn",
+    "ex": "Easy to carry, very portable."
+  },
+  {
+    "id": 620,
+    "word": "Compact",
+    "ipa": "/kəmˈpækt/",
+    "vi": "Nhỏ gọn",
+    "ex": "Compact travel charger."
+  },
+  {
+    "id": 621,
+    "word": "Slim",
+    "ipa": "/slɪm/",
+    "vi": "Mỏng",
+    "ex": "Ultra-slim phone case."
+  },
+  {
+    "id": 622,
+    "word": "Lightweight",
+    "ipa": "/ˈlaɪtweɪt/",
+    "vi": "Siêu nhẹ",
+    "ex": "Lightweight aluminum body."
+  },
+  {
+    "id": 623,
+    "word": "Matte",
+    "ipa": "/mæt/",
+    "vi": "Nhám / Mờ",
+    "ex": "Matte black finish."
+  },
+  {
+    "id": 624,
+    "word": "Glossy",
+    "ipa": "/ˈɡlɑːsi/",
+    "vi": "Bóng",
+    "ex": "Glossy surface shows fingerprints."
+  },
+  {
+    "id": 625,
+    "word": "Transparent",
+    "ipa": "/trænsˈpærənt/",
+    "vi": "Trong suốt",
+    "ex": "Transparent crystal case."
+  },
+  {
+    "id": 626,
+    "word": "Watt",
+    "ipa": "/wɑːt/",
+    "vi": "Oát (công suất)",
+    "ex": "65-watt laptop charger."
+  },
+  {
+    "id": 627,
+    "word": "Volt",
+    "ipa": "/voʊlt/",
+    "vi": "Vôn (điện áp)",
+    "ex": "Check the input voltage."
+  },
+  {
+    "id": 628,
+    "word": "Speed",
+    "ipa": "/spiːd/",
+    "vi": "Tốc độ",
+    "ex": "High data transfer speed."
+  },
+  {
+    "id": 629,
+    "word": "Capacity",
+    "ipa": "/kəˈpæsəti/",
+    "vi": "Dung lượng / Sức chứa",
+    "ex": "Real battery capacity."
+  },
+  {
+    "id": 630,
+    "word": "Output",
+    "ipa": "/ˈaʊtpʊt/",
+    "vi": "Đầu ra (công suất)",
+    "ex": "Max output is 30W."
+  },
+  {
+    "id": 631,
+    "word": "Input",
+    "ipa": "/ˈɪnpʊt/",
+    "vi": "Đầu vào",
+    "ex": "USB-C input 5V/3A."
+  },
+  {
+    "id": 632,
+    "word": "Signal",
+    "ipa": "/ˈsɪɡnəl/",
+    "vi": "Tín hiệu",
+    "ex": "Stable Bluetooth signal."
+  },
+  {
+    "id": 633,
+    "word": "Noise",
+    "ipa": "/nɔɪz/",
+    "vi": "Tiếng ồn",
+    "ex": "Reduces background noise."
+  },
+  {
+    "id": 634,
+    "word": "Sound",
+    "ipa": "/saʊnd/",
+    "vi": "Âm thanh",
+    "ex": "Clear bass sound."
+  },
+  {
+    "id": 635,
+    "word": "Volume",
+    "ipa": "/ˈvɑːljuːm/",
+    "vi": "Âm lượng / Khối lượng",
+    "ex": "Adjust the volume button."
+  },
+  {
+    "id": 636,
+    "word": "Button",
+    "ipa": "/ˈbʌtn/",
+    "vi": "Nút bấm",
+    "ex": "Tactile side buttons."
+  },
+  {
+    "id": 637,
+    "word": "Switch",
+    "ipa": "/swɪtʃ/",
+    "vi": "Công tắc / Chuyển đổi",
+    "ex": "Press the power switch."
+  },
+  {
+    "id": 638,
+    "word": "Sensor",
+    "ipa": "/ˈsensər/",
+    "vi": "Cảm biến",
+    "ex": "Built-in temperature sensor."
+  },
+  {
+    "id": 639,
+    "word": "Chip",
+    "ipa": "/tʃɪp/",
+    "vi": "Vi mạch / Chip",
+    "ex": "Smart safety chip inside."
+  },
+  {
+    "id": 640,
+    "word": "Original",
+    "ipa": "/əˈrɪdʒənl/",
+    "vi": "Chính hãng / Nguyên bản",
+    "ex": "100% original product."
+  },
+  {
+    "id": 641,
+    "word": "Genuine",
+    "ipa": "/ˈdʒenjuɪn/",
+    "vi": "Thật / Chính hãng",
+    "ex": "Genuine leather strap."
+  },
+  {
+    "id": 642,
+    "word": "Fake",
+    "ipa": "/feɪk/",
+    "vi": "Hàng giả",
+    "ex": "Avoid fake accessories."
+  },
+  {
+    "id": 643,
+    "word": "Premium",
+    "ipa": "/ˈpriːmiəm/",
+    "vi": "Cao cấp",
+    "ex": "Premium packaging box."
+  },
+  {
+    "id": 644,
+    "word": "Basic",
+    "ipa": "/ˈbeɪsɪk/",
+    "vi": "Cơ bản",
+    "ex": "Basic entry-level model."
+  },
+  {
+    "id": 645,
+    "word": "Retail",
+    "ipa": "/ˈriːteɪl/",
+    "vi": "Bán lẻ",
+    "ex": "Suggested retail price."
+  },
+  {
+    "id": 646,
+    "word": "Wholesale",
+    "ipa": "/ˈhoʊlseɪl/",
+    "vi": "Bán sỉ",
+    "ex": "Wholesale price list."
+  },
+  {
+    "id": 647,
+    "word": "Promotion",
+    "ipa": "/prəˈmoʊʃn/",
+    "vi": "Khuyến mãi",
+    "ex": "Run a weekend promotion."
+  },
+  {
+    "id": 648,
+    "word": "Bundle",
+    "ipa": "/ˈbʌndl/",
+    "vi": "Combo / Gói sản phẩm",
+    "ex": "Case + glass bundle."
+  },
+  {
+    "id": 649,
+    "word": "Gift",
+    "ipa": "/ɡɪft/",
+    "vi": "Quà tặng",
+    "ex": "Free gift with purchase."
+  },
+  {
+    "id": 650,
+    "word": "Coupon",
+    "ipa": "/ˈkuːpɑːn/",
+    "vi": "Mã giảm giá",
+    "ex": "Apply the coupon code."
+  },
+  {
+    "id": 651,
+    "word": "Voucher",
+    "ipa": "/ˈvaʊtʃər/",
+    "vi": "Phiếu mua hàng",
+    "ex": "Get a $5 voucher."
+  },
+  {
+    "id": 652,
+    "word": "Display",
+    "ipa": "/dɪˈspleɪ/",
+    "vi": "Trưng bày / Màn hình",
+    "ex": "Hang on the display hook."
+  },
+  {
+    "id": 653,
+    "word": "Shelf",
+    "ipa": "/ʃelf/",
+    "vi": "Kệ hàng",
+    "ex": "Put it on the top shelf."
+  },
+  {
+    "id": 654,
+    "word": "Hook",
+    "ipa": "/hʊk/",
+    "vi": "Móc treo",
+    "ex": "Retail box with a euro hook."
+  },
+  {
+    "id": 655,
+    "word": "Box",
+    "ipa": "/bɑːks/",
+    "vi": "Hộp",
+    "ex": "Color printed retail box."
+  },
+  {
+    "id": 656,
+    "word": "Bag",
+    "ipa": "/bæɡ/",
+    "vi": "Túi",
+    "ex": "Packed in a poly bag."
+  },
+  {
+    "id": 657,
+    "word": "Pouch",
+    "ipa": "/paʊtʃ/",
+    "vi": "Túi nhỏ / Túi đựng",
+    "ex": "Includes a velvet pouch."
+  },
+  {
+    "id": 658,
+    "word": "Manual",
+    "ipa": "/ˈmænjuəl/",
+    "vi": "Sách hướng dẫn",
+    "ex": "Include an English manual."
+  },
+  {
+    "id": 659,
+    "word": "Sticker",
+    "ipa": "/ˈstɪkər/",
+    "vi": "Nhãn dán / Hình dán",
+    "ex": "Add a brand sticker."
+  },
+  {
+    "id": 660,
+    "word": "Catalog",
+    "ipa": "/ˈkætəlɔːɡ/",
+    "vi": "Danh mục sản phẩm",
+    "ex": "Send your latest catalog."
+  },
+  {
+    "id": 661,
+    "word": "Brochure",
+    "ipa": "/broʊˈʃʊr/",
+    "vi": "Tờ rơi giới thiệu",
+    "ex": "Print product brochures."
+  },
+  {
+    "id": 662,
+    "word": "Spec",
+    "ipa": "/spek/",
+    "vi": "Thông số kỹ thuật",
+    "ex": "Send the full spec sheet."
+  },
+  {
+    "id": 663,
+    "word": "Dimension",
+    "ipa": "/daɪˈmenʃn/",
+    "vi": "Kích thước (dài x rộng x cao)",
+    "ex": "Check the product dimensions."
+  },
+  {
+    "id": 664,
+    "word": "Tolerance",
+    "ipa": "/ˈtɑːlərəns/",
+    "vi": "Dung sai (sai số)",
+    "ex": "Within 0.1mm tolerance."
+  },
+  {
+    "id": 665,
+    "word": "Texture",
+    "ipa": "/ˈtekstʃər/",
+    "vi": "Kết cấu bề mặt",
+    "ex": "Anti-slip texture."
+  },
+  {
+    "id": 666,
+    "word": "Pattern",
+    "ipa": "/ˈpætern/",
+    "vi": "Họa tiết",
+    "ex": "Carbon fiber pattern."
+  },
+  {
+    "id": 667,
+    "word": "Shade",
+    "ipa": "/ʃeɪd/",
+    "vi": "Sắc thái màu",
+    "ex": "A lighter shade of blue."
+  },
+  {
+    "id": 668,
+    "word": "Tone",
+    "ipa": "/toʊn/",
+    "vi": "Tông màu / Giọng điệu",
+    "ex": "Warm color tone."
+  },
+  {
+    "id": 669,
+    "word": "Partner",
+    "ipa": "/ˈpɑːrtnər/",
+    "vi": "Đối tác",
+    "ex": "Our long-term partner."
+  },
+  {
+    "id": 670,
+    "word": "Agent",
+    "ipa": "/ˈeɪdʒənt/",
+    "vi": "Đại lý / Môi giới",
+    "ex": "Work with a sourcing agent."
+  },
+  {
+    "id": 671,
+    "word": "Broker",
+    "ipa": "/ˈbroʊkər/",
+    "vi": "Nhà môi giới",
+    "ex": "Customs broker handles paperwork."
+  },
+  {
+    "id": 672,
+    "word": "Forwarder",
+    "ipa": "/ˈfɔːrwərdər/",
+    "vi": "Đơn vị giao nhận vận tải",
+    "ex": "Ask our freight forwarder."
+  },
+  {
+    "id": 673,
+    "word": "Carrier",
+    "ipa": "/ˈkeriər/",
+    "vi": "Hãng vận chuyển",
+    "ex": "Choose a reliable carrier."
+  },
+  {
+    "id": 674,
+    "word": "Driver",
+    "ipa": "/ˈdraɪvər/",
+    "vi": "Tài xế",
+    "ex": "The driver called upon arrival."
+  },
+  {
+    "id": 675,
+    "word": "Receiver",
+    "ipa": "/rɪˈsiːvər/",
+    "vi": "Người nhận",
+    "ex": "Receiver's phone number."
+  },
+  {
+    "id": 676,
+    "word": "Sender",
+    "ipa": "/ˈsendər/",
+    "vi": "Người gửi",
+    "ex": "Sender's full address."
+  },
+  {
+    "id": 677,
+    "word": "Address",
+    "ipa": "/ˈædres/",
+    "vi": "Địa chỉ",
+    "ex": "Double-check the address."
+  },
+  {
+    "id": 678,
+    "word": "Zip",
+    "ipa": "/zɪp/",
+    "vi": "Mã bưu chính",
+    "ex": "Enter the zip code."
+  },
+  {
+    "id": 679,
+    "word": "Signature",
+    "ipa": "/ˈsɪɡnətʃər/",
+    "vi": "Chữ ký",
+    "ex": "Delivery requires a signature."
+  },
+  {
+    "id": 680,
+    "word": "Confirm",
+    "ipa": "/kənˈfɜːrm/",
+    "vi": "Xác nhận",
+    "ex": "Confirm receipt of goods."
+  },
+  {
+    "id": 681,
+    "word": "Artwork",
+    "ipa": "/ˈɑːrtwɜːrk/",
+    "vi": "File thiết kế in ấn",
+    "ex": "Send the packaging artwork."
+  },
+  {
+    "id": 682,
+    "word": "Mockup",
+    "ipa": "/ˈmɑːkʌp/",
+    "vi": "Bản mô phỏng thiết kế",
+    "ex": "Show me a 3D mockup."
+  },
+  {
+    "id": 683,
+    "word": "Prototype",
+    "ipa": "/ˈproʊtətaɪp/",
+    "vi": "Mẫu thử nghiệm đầu tiên",
+    "ex": "Test the working prototype."
+  },
+  {
+    "id": 684,
+    "word": "Mold",
+    "ipa": "/moʊld/",
+    "vi": "Khuôn đúc",
+    "ex": "Open a new injection mold."
+  },
+  {
+    "id": 685,
+    "word": "Tooling",
+    "ipa": "/ˈtuːlɪŋ/",
+    "vi": "Chi phí làm khuôn",
+    "ex": "Tooling cost is $1,500."
+  },
+  {
+    "id": 686,
+    "word": "Production",
+    "ipa": "/prəˈdʌkʃn/",
+    "vi": "Sản xuất",
+    "ex": "Mass production starts Monday."
+  },
+  {
+    "id": 687,
+    "word": "Assembly",
+    "ipa": "/əˈsembli/",
+    "vi": "Lắp ráp",
+    "ex": "Final assembly line."
+  },
+  {
+    "id": 688,
+    "word": "Packing",
+    "ipa": "/ˈpækɪŋ/",
+    "vi": "Đóng gói",
+    "ex": "Packing list is attached."
+  },
+  {
+    "id": 689,
+    "word": "Loading",
+    "ipa": "/ˈloʊdɪŋ/",
+    "vi": "Bốc xếp hàng",
+    "ex": "Loading at Ningbo port."
+  },
+  {
+    "id": 690,
+    "word": "Arrival",
+    "ipa": "/əˈraɪvl/",
+    "vi": "Sự đến nơi",
+    "ex": "Estimated time of arrival."
+  },
+  {
+    "id": 691,
+    "word": "Departure",
+    "ipa": "/dɪˈpɑːrtʃər/",
+    "vi": "Sự khởi hành",
+    "ex": "Vessel departure date."
+  },
+  {
+    "id": 692,
+    "word": "Delay",
+    "ipa": "/dɪˈleɪ/",
+    "vi": "Sự chậm trễ",
+    "ex": "Port congestion caused a delay."
+  },
+  {
+    "id": 693,
+    "word": "Claim",
+    "ipa": "/kleɪm/",
+    "vi": "Khiếu nại bồi thường",
+    "ex": "File an insurance claim."
+  },
+  {
+    "id": 694,
+    "word": "Insurance",
+    "ipa": "/ɪnˈʃʊrəns/",
+    "vi": "Bảo hiểm",
+    "ex": "Buy cargo insurance."
+  },
+  {
+    "id": 695,
+    "word": "Penalty",
+    "ipa": "/ˈpenəlti/",
+    "vi": "Tiền phạt (trễ hạn)",
+    "ex": "Late delivery penalty."
+  },
+  {
+    "id": 696,
+    "word": "Compliance",
+    "ipa": "/kəmˈplaɪəns/",
+    "vi": "Sự tuân thủ quy định",
+    "ex": "Safety compliance check."
+  },
+  {
+    "id": 697,
+    "word": "Certification",
+    "ipa": "/ˌsɜːrtɪfɪˈkeɪʃn/",
+    "vi": "Chứng nhận",
+    "ex": "MFi certification for Apple."
+  },
+  {
+    "id": 698,
+    "word": "Audit",
+    "ipa": "/ˈɔːdɪt/",
+    "vi": "Kiểm toán / Đánh giá nhà máy",
+    "ex": "Pass the factory audit."
+  },
+  {
+    "id": 699,
+    "word": "Visit",
+    "ipa": "/ˈvɪzɪt/",
+    "vi": "Chuyến thăm",
+    "ex": "Schedule a supplier visit."
+  },
+  {
+    "id": 700,
+    "word": "Agenda",
+    "ipa": "/əˈdʒendə/",
+    "vi": "Chương trình họp",
+    "ex": "Send the meeting agenda."
+  },
+  {
+    "id": 701,
+    "word": "Minutes",
+    "ipa": "/ˈmɪnɪts/",
+    "vi": "Biên bản cuộc họp",
+    "ex": "Share the meeting minutes."
+  },
+  {
+    "id": 702,
+    "word": "Follow-up",
+    "ipa": "/ˈfɑːloʊ ʌp/",
+    "vi": "Theo dõi tiếp",
+    "ex": "Send a follow-up email."
+  },
+  {
+    "id": 703,
+    "word": "Quotation",
+    "ipa": "/kwoʊˈteɪʃn/",
+    "vi": "Bảng báo giá",
+    "ex": "Request an official quotation."
+  },
+  {
+    "id": 704,
+    "word": "Proposal",
+    "ipa": "/prəˈpoʊzl/",
+    "vi": "Đề xuất",
+    "ex": "Review their proposal."
+  },
+  {
+    "id": 705,
+    "word": "Tender",
+    "ipa": "/ˈtendər/",
+    "vi": "Đấu thầu",
+    "ex": "Invite suppliers to tender."
+  },
+  {
+    "id": 706,
+    "word": "Bid",
+    "ipa": "/bɪd/",
+    "vi": "Giá bỏ thầu",
+    "ex": "Submit the lowest bid."
+  },
+  {
+    "id": 707,
+    "word": "Award",
+    "ipa": "/əˈwɔːrd/",
+    "vi": "Trao hợp đồng",
+    "ex": "Award the contract to them."
+  },
+  {
+    "id": 708,
+    "word": "Renew",
+    "ipa": "/rɪˈnuː/",
+    "vi": "Gia hạn",
+    "ex": "Renew the annual contract."
+  },
+  {
+    "id": 709,
+    "word": "Terminate",
+    "ipa": "/ˈtɜːrmɪneɪt/",
+    "vi": "Chấm dứt",
+    "ex": "Terminate the agreement."
+  },
+  {
+    "id": 710,
+    "word": "Exclusive",
+    "ipa": "/ɪkˈskluːsɪv/",
+    "vi": "Độc quyền",
+    "ex": "Exclusive distribution rights."
+  },
+  {
+    "id": 711,
+    "word": "Confidential",
+    "ipa": "/ˌkɑːnfɪˈdenʃl/",
+    "vi": "Bảo mật",
+    "ex": "Keep pricing confidential."
+  },
+  {
+    "id": 712,
+    "word": "NDA",
+    "ipa": "/ˌen diː ˈeɪ/",
+    "vi": "Thỏa thuận bảo mật",
+    "ex": "Sign an NDA before sharing."
+  },
+  {
+    "id": 713,
+    "word": "Intellectual",
+    "ipa": "/ˌɪntəˈlektʃuəl/",
+    "vi": "Sở hữu trí tuệ",
+    "ex": "Respect intellectual property."
+  },
+  {
+    "id": 714,
+    "word": "Patent",
+    "ipa": "/ˈpætnt/",
+    "vi": "Bằng sáng chế",
+    "ex": "Check for patent issues."
+  },
+  {
+    "id": 715,
+    "word": "Trademark",
+    "ipa": "/ˈtreɪdmɑːrk/",
+    "vi": "Nhãn hiệu đã đăng ký",
+    "ex": "Protect our trademark."
+  },
+  {
+    "id": 716,
+    "word": "Copyright",
+    "ipa": "/ˈkɑːpiraɪt/",
+    "vi": "Bản quyền",
+    "ex": "No copyright infringement."
+  },
+  {
+    "id": 717,
+    "word": "Authentic",
+    "ipa": "/ɔːˈθentɪk/",
+    "vi": "Đích thực / Chính hiệu",
+    "ex": "Authentic brand goods."
+  },
+  {
+    "id": 718,
+    "word": "Reliable",
+    "ipa": "/rɪˈlaɪəbl/",
+    "vi": "Đáng tin cậy",
+    "ex": "A reliable logistics partner."
+  },
+  {
+    "id": 719,
+    "word": "Consistent",
+    "ipa": "/kənˈsɪstənt/",
+    "vi": "Ổn định / Đồng nhất",
+    "ex": "Consistent product quality."
+  },
+  {
+    "id": 720,
+    "word": "Competitive",
+    "ipa": "/kəmˈpetətɪv/",
+    "vi": "Cạnh tranh",
+    "ex": "Offer a competitive price."
+  },
+  {
+    "id": 721,
+    "word": "Reasonable",
+    "ipa": "/ˈriːznəbl/",
+    "vi": "Hợp lý",
+    "ex": "The MOQ is reasonable."
+  },
+  {
+    "id": 722,
+    "word": "Affordable",
+    "ipa": "/əˈfɔːrdəbl/",
+    "vi": "Giá cả phải chăng",
+    "ex": "Affordable for students."
+  },
+  {
+    "id": 723,
+    "word": "Profitable",
+    "ipa": "/ˈprɑːfɪtəbl/",
+    "vi": "Có lãi",
+    "ex": "Accessories are profitable."
+  },
+  {
+    "id": 724,
+    "word": "Efficient",
+    "ipa": "/ɪˈfɪʃnt/",
+    "vi": "Hiệu quả / Tiết kiệm",
+    "ex": "An efficient warehouse layout."
+  },
+  {
+    "id": 725,
+    "word": "Urgent",
+    "ipa": "/ˈɜːrdʒənt/",
+    "vi": "Khẩn cấp",
+    "ex": "Mark the email as urgent."
+  },
+  {
+    "id": 726,
+    "word": "Stockout",
+    "ipa": "/ˈstɑːkaʊt/",
+    "vi": "Hết hàng trong kho",
+    "ex": "Avoid stockouts on weekends."
+  },
+  {
+    "id": 727,
+    "word": "Turnover",
+    "ipa": "/ˈtɜːrnoʊvər/",
+    "vi": "Vòng quay hàng tồn kho",
+    "ex": "Fast inventory turnover."
+  },
+  {
+    "id": 728,
+    "word": "Lead-in",
+    "ipa": "/ˈliːd ɪn/",
+    "vi": "Giai đoạn chuẩn bị",
+    "ex": "Allow a 2-week lead-in."
+  },
+  {
+    "id": 729,
+    "word": "Achieve",
+    "ipa": "/əˈtʃiːv/",
+    "vi": "Đạt được",
+    "ex": "Achieve your daily goal."
+  },
+  {
+    "id": 730,
+    "word": "Add",
+    "ipa": "/æd/",
+    "vi": "Thêm vào",
+    "ex": "Add two more items."
+  },
+  {
+    "id": 731,
+    "word": "Adjust",
+    "ipa": "/əˈdʒʌst/",
+    "vi": "Điều chỉnh",
+    "ex": "Adjust the screen brightness."
+  },
+  {
+    "id": 732,
+    "word": "Admit",
+    "ipa": "/ədˈmɪt/",
+    "vi": "Thừa nhận",
+    "ex": "Admit when you are wrong."
+  },
+  {
+    "id": 733,
+    "word": "Advise",
+    "ipa": "/ədˈvaɪz/",
+    "vi": "Khuyên bảo",
+    "ex": "Please advise us on this."
+  },
+  {
+    "id": 734,
+    "word": "Afford",
+    "ipa": "/əˈfɔːrd/",
+    "vi": "Đủ khả năng chi trả",
+    "ex": "We can't afford a delay."
+  },
+  {
+    "id": 735,
+    "word": "Allow",
+    "ipa": "/əˈlaʊ/",
+    "vi": "Cho phép",
+    "ex": "Allow 3 days for shipping."
+  },
+  {
+    "id": 736,
+    "word": "Announce",
+    "ipa": "/əˈnaʊns/",
+    "vi": "Thông báo",
+    "ex": "Announce the new policy."
+  },
+  {
+    "id": 737,
+    "word": "Appear",
+    "ipa": "/əˈpɪr/",
+    "vi": "Xuất hiện",
+    "ex": "A new message appeared."
+  },
+  {
+    "id": 738,
+    "word": "Apply",
+    "ipa": "/əˈplaɪ/",
+    "vi": "Áp dụng / Ứng tuyển",
+    "ex": "Apply for the position."
+  },
+  {
+    "id": 739,
+    "word": "Arrange",
+    "ipa": "/əˈreɪndʒ/",
+    "vi": "Sắp xếp",
+    "ex": "Arrange a meeting for Tuesday."
+  },
+  {
+    "id": 740,
+    "word": "Avoid",
+    "ipa": "/əˈvɔɪd/",
+    "vi": "Tránh",
+    "ex": "Avoid repeating mistakes."
+  },
+  {
+    "id": 741,
+    "word": "Become",
+    "ipa": "/bɪˈkʌm/",
+    "vi": "Trở thành",
+    "ex": "Become a better speaker."
+  },
+  {
+    "id": 742,
+    "word": "Begin",
+    "ipa": "/bɪˈɡɪn/",
+    "vi": "Bắt đầu",
+    "ex": "Begin with simple words."
+  },
+  {
+    "id": 743,
+    "word": "Believe",
+    "ipa": "/bɪˈliːv/",
+    "vi": "Tin tưởng",
+    "ex": "I believe you can do it."
+  },
+  {
+    "id": 744,
+    "word": "Belong",
+    "ipa": "/bɪˈlɔːŋ/",
+    "vi": "Thuộc về",
+    "ex": "This box belongs to our team."
+  },
+  {
+    "id": 745,
+    "word": "Borrow",
+    "ipa": "/ˈbɑːroʊ/",
+    "vi": "Mượn",
+    "ex": "Can I borrow your pen?"
+  },
+  {
+    "id": 746,
+    "word": "Buy",
+    "ipa": "/baɪ/",
+    "vi": "Mua",
+    "ex": "Where did you buy this?"
+  },
+  {
+    "id": 747,
+    "word": "Carry",
+    "ipa": "/ˈkeri/",
+    "vi": "Mang / Vác",
+    "ex": "Carry the box with both hands."
+  },
+  {
+    "id": 748,
+    "word": "Catch",
+    "ipa": "/kætʃ/",
+    "vi": "Bắt / Kịp",
+    "ex": "Catch the early bus."
+  },
+  {
+    "id": 749,
+    "word": "Cause",
+    "ipa": "/kɔːz/",
+    "vi": "Gây ra",
+    "ex": "Rain caused traffic delays."
+  },
+  {
+    "id": 750,
+    "word": "Choose",
+    "ipa": "/tʃuːz/",
+    "vi": "Chọn",
+    "ex": "Choose the best color."
+  },
+  {
+    "id": 751,
+    "word": "Collect",
+    "ipa": "/kəˈlekt/",
+    "vi": "Thu thập / Lấy hàng",
+    "ex": "Collect the package at reception."
+  },
+  {
+    "id": 752,
+    "word": "Combine",
+    "ipa": "/kəmˈbaɪn/",
+    "vi": "Kết hợp",
+    "ex": "Combine both shipments."
+  },
+  {
+    "id": 753,
+    "word": "Complete",
+    "ipa": "/kəmˈpliːt/",
+    "vi": "Hoàn tất",
+    "ex": "Complete the form online."
+  },
+  {
+    "id": 754,
+    "word": "Consider",
+    "ipa": "/kənˈsɪdər/",
+    "vi": "Cân nhắc",
+    "ex": "Consider this supplier carefully."
+  },
+  {
+    "id": 755,
+    "word": "Contain",
+    "ipa": "/kənˈteɪn/",
+    "vi": "Chứa đựng",
+    "ex": "Each box contains 20 units."
+  },
+  {
+    "id": 756,
+    "word": "Continue",
+    "ipa": "/kənˈtɪnjuː/",
+    "vi": "Tiếp tục",
+    "ex": "Continue practicing daily."
+  },
+  {
+    "id": 757,
+    "word": "Convince",
+    "ipa": "/kənˈvɪns/",
+    "vi": "Thuyết phục",
+    "ex": "Convince the buyer with data."
+  },
+  {
+    "id": 758,
+    "word": "Cut",
+    "ipa": "/kʌt/",
+    "vi": "Cắt / Cắt giảm",
+    "ex": "Cut unnecessary costs."
+  },
+  {
+    "id": 759,
+    "word": "Decide",
+    "ipa": "/dɪˈsaɪd/",
+    "vi": "Quyết định",
+    "ex": "Decide by tomorrow afternoon."
+  },
+  {
+    "id": 760,
+    "word": "Depend",
+    "ipa": "/dɪˈpend/",
+    "vi": "Phụ thuộc vào",
+    "ex": "It depends on the quantity."
+  },
+  {
+    "id": 761,
+    "word": "Describe",
+    "ipa": "/dɪˈskraɪb/",
+    "vi": "Mô tả",
+    "ex": "Describe the product clearly."
+  },
+  {
+    "id": 762,
+    "word": "Deserve",
+    "ipa": "/dɪˈzɜːrv/",
+    "vi": "Xứng đáng",
+    "ex": "You deserve a break."
+  },
+  {
+    "id": 763,
+    "word": "Destroy",
+    "ipa": "/dɪˈstrɔɪ/",
+    "vi": "Phá hủy",
+    "ex": "Water can destroy electronics."
+  },
+  {
+    "id": 764,
+    "word": "Determine",
+    "ipa": "/dɪˈtɜːrmɪn/",
+    "vi": "Xác định",
+    "ex": "Determine the root cause."
+  },
+  {
+    "id": 765,
+    "word": "Discover",
+    "ipa": "/dɪˈskʌvər/",
+    "vi": "Khám phá / Phát hiện",
+    "ex": "Discover new suppliers."
+  },
+  {
+    "id": 766,
+    "word": "Divide",
+    "ipa": "/dɪˈvaɪd/",
+    "vi": "Chia ra",
+    "ex": "Divide the cost by two."
+  },
+  {
+    "id": 767,
+    "word": "Draw",
+    "ipa": "/drɔː/",
+    "vi": "Vẽ / Rút ra",
+    "ex": "Draw a simple diagram."
+  },
+  {
+    "id": 768,
+    "word": "Drive",
+    "ipa": "/draɪv/",
+    "vi": "Lái xe",
+    "ex": "I drive to the office."
+  },
+  {
+    "id": 769,
+    "word": "Earn",
+    "ipa": "/ɜːrn/",
+    "vi": "Kiếm được",
+    "ex": "Earn customer trust."
+  },
+  {
+    "id": 770,
+    "word": "Encourage",
+    "ipa": "/ɪnˈkɜːrɪdʒ/",
+    "vi": "Khuyến khích",
+    "ex": "Encourage team feedback."
+  },
+  {
+    "id": 771,
+    "word": "Enjoy",
+    "ipa": "/ɪnˈdʒɔɪ/",
+    "vi": "Thích thú / Tận hưởng",
+    "ex": "Enjoy your weekend!"
+  },
+  {
+    "id": 772,
+    "word": "Ensure",
+    "ipa": "/ɪnˈʃʊr/",
+    "vi": "Đảm bảo",
+    "ex": "Ensure every unit works."
+  },
+  {
+    "id": 773,
+    "word": "Enter",
+    "ipa": "/ˈentər/",
+    "vi": "Nhập vào / Đi vào",
+    "ex": "Enter your email address."
+  },
+  {
+    "id": 774,
+    "word": "Escape",
+    "ipa": "/ɪˈskeɪp/",
+    "vi": "Thoát khỏi",
+    "ex": "Escape the busy city."
+  },
+  {
+    "id": 775,
+    "word": "Examine",
+    "ipa": "/ɪɡˈzæmɪn/",
+    "vi": "Kiểm tra kỹ",
+    "ex": "Examine the sample closely."
+  },
+  {
+    "id": 776,
+    "word": "Exist",
+    "ipa": "/ɪɡˈzɪst/",
+    "vi": "Tồn tại",
+    "ex": "Does this model still exist?"
+  },
+  {
+    "id": 777,
+    "word": "Expand",
+    "ipa": "/ɪkˈspænd/",
+    "vi": "Mở rộng",
+    "ex": "Expand our product line."
+  },
+  {
+    "id": 778,
+    "word": "Explore",
+    "ipa": "/ɪkˈsplɔːr/",
+    "vi": "Khám phá",
+    "ex": "Explore new markets."
+  },
+  {
+    "id": 779,
+    "word": "Extend",
+    "ipa": "/ɪkˈstend/",
+    "vi": "Gia hạn / Kéo dài",
+    "ex": "Extend the deadline by 2 days."
+  },
+  {
+    "id": 780,
+    "word": "Face",
+    "ipa": "/feɪs/",
+    "vi": "Đối mặt",
+    "ex": "Face the challenge calmly."
+  },
+  {
+    "id": 781,
+    "word": "Feel",
+    "ipa": "/fiːl/",
+    "vi": "Cảm thấy",
+    "ex": "I feel confident today."
+  },
+  {
+    "id": 782,
+    "word": "Fill",
+    "ipa": "/fɪl/",
+    "vi": "Làm đầy / Điền vào",
+    "ex": "Fill in the blanks."
+  },
+  {
+    "id": 783,
+    "word": "Fit",
+    "ipa": "/fɪt/",
+    "vi": "Vừa vặn",
+    "ex": "Does this case fit iPhone 15?"
+  },
+  {
+    "id": 784,
+    "word": "Fly",
+    "ipa": "/flaɪ/",
+    "vi": "Bay",
+    "ex": "Fly to Hanoi next week."
+  },
+  {
+    "id": 785,
+    "word": "Fold",
+    "ipa": "/foʊld/",
+    "vi": "Gấp lại",
+    "ex": "Fold the cardboard box."
+  },
+  {
+    "id": 786,
+    "word": "Force",
+    "ipa": "/fɔːrs/",
+    "vi": "Bắt buộc",
+    "ex": "Don't force the plug in."
+  },
+  {
+    "id": 787,
+    "word": "Gain",
+    "ipa": "/ɡeɪn/",
+    "vi": "Đạt được / Thu được",
+    "ex": "Gain more experience."
+  },
+  {
+    "id": 788,
+    "word": "Gather",
+    "ipa": "/ˈɡæðər/",
+    "vi": "Thu thập / Tập hợp",
+    "ex": "Gather all price quotes."
+  },
+  {
+    "id": 789,
+    "word": "Guess",
+    "ipa": "/ɡes/",
+    "vi": "Đoán",
+    "ex": "Can you guess the price?"
+  },
+  {
+    "id": 790,
+    "word": "Handle",
+    "ipa": "/ˈhændl/",
+    "vi": "Xử lý",
+    "ex": "Handle with care."
+  },
+  {
+    "id": 791,
+    "word": "Happen",
+    "ipa": "/ˈhæpən/",
+    "vi": "Xảy ra",
+    "ex": "What happened yesterday?"
+  },
+  {
+    "id": 792,
+    "word": "Hold",
+    "ipa": "/hoʊld/",
+    "vi": "Giữ / Tổ chức",
+    "ex": "Hold the line, please."
+  },
+  {
+    "id": 793,
+    "word": "Hurry",
+    "ipa": "/ˈhɜːri/",
+    "vi": "Vội vã",
+    "ex": "Hurry up, we are late."
+  },
+  {
+    "id": 794,
+    "word": "Identify",
+    "ipa": "/aɪˈdentɪfaɪ/",
+    "vi": "Nhận diện / Xác định",
+    "ex": "Identify the faulty batch."
+  },
+  {
+    "id": 795,
+    "word": "Ignore",
+    "ipa": "/ɪɡˈnɔːr/",
+    "vi": "Phớt lờ / Bỏ qua",
+    "ex": "Don't ignore customer reviews."
+  },
+  {
+    "id": 796,
+    "word": "Imagine",
+    "ipa": "/ɪˈmædʒɪn/",
+    "vi": "Tưởng tượng",
+    "ex": "Imagine how useful this is."
+  },
+  {
+    "id": 797,
+    "word": "Include",
+    "ipa": "/ɪnˈkluːd/",
+    "vi": "Bao gồm",
+    "ex": "Price includes a USB-C cable."
+  },
+  {
+    "id": 798,
+    "word": "Indicate",
+    "ipa": "/ˈɪndɪkeɪt/",
+    "vi": "Chỉ ra",
+    "ex": "The light indicates charging."
+  },
+  {
+    "id": 799,
+    "word": "Inform",
+    "ipa": "/ɪnˈfɔːrm/",
+    "vi": "Thông báo",
+    "ex": "Inform me if anything changes."
+  },
+  {
+    "id": 800,
+    "word": "Insist",
+    "ipa": "/ɪnˈsɪst/",
+    "vi": "Khăng khăng",
+    "ex": "They insist on 50% deposit."
+  },
+  {
+    "id": 801,
+    "word": "Install",
+    "ipa": "/ɪnˈstɔːl/",
+    "vi": "Cài đặt / Lắp đặt",
+    "ex": "Install the app on iPhone."
+  },
+  {
+    "id": 802,
+    "word": "Intend",
+    "ipa": "/ɪnˈtend/",
+    "vi": "Dự định",
+    "ex": "We intend to order next month."
+  },
+  {
+    "id": 803,
+    "word": "Introduce",
+    "ipa": "/ˌɪntrəˈduːs/",
+    "vi": "Giới thiệu",
+    "ex": "Let me introduce myself."
+  },
+  {
+    "id": 804,
+    "word": "Invest",
+    "ipa": "/ɪnˈvest/",
+    "vi": "Đầu tư",
+    "ex": "Invest in better packaging."
+  },
+  {
+    "id": 805,
+    "word": "Invite",
+    "ipa": "/ɪnˈvaɪt/",
+    "vi": "Mời",
+    "ex": "Invite them to the meeting."
+  },
+  {
+    "id": 806,
+    "word": "Involve",
+    "ipa": "/ɪnˈvɑːlv/",
+    "vi": "Liên quan / Bao gồm",
+    "ex": "This task involves two teams."
+  },
+  {
+    "id": 807,
+    "word": "Laugh",
+    "ipa": "/læf/",
+    "vi": "Cười",
+    "ex": "We laughed during lunch."
+  },
+  {
+    "id": 808,
+    "word": "Lend",
+    "ipa": "/lend/",
+    "vi": "Cho mượn",
+    "ex": "Can you lend me a charger?"
+  },
+  {
+    "id": 809,
+    "word": "Let",
+    "ipa": "/let/",
+    "vi": "Để cho",
+    "ex": "Let me check the stock."
+  },
+  {
+    "id": 810,
+    "word": "Lift",
+    "ipa": "/lɪft/",
+    "vi": "Nhấc lên",
+    "ex": "Lift the heavy box carefully."
+  },
+  {
+    "id": 811,
+    "word": "Limit",
+    "ipa": "/ˈlɪmɪt/",
+    "vi": "Giới hạn",
+    "ex": "Limit the cost to $10."
+  },
+  {
+    "id": 812,
+    "word": "Live",
+    "ipa": "/lɪv/",
+    "vi": "Sống",
+    "ex": "I live in Ho Chi Minh City."
+  },
+  {
+    "id": 813,
+    "word": "Lock",
+    "ipa": "/lɑːk/",
+    "vi": "Khóa",
+    "ex": "Lock your phone screen."
+  },
+  {
+    "id": 814,
+    "word": "Maintain",
+    "ipa": "/meɪnˈteɪn/",
+    "vi": "Duy trì / Bảo trì",
+    "ex": "Maintain high quality."
+  },
+  {
+    "id": 815,
+    "word": "Match",
+    "ipa": "/mætʃ/",
+    "vi": "Khớp / Phù hợp",
+    "ex": "The color matches the phone."
+  },
+  {
+    "id": 816,
+    "word": "Matter",
+    "ipa": "/ˈmætər/",
+    "vi": "Quan trọng / Vấn đề",
+    "ex": "Quality matters most."
+  },
+  {
+    "id": 817,
+    "word": "Mean",
+    "ipa": "/miːn/",
+    "vi": "Có nghĩa là",
+    "ex": "What does this word mean?"
+  },
+  {
+    "id": 818,
+    "word": "Meet",
+    "ipa": "/miːt/",
+    "vi": "Gặp gỡ",
+    "ex": "Nice to meet you."
+  },
+  {
+    "id": 819,
+    "word": "Mention",
+    "ipa": "/ˈmenʃn/",
+    "vi": "Đề cập",
+    "ex": "He mentioned a 5% discount."
+  },
+  {
+    "id": 820,
+    "word": "Mind",
+    "ipa": "/maɪnd/",
+    "vi": "Phiền / Để tâm",
+    "ex": "Do you mind waiting 5 minutes?"
+  },
+  {
+    "id": 821,
+    "word": "Miss",
+    "ipa": "/mɪs/",
+    "vi": "Bỏ lỡ / Nhớ",
+    "ex": "Don't miss the deadline."
+  },
+  {
+    "id": 822,
+    "word": "Mix",
+    "ipa": "/mɪks/",
+    "vi": "Trộn / Kết hợp",
+    "ex": "Can we mix colors in one order?"
+  },
+  {
+    "id": 823,
+    "word": "Move",
+    "ipa": "/muːv/",
+    "vi": "Di chuyển",
+    "ex": "Move the stock to shelf B."
+  },
+  {
+    "id": 824,
+    "word": "Notice",
+    "ipa": "/ˈnoʊtɪs/",
+    "vi": "Chú ý / Nhận thấy",
+    "ex": "Did you notice the price drop?"
+  },
+  {
+    "id": 825,
+    "word": "Obtain",
+    "ipa": "/əbˈteɪn/",
+    "vi": "Đạt được / Lấy được",
+    "ex": "Obtain the safety report."
+  },
+  {
+    "id": 826,
+    "word": "Occur",
+    "ipa": "/əˈkɜːr/",
+    "vi": "Xảy ra",
+    "ex": "Errors rarely occur."
+  },
+  {
+    "id": 827,
+    "word": "Operate",
+    "ipa": "/ˈɑːpəreɪt/",
+    "vi": "Vận hành / Hoạt động",
+    "ex": "Operate the machine safely."
+  },
+  {
+    "id": 828,
+    "word": "Organize",
+    "ipa": "/ˈɔːrɡənaɪz/",
+    "vi": "Tổ chức / Sắp xếp",
+    "ex": "Organize the warehouse neatly."
+  },
+  {
+    "id": 829,
+    "word": "Own",
+    "ipa": "/oʊn/",
+    "vi": "Sở hữu",
+    "ex": "Do you own a car?"
+  },
+  {
+    "id": 830,
+    "word": "Pack",
+    "ipa": "/pæk/",
+    "vi": "Đóng gói",
+    "ex": "Pack each item separately."
+  },
+  {
+    "id": 831,
+    "word": "Pay",
+    "ipa": "/peɪ/",
+    "vi": "Thanh toán / Trả tiền",
+    "ex": "Pay via bank transfer."
+  },
+  {
+    "id": 832,
+    "word": "Perform",
+    "ipa": "/pərˈfɔːrm/",
+    "vi": "Thực hiện / Hoạt động",
+    "ex": "The cable performs well."
+  },
+  {
+    "id": 833,
+    "word": "Pick",
+    "ipa": "/pɪk/",
+    "vi": "Chọn / Nhặt",
+    "ex": "Pick the best sample."
+  },
+  {
+    "id": 834,
+    "word": "Point",
+    "ipa": "/pɔɪnt/",
+    "vi": "Chỉ ra / Điểm",
+    "ex": "Point out the defects."
+  },
+  {
+    "id": 835,
+    "word": "Prefer",
+    "ipa": "/prɪˈfɜːr/",
+    "vi": "Thích hơn",
+    "ex": "I prefer matte black."
+  },
+  {
+    "id": 836,
+    "word": "Press",
+    "ipa": "/pres/",
+    "vi": "Nhấn / Ấn",
+    "ex": "Press the button for 3 seconds."
+  },
+  {
+    "id": 837,
+    "word": "Prevent",
+    "ipa": "/prɪˈvent/",
+    "vi": "Ngăn ngừa",
+    "ex": "Prevent scratches with a case."
+  },
+  {
+    "id": 838,
+    "word": "Produce",
+    "ipa": "/prəˈduːs/",
+    "vi": "Sản xuất",
+    "ex": "They produce 10,000 units daily."
+  },
+  {
+    "id": 839,
+    "word": "Protect",
+    "ipa": "/prəˈtekt/",
+    "vi": "Bảo vệ",
+    "ex": "Protect your phone screen."
+  },
+  {
+    "id": 840,
+    "word": "Prove",
+    "ipa": "/pruːv/",
+    "vi": "Chứng minh",
+    "ex": "Prove the battery capacity."
+  },
+  {
+    "id": 841,
+    "word": "Provide",
+    "ipa": "/prəˈvaɪd/",
+    "vi": "Cung cấp",
+    "ex": "Provide a tracking number."
+  },
+  {
+    "id": 842,
+    "word": "Pull",
+    "ipa": "/pʊl/",
+    "vi": "Kéo",
+    "ex": "Pull the tab to open."
+  },
+  {
+    "id": 843,
+    "word": "Push",
+    "ipa": "/pʊʃ/",
+    "vi": "Đẩy",
+    "ex": "Push the door to enter."
+  },
+  {
+    "id": 844,
+    "word": "Raise",
+    "ipa": "/reɪz/",
+    "vi": "Tăng lên / Nêu lên",
+    "ex": "Don't raise the price."
+  },
+  {
+    "id": 845,
+    "word": "Realize",
+    "ipa": "/ˈriːəlaɪz/",
+    "vi": "Nhận ra",
+    "ex": "I realized the mistake."
+  },
+  {
+    "id": 846,
+    "word": "Recommend",
+    "ipa": "/ˌrekəˈmend/",
+    "vi": "Đề xuất / Khuyên dùng",
+    "ex": "Which model do you recommend?"
+  },
+  {
+    "id": 847,
+    "word": "Recover",
+    "ipa": "/rɪˈkʌvər/",
+    "vi": "Phục hồi",
+    "ex": "Sales recovered quickly."
+  },
+  {
+    "id": 848,
+    "word": "Refer",
+    "ipa": "/rɪˈfɜːr/",
+    "vi": "Tham khảo / Nhắc đến",
+    "ex": "Refer to the attached file."
+  },
+  {
+    "id": 849,
+    "word": "Reflect",
+    "ipa": "/rɪˈflekt/",
+    "vi": "Phản ánh",
+    "ex": "Prices reflect quality."
+  },
+  {
+    "id": 850,
+    "word": "Register",
+    "ipa": "/ˈredʒɪstər/",
+    "vi": "Đăng ký",
+    "ex": "Register your warranty online."
+  },
+  {
+    "id": 851,
+    "word": "Relate",
+    "ipa": "/rɪˈleɪt/",
+    "vi": "Liên quan",
+    "ex": "This relates to our last order."
+  },
+  {
+    "id": 852,
+    "word": "Relax",
+    "ipa": "/rɪˈlæks/",
+    "vi": "Thư giãn",
+    "ex": "Relax after a busy week."
+  },
+  {
+    "id": 853,
+    "word": "Release",
+    "ipa": "/rɪˈliːs/",
+    "vi": "Phát hành / Ra mắt",
+    "ex": "Release the new version."
+  },
+  {
+    "id": 854,
+    "word": "Rely",
+    "ipa": "/rɪˈlaɪ/",
+    "vi": "Tin cậy / Dựa vào",
+    "ex": "Rely on trusted vendors."
+  },
+  {
+    "id": 855,
+    "word": "Remain",
+    "ipa": "/rɪˈmeɪn/",
+    "vi": "Vẫn còn / Duy trì",
+    "ex": "Prices remain stable."
+  },
+  {
+    "id": 856,
+    "word": "Remove",
+    "ipa": "/rɪˈmuːv/",
+    "vi": "Gỡ bỏ / Xóa",
+    "ex": "Remove the plastic film."
+  },
+  {
+    "id": 857,
+    "word": "Repeat",
+    "ipa": "/rɪˈpiːt/",
+    "vi": "Lặp lại",
+    "ex": "Could you repeat that?"
+  },
+  {
+    "id": 858,
+    "word": "Represent",
+    "ipa": "/ˌreprɪˈzent/",
+    "vi": "Đại diện",
+    "ex": "I represent AVAKids."
+  },
+  {
+    "id": 859,
+    "word": "Require",
+    "ipa": "/rɪˈkwaɪər/",
+    "vi": "Yêu cầu / Đòi hỏi",
+    "ex": "This requires manager approval."
+  },
+  {
+    "id": 860,
+    "word": "Reserve",
+    "ipa": "/rɪˈzɜːrv/",
+    "vi": "Đặt trước / Dự trữ",
+    "ex": "Reserve stock for the sale."
+  },
+  {
+    "id": 861,
+    "word": "Resolve",
+    "ipa": "/rɪˈzɑːlv/",
+    "vi": "Giải quyết",
+    "ex": "Resolve the complaint fast."
+  },
+  {
+    "id": 862,
+    "word": "Respond",
+    "ipa": "/rɪˈspɑːnd/",
+    "vi": "Phản hồi",
+    "ex": "Respond within 24 hours."
+  },
+  {
+    "id": 863,
+    "word": "Rest",
+    "ipa": "/rest/",
+    "vi": "Nghỉ ngơi / Phần còn lại",
+    "ex": "Get some rest tonight."
+  },
+  {
+    "id": 864,
+    "word": "Return",
+    "ipa": "/rɪˈtɜːrn/",
+    "vi": "Trả lại / Quay lại",
+    "ex": "Return defective items."
+  },
+  {
+    "id": 865,
+    "word": "Reveal",
+    "ipa": "/rɪˈviːl/",
+    "vi": "Tiết lộ",
+    "ex": "Reveal the new design."
+  },
+  {
+    "id": 866,
+    "word": "Review",
+    "ipa": "/rɪˈvjuː/",
+    "vi": "Xem xét lại",
+    "ex": "Review the contract terms."
+  },
+  {
+    "id": 867,
+    "word": "Search",
+    "ipa": "/sɜːrtʃ/",
+    "vi": "Tìm kiếm",
+    "ex": "Search for new suppliers."
+  },
+  {
+    "id": 868,
+    "word": "Select",
+    "ipa": "/sɪˈlekt/",
+    "vi": "Lựa chọn",
+    "ex": "Select the right cable."
+  },
+  {
+    "id": 869,
+    "word": "Sell",
+    "ipa": "/sel/",
+    "vi": "Bán",
+    "ex": "We sell baby and tech items."
+  },
+  {
+    "id": 870,
+    "word": "Separate",
+    "ipa": "/ˈsepəreɪt/",
+    "vi": "Tách riêng",
+    "ex": "Separate damaged boxes."
+  },
+  {
+    "id": 871,
+    "word": "Serve",
+    "ipa": "/sɜːrv/",
+    "vi": "Phục vụ",
+    "ex": "Serve customers politely."
+  },
+  {
+    "id": 872,
+    "word": "Settle",
+    "ipa": "/ˈsetl/",
+    "vi": "Giải quyết / Thanh toán",
+    "ex": "Settle the invoice this week."
+  },
+  {
+    "id": 873,
+    "word": "Shift",
+    "ipa": "/ʃɪft/",
+    "vi": "Ca làm việc / Thay đổi",
+    "ex": "Work the morning shift."
+  },
+  {
+    "id": 874,
+    "word": "Shine",
+    "ipa": "/ʃaɪn/",
+    "vi": "Tỏa sáng / Bóng",
+    "ex": "Keep the metal shining."
+  },
+  {
+    "id": 875,
+    "word": "Shut",
+    "ipa": "/ʃʌt/",
+    "vi": "Đóng lại",
+    "ex": "Shut down the computer."
+  },
+  {
+    "id": 876,
+    "word": "Smile",
+    "ipa": "/smaɪl/",
+    "vi": "Mỉm cười",
+    "ex": "Greet clients with a smile."
+  },
+  {
+    "id": 877,
+    "word": "Solve",
+    "ipa": "/sɑːlv/",
+    "vi": "Giải quyết",
+    "ex": "Solve the problem together."
+  },
+  {
+    "id": 878,
+    "word": "Sort",
+    "ipa": "/sɔːrt/",
+    "vi": "Phân loại",
+    "ex": "Sort products by SKU."
+  },
+  {
+    "id": 879,
+    "word": "Spend",
+    "ipa": "/spend/",
+    "vi": "Chi tiêu / Dành thời gian",
+    "ex": "Spend 10 minutes learning."
+  },
+  {
+    "id": 880,
+    "word": "Split",
+    "ipa": "/splɪt/",
+    "vi": "Chia nhỏ",
+    "ex": "Split the order into two."
+  },
+  {
+    "id": 881,
+    "word": "Spread",
+    "ipa": "/spred/",
+    "vi": "Lan tỏa / Trải ra",
+    "ex": "Spread the cost over months."
+  },
+  {
+    "id": 882,
+    "word": "State",
+    "ipa": "/steɪt/",
+    "vi": "Nêu rõ",
+    "ex": "State the quantity clearly."
+  },
+  {
+    "id": 883,
+    "word": "Stick",
+    "ipa": "/stɪk/",
+    "vi": "Dán / Gắn bó",
+    "ex": "Stick the barcode on top."
+  },
+  {
+    "id": 884,
+    "word": "Stretch",
+    "ipa": "/stretʃ/",
+    "vi": "Kéo giãn",
+    "ex": "Don't stretch the cable."
+  },
+  {
+    "id": 885,
+    "word": "Submit",
+    "ipa": "/səbˈmɪt/",
+    "vi": "Nộp / Gửi trình",
+    "ex": "Submit the report by 5 PM."
+  },
+  {
+    "id": 886,
+    "word": "Succeed",
+    "ipa": "/səkˈsiːd/",
+    "vi": "Thành công",
+    "ex": "Work hard to succeed."
+  },
+  {
+    "id": 887,
+    "word": "Suffer",
+    "ipa": "/ˈsʌfər/",
+    "vi": "Chịu đựng (thiệt hại)",
+    "ex": "Sales suffered from delays."
+  },
+  {
+    "id": 888,
+    "word": "Suit",
+    "ipa": "/suːt/",
+    "vi": "Phù hợp",
+    "ex": "This price suits our budget."
+  },
+  {
+    "id": 889,
+    "word": "Suppose",
+    "ipa": "/səˈpoʊz/",
+    "vi": "Giả sử / Cho rằng",
+    "ex": "I suppose it arrives Friday."
+  },
+  {
+    "id": 890,
+    "word": "Surprise",
+    "ipa": "/sərˈpraɪz/",
+    "vi": "Ngạc nhiên",
+    "ex": "The low price surprised us."
+  },
+  {
+    "id": 891,
+    "word": "Survive",
+    "ipa": "/sərˈvaɪv/",
+    "vi": "Tồn tại / Sống sót",
+    "ex": "Survive tough competition."
+  },
+  {
+    "id": 892,
+    "word": "Teach",
+    "ipa": "/tiːtʃ/",
+    "vi": "Dạy",
+    "ex": "Teach new staff the rules."
+  },
+  {
+    "id": 893,
+    "word": "Tend",
+    "ipa": "/tend/",
+    "vi": "Có xu hướng",
+    "ex": "Prices tend to rise in Q4."
+  },
+  {
+    "id": 894,
+    "word": "Threaten",
+    "ipa": "/ˈθretn/",
+    "vi": "Đe dọa",
+    "ex": "Delays threaten our launch."
+  },
+  {
+    "id": 895,
+    "word": "Throw",
+    "ipa": "/θroʊ/",
+    "vi": "Ném / Vứt",
+    "ex": "Don't throw away the box."
+  },
+  {
+    "id": 896,
+    "word": "Tie",
+    "ipa": "/taɪ/",
+    "vi": "Buộc / Thắt",
+    "ex": "Tie the cable neatly."
+  },
+  {
+    "id": 897,
+    "word": "Touch",
+    "ipa": "/tʌtʃ/",
+    "vi": "Chạm vào",
+    "ex": "Touch the screen to wake."
+  },
+  {
+    "id": 898,
+    "word": "Translate",
+    "ipa": "/trænzˈleɪt/",
+    "vi": "Dịch",
+    "ex": "Translate this into Vietnamese."
+  },
+  {
+    "id": 899,
+    "word": "Travel",
+    "ipa": "/ˈtrævl/",
+    "vi": "Đi lại / Du lịch",
+    "ex": "Travel for a factory visit."
+  },
+  {
+    "id": 900,
+    "word": "Treat",
+    "ipa": "/triːt/",
+    "vi": "Đối xử / Xử lý",
+    "ex": "Treat every client well."
+  },
+  {
+    "id": 901,
+    "word": "Turn",
+    "ipa": "/tɜːrn/",
+    "vi": "Xoay / Bật / Tắt",
+    "ex": "Turn on the powerbank."
+  },
+  {
+    "id": 902,
+    "word": "Update",
+    "ipa": "/ʌpˈdeɪt/",
+    "vi": "Cập nhật",
+    "ex": "Update the price list."
+  },
+  {
+    "id": 903,
+    "word": "Upgrade",
+    "ipa": "/ˈʌpɡreɪd/",
+    "vi": "Nâng cấp",
+    "ex": "Upgrade to fast charging."
+  },
+  {
+    "id": 904,
+    "word": "Upload",
+    "ipa": "/ˌʌpˈloʊd/",
+    "vi": "Tải lên",
+    "ex": "Upload the invoice PDF."
+  },
+  {
+    "id": 905,
+    "word": "Vary",
+    "ipa": "/ˈveri/",
+    "vi": "Thay đổi / Khác nhau",
+    "ex": "Prices vary by quantity."
+  },
+  {
+    "id": 906,
+    "word": "View",
+    "ipa": "/vjuː/",
+    "vi": "Xem",
+    "ex": "View the product catalog."
+  },
+  {
+    "id": 907,
+    "word": "Warn",
+    "ipa": "/wɔːrn/",
+    "vi": "Cảnh báo",
+    "ex": "Warn them about delays."
+  },
+  {
+    "id": 908,
+    "word": "Waste",
+    "ipa": "/weɪst/",
+    "vi": "Lãng phí",
+    "ex": "Don't waste time."
+  },
+  {
+    "id": 909,
+    "word": "Wear",
+    "ipa": "/wer/",
+    "vi": "Mặc / Đeo / Bị mòn",
+    "ex": "Wear a watch every day."
+  },
+  {
+    "id": 910,
+    "word": "Weigh",
+    "ipa": "/weɪ/",
+    "vi": "Cân nặng",
+    "ex": "Weigh the carton first."
+  },
+  {
+    "id": 911,
+    "word": "Welcome",
+    "ipa": "/ˈwelkəm/",
+    "vi": "Chào đón",
+    "ex": "Welcome to our office."
+  },
+  {
+    "id": 912,
+    "word": "Win",
+    "ipa": "/wɪn/",
+    "vi": "Thắng / Giành được",
+    "ex": "Win the customer's trust."
+  },
+  {
+    "id": 913,
+    "word": "Wish",
+    "ipa": "/wɪʃ/",
+    "vi": "Chúc / Mong muốn",
+    "ex": "Wish you a great week."
+  },
+  {
+    "id": 914,
+    "word": "Wonder",
+    "ipa": "/ˈwʌndər/",
+    "vi": "Tự hỏi / Thắc mắc",
+    "ex": "I wonder when it ships."
+  },
+  {
+    "id": 915,
+    "word": "Above",
+    "ipa": "/əˈbʌv/",
+    "vi": "Ở trên",
+    "ex": "See the table above."
+  },
+  {
+    "id": 916,
+    "word": "Across",
+    "ipa": "/əˈkrɔːs/",
+    "vi": "Khắp / Ngang qua",
+    "ex": "Ship across Vietnam."
+  },
+  {
+    "id": 917,
+    "word": "After",
+    "ipa": "/ˈæftər/",
+    "vi": "Sau khi",
+    "ex": "After checking the sample."
+  },
+  {
+    "id": 918,
+    "word": "Again",
+    "ipa": "/əˈɡen/",
+    "vi": "Lần nữa",
+    "ex": "Please send it again."
+  },
+  {
+    "id": 919,
+    "word": "Against",
+    "ipa": "/əˈɡenst/",
+    "vi": "Chống lại / Dựa vào",
+    "ex": "Protect against drops."
+  },
+  {
+    "id": 920,
+    "word": "Ahead",
+    "ipa": "/əˈhed/",
+    "vi": "Phía trước / Trước hạn",
+    "ex": "Finish ahead of schedule."
+  },
+  {
+    "id": 921,
+    "word": "Almost",
+    "ipa": "/ˈɔːlmoʊst/",
+    "vi": "Hầu như / Gần như",
+    "ex": "Almost done!"
+  },
+  {
+    "id": 922,
+    "word": "Alone",
+    "ipa": "/əˈloʊn/",
+    "vi": "Một mình",
+    "ex": "I work alone on this."
+  },
+  {
+    "id": 923,
+    "word": "Along",
+    "ipa": "/əˈlɔːŋ/",
+    "vi": "Dọc theo / Cùng với",
+    "ex": "Bring the sample along."
+  },
+  {
+    "id": 924,
+    "word": "Already",
+    "ipa": "/ɔːlˈredi/",
+    "vi": "Đã rồi",
+    "ex": "I already paid the deposit."
+  },
+  {
+    "id": 925,
+    "word": "Also",
+    "ipa": "/ˈɔːlsoʊ/",
+    "vi": "Cũng",
+    "ex": "We also sell cases."
+  },
+  {
+    "id": 926,
+    "word": "Although",
+    "ipa": "/ɔːlˈðoʊ/",
+    "vi": "Mặc dù",
+    "ex": "Although it is cheap, it lasts."
+  },
+  {
+    "id": 927,
+    "word": "Among",
+    "ipa": "/əˈmʌŋ/",
+    "vi": "Trong số",
+    "ex": "Popular among young users."
+  },
+  {
+    "id": 928,
+    "word": "Another",
+    "ipa": "/əˈnʌðər/",
+    "vi": "Một cái khác",
+    "ex": "Show me another color."
+  },
+  {
+    "id": 929,
+    "word": "Around",
+    "ipa": "/əˈraʊnd/",
+    "vi": "Khoảng / Xung quanh",
+    "ex": "Around 500 units."
+  },
+  {
+    "id": 930,
+    "word": "Away",
+    "ipa": "/əˈweɪ/",
+    "vi": "Xa / Đi khỏi",
+    "ex": "Keep away from water."
+  },
+  {
+    "id": 931,
+    "word": "Because",
+    "ipa": "/bɪˈkɔːz/",
+    "vi": "Bởi vì",
+    "ex": "Delayed because of rain."
+  },
+  {
+    "id": 932,
+    "word": "Before",
+    "ipa": "/bɪˈfɔːr/",
+    "vi": "Trước khi",
+    "ex": "Check before paying."
+  },
+  {
+    "id": 933,
+    "word": "Behind",
+    "ipa": "/bɪˈhaɪnd/",
+    "vi": "Phía sau / Trễ",
+    "ex": "Behind schedule by 2 days."
+  },
+  {
+    "id": 934,
+    "word": "Below",
+    "ipa": "/bɪˈloʊ/",
+    "vi": "Bên dưới",
+    "ex": "Check the price below."
+  },
+  {
+    "id": 935,
+    "word": "Beside",
+    "ipa": "/bɪˈsaɪd/",
+    "vi": "Bên cạnh",
+    "ex": "Put it beside the desk."
+  },
+  {
+    "id": 936,
+    "word": "Between",
+    "ipa": "/bɪˈtwiːn/",
+    "vi": "Ở giữa (2 thứ)",
+    "ex": "Choose between A and B."
+  },
+  {
+    "id": 937,
+    "word": "Beyond",
+    "ipa": "/bɪˈjɑːnd/",
+    "vi": "Vượt quá",
+    "ex": "Beyond our budget."
+  },
+  {
+    "id": 938,
+    "word": "During",
+    "ipa": "/ˈdʊrɪŋ/",
+    "vi": "Trong suốt",
+    "ex": "During the holiday sale."
+  },
+  {
+    "id": 939,
+    "word": "Either",
+    "ipa": "/ˈiːðər/",
+    "vi": "Hoặc cái này hoặc cái kia",
+    "ex": "Either black or white works."
+  },
+  {
+    "id": 940,
+    "word": "Enough",
+    "ipa": "/ɪˈnʌf/",
+    "vi": "Đủ",
+    "ex": "Do we have enough stock?"
+  },
+  {
+    "id": 941,
+    "word": "Especially",
+    "ipa": "/ɪˈspeʃəli/",
+    "vi": "Đặc biệt là",
+    "ex": "Especially fast chargers."
+  },
+  {
+    "id": 942,
+    "word": "Even",
+    "ipa": "/ˈiːvn/",
+    "vi": "Thậm chí",
+    "ex": "Even cheaper in bulk."
+  },
+  {
+    "id": 943,
+    "word": "Except",
+    "ipa": "/ɪkˈsept/",
+    "vi": "Ngoại trừ",
+    "ex": "All colors except red."
+  },
+  {
+    "id": 944,
+    "word": "Finally",
+    "ipa": "/ˈfaɪnəli/",
+    "vi": "Cuối cùng",
+    "ex": "Finally, the goods arrived."
+  },
+  {
+    "id": 945,
+    "word": "Forever",
+    "ipa": "/fərˈevər/",
+    "vi": "Mãi mãi",
+    "ex": "Nothing lasts forever."
+  },
+  {
+    "id": 946,
+    "word": "However",
+    "ipa": "/haʊˈevər/",
+    "vi": "Tuy nhiên",
+    "ex": "However, MOQ is high."
+  },
+  {
+    "id": 947,
+    "word": "Instead",
+    "ipa": "/ɪnˈsted/",
+    "vi": "Thay vì",
+    "ex": "Use USB-C instead."
+  },
+  {
+    "id": 948,
+    "word": "Maybe",
+    "ipa": "/ˈmeɪbi/",
+    "vi": "Có lẽ",
+    "ex": "Maybe next week."
+  },
+  {
+    "id": 949,
+    "word": "Meanwhile",
+    "ipa": "/ˈmiːnwaɪl/",
+    "vi": "Trong khi đó",
+    "ex": "Meanwhile, prepare the PO."
+  },
+  {
+    "id": 950,
+    "word": "Nearly",
+    "ipa": "/ˈnɪrli/",
+    "vi": "Gần như",
+    "ex": "Nearly 1,000 pieces sold."
+  },
+  {
+    "id": 951,
+    "word": "Otherwise",
+    "ipa": "/ˈʌðərwaɪz/",
+    "vi": "Nếu không thì",
+    "ex": "Order now, otherwise it sells out."
+  },
+  {
+    "id": 952,
+    "word": "January",
+    "ipa": "/ˈdʒænjueri/",
+    "vi": "Tháng Một",
+    "ex": "Sales start in January."
+  },
+  {
+    "id": 953,
+    "word": "February",
+    "ipa": "/ˈfebrueri/",
+    "vi": "Tháng Hai",
+    "ex": "Factory closes in February."
+  },
+  {
+    "id": 954,
+    "word": "March",
+    "ipa": "/mɑːrtʃ/",
+    "vi": "Tháng Ba",
+    "ex": "New stock arrives in March."
+  },
+  {
+    "id": 955,
+    "word": "April",
+    "ipa": "/ˈeɪprəl/",
+    "vi": "Tháng Tư",
+    "ex": "Review prices in April."
+  },
+  {
+    "id": 956,
+    "word": "May",
+    "ipa": "/meɪ/",
+    "vi": "Tháng Năm",
+    "ex": "Launch the series in May."
+  },
+  {
+    "id": 957,
+    "word": "June",
+    "ipa": "/dʒuːn/",
+    "vi": "Tháng Sáu",
+    "ex": "Summer sale in June."
+  },
+  {
+    "id": 958,
+    "word": "July",
+    "ipa": "/dʒuˈlaɪ/",
+    "vi": "Tháng Bảy",
+    "ex": "Audit is in July."
+  },
+  {
+    "id": 959,
+    "word": "August",
+    "ipa": "/ˈɔːɡəst/",
+    "vi": "Tháng Tám",
+    "ex": "Order early in August."
+  },
+  {
+    "id": 960,
+    "word": "September",
+    "ipa": "/sepˈtembər/",
+    "vi": "Tháng Chín",
+    "ex": "New iPhone in September."
+  },
+  {
+    "id": 961,
+    "word": "October",
+    "ipa": "/ɑːkˈtoʊbər/",
+    "vi": "Tháng Mười",
+    "ex": "Prepare stock in October."
+  },
+  {
+    "id": 962,
+    "word": "November",
+    "ipa": "/noʊˈvembər/",
+    "vi": "Tháng Mười Một",
+    "ex": "Big sale in November."
+  },
+  {
+    "id": 963,
+    "word": "December",
+    "ipa": "/dɪˈsembər/",
+    "vi": "Tháng Mười Hai",
+    "ex": "Year-end target in December."
+  },
+  {
+    "id": 964,
+    "word": "Two",
+    "ipa": "/tuː/",
+    "vi": "Số hai",
+    "ex": "Order two cartons."
+  },
+  {
+    "id": 965,
+    "word": "Three",
+    "ipa": "/θriː/",
+    "vi": "Số ba",
+    "ex": "Three colors available."
+  },
+  {
+    "id": 966,
+    "word": "Four",
+    "ipa": "/fɔːr/",
+    "vi": "Số bốn",
+    "ex": "Four-pack bundle."
+  },
+  {
+    "id": 967,
+    "word": "Five",
+    "ipa": "/faɪv/",
+    "vi": "Số năm",
+    "ex": "Five-star customer review."
+  },
+  {
+    "id": 968,
+    "word": "Six",
+    "ipa": "/sɪks/",
+    "vi": "Số sáu",
+    "ex": "Six-month warranty."
+  },
+  {
+    "id": 969,
+    "word": "Seven",
+    "ipa": "/ˈsevn/",
+    "vi": "Số bảy",
+    "ex": "Open seven days a week."
+  },
+  {
+    "id": 970,
+    "word": "Eight",
+    "ipa": "/eɪt/",
+    "vi": "Số tám",
+    "ex": "Work starts at eight."
+  },
+  {
+    "id": 971,
+    "word": "Nine",
+    "ipa": "/naɪn/",
+    "vi": "Số chín",
+    "ex": "Call back at nine."
+  },
+  {
+    "id": 972,
+    "word": "Ten",
+    "ipa": "/ten/",
+    "vi": "Số mười",
+    "ex": "Ten percent discount."
+  },
+  {
+    "id": 973,
+    "word": "Airport",
+    "ipa": "/ˈerpɔːrt/",
+    "vi": "Sân bay",
+    "ex": "Pick up at the airport."
+  },
+  {
+    "id": 974,
+    "word": "Hotel",
+    "ipa": "/hoʊˈtel/",
+    "vi": "Khách sạn",
+    "ex": "Book a hotel near the expo."
+  },
+  {
+    "id": 975,
+    "word": "Ticket",
+    "ipa": "/ˈtɪkɪt/",
+    "vi": "Vé",
+    "ex": "Buy a round-trip ticket."
+  },
+  {
+    "id": 976,
+    "word": "Passport",
+    "ipa": "/ˈpæspɔːrt/",
+    "vi": "Hộ chiếu",
+    "ex": "Bring your passport."
+  },
+  {
+    "id": 977,
+    "word": "Luggage",
+    "ipa": "/ˈlʌɡɪdʒ/",
+    "vi": "Hành lý",
+    "ex": "Pack light luggage."
+  },
+  {
+    "id": 978,
+    "word": "Flight",
+    "ipa": "/flaɪt/",
+    "vi": "Chuyến bay",
+    "ex": "My flight is at 8 AM."
+  },
+  {
+    "id": 979,
+    "word": "Taxi",
+    "ipa": "/ˈtæksi/",
+    "vi": "Xe taxi",
+    "ex": "Take a taxi to the office."
+  },
+  {
+    "id": 980,
+    "word": "Station",
+    "ipa": "/ˈsteɪʃn/",
+    "vi": "Nhà ga / Trạm",
+    "ex": "Meet at the bus station."
+  },
+  {
+    "id": 981,
+    "word": "Bridge",
+    "ipa": "/brɪdʒ/",
+    "vi": "Cây cầu",
+    "ex": "Cross the bridge ahead."
+  },
+  {
+    "id": 982,
+    "word": "Doctor",
+    "ipa": "/ˈdɑːktər/",
+    "vi": "Bác sĩ",
+    "ex": "See a doctor if you feel sick."
+  },
+  {
+    "id": 983,
+    "word": "Hospital",
+    "ipa": "/ˈhɑːspɪtl/",
+    "vi": "Bệnh viện",
+    "ex": "The hospital is nearby."
+  },
+  {
+    "id": 984,
+    "word": "Medicine",
+    "ipa": "/ˈmedɪsn/",
+    "vi": "Thuốc",
+    "ex": "Take medicine after eating."
+  },
+  {
+    "id": 985,
+    "word": "Health",
+    "ipa": "/helθ/",
+    "vi": "Sức khỏe",
+    "ex": "Health is most important."
+  },
+  {
+    "id": 986,
+    "word": "Healthy",
+    "ipa": "/ˈhelθi/",
+    "vi": "Khỏe mạnh",
+    "ex": "Eat healthy food."
+  },
+  {
+    "id": 987,
+    "word": "Exercise",
+    "ipa": "/ˈeksərsaɪz/",
+    "vi": "Tập thể dục / Bài tập",
+    "ex": "Do daily English exercise."
+  },
+  {
+    "id": 988,
+    "word": "Gym",
+    "ipa": "/dʒɪm/",
+    "vi": "Phòng tập",
+    "ex": "Go to the gym after work."
+  },
+  {
+    "id": 989,
+    "word": "Head",
+    "ipa": "/hed/",
+    "vi": "Cái đầu / Trưởng nhóm",
+    "ex": "Ask the head of purchasing."
+  },
+  {
+    "id": 990,
+    "word": "Hand",
+    "ipa": "/hænd/",
+    "vi": "Bàn tay",
+    "ex": "Write it by hand."
+  },
+  {
+    "id": 991,
+    "word": "Eye",
+    "ipa": "/aɪ/",
+    "vi": "Mắt",
+    "ex": "Eye-catching packaging."
+  },
+  {
+    "id": 992,
+    "word": "Ear",
+    "ipa": "/ɪr/",
+    "vi": "Tai",
+    "ex": "Soft earbuds fit the ear."
+  },
+  {
+    "id": 993,
+    "word": "Mouth",
+    "ipa": "/maʊθ/",
+    "vi": "Miệng",
+    "ex": "Speak clearly with your mouth."
+  },
+  {
+    "id": 994,
+    "word": "Voice",
+    "ipa": "/vɔɪs/",
+    "vi": "Giọng nói",
+    "ex": "Practice your speaking voice."
+  },
+  {
+    "id": 995,
+    "word": "Heart",
+    "ipa": "/hɑːrt/",
+    "vi": "Trái tim",
+    "ex": "Put your heart into it."
+  },
+  {
+    "id": 996,
+    "word": "Shirt",
+    "ipa": "/ʃɜːrt/",
+    "vi": "Áo sơ mi",
+    "ex": "Wear a clean shirt."
+  },
+  {
+    "id": 997,
+    "word": "Shoes",
+    "ipa": "/ʃuːz/",
+    "vi": "Giày",
+    "ex": "Comfortable shoes for walking."
+  },
+  {
+    "id": 998,
+    "word": "Glasses",
+    "ipa": "/ˈɡlæsɪz/",
+    "vi": "Kính mắt",
+    "ex": "I wear glasses for reading."
+  },
+  {
+    "id": 999,
+    "word": "Key",
+    "ipa": "/kiː/",
+    "vi": "Chìa khóa / Quan trọng",
+    "ex": "Price is a key factor."
+  },
+  {
+    "id": 1000,
+    "word": "Wallet",
+    "ipa": "/ˈwɑːlɪt/",
+    "vi": "Ví tiền",
+    "ex": "Magnetic phone wallet."
+  }
+]
