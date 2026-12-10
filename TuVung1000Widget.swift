@@ -7,7 +7,7 @@ struct NextWordIntent: AppIntent {
     static var description = IntentDescription("Chuyển sang một từ tiếng Anh ngẫu nhiên khác.")
 
     func perform() async throws -> some IntentResult {
-        WordStore.shared.pickRandomNext()
+        WordStore.shared.pickRandomNext(unlearnedOnly: WordStore.shared.widgetUnlearnedOnly)
         return .result()
     }
 }
@@ -15,22 +15,24 @@ struct NextWordIntent: AppIntent {
 struct WordEntry: TimelineEntry {
     let date: Date
     let item: WordItem
+    let theme: AppTheme
 }
 
 struct WordProvider: TimelineProvider {
     func placeholder(in context: Context) -> WordEntry {
-        WordEntry(date: .now, item: WordStore.shared.allWords.first!)
+        WordEntry(date: .now, item: WordStore.shared.currentWord, theme: WordStore.shared.selectedTheme)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (WordEntry) -> Void) {
-        completion(WordEntry(date: .now, item: WordStore.shared.currentWord))
+        completion(WordEntry(date: .now, item: WordStore.shared.currentWord, theme: WordStore.shared.selectedTheme))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<WordEntry>) -> Void) {
         let current = WordStore.shared.currentWord
-        let entry = WordEntry(date: .now, item: current)
-        // Tự động làm mới sau mỗi 30 phút
-        let nextUpdate = Calendar.current.date(byAdding: .minute, value: 30, to: .now) ?? .now.addingTimeInterval(1800)
+        let theme = WordStore.shared.selectedTheme
+        let entry = WordEntry(date: .now, item: current, theme: theme)
+        let mins = WordStore.shared.refreshMinutes
+        let nextUpdate = Calendar.current.date(byAdding: .minute, value: mins, to: .now) ?? .now.addingTimeInterval(Double(mins * 60))
         completion(Timeline(entries: [entry], policy: .after(nextUpdate)))
     }
 }
@@ -40,11 +42,12 @@ struct TuVungWidgetEntryView: View {
     var entry: WordProvider.Entry
 
     var body: some View {
+        let theme = entry.theme
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .center) {
                 Text(entry.item.word)
                     .font(.system(size: family == .systemSmall ? 18 : 22, weight: .bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(theme.primaryText)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
 
@@ -56,29 +59,31 @@ struct TuVungWidgetEntryView: View {
                             .font(.caption.weight(.semibold))
                             .padding(.horizontal, 8)
                             .padding(.vertical, 4)
-                            .background(Color.white.opacity(0.15), in: Capsule())
-                            .foregroundStyle(Color(red: 1.0, green: 0.84, blue: 0.04))
+                            .background(theme.buttonBg, in: Capsule())
+                            .foregroundStyle(theme.ipaColor)
                     }
                     .buttonStyle(.plain)
                 }
             }
 
-            Text(entry.item.ipa)
-                .font(.caption)
-                .foregroundStyle(Color(red: 1.0, green: 0.84, blue: 0.04))
+            if !entry.item.ipa.isEmpty {
+                Text(entry.item.ipa)
+                    .font(.caption)
+                    .foregroundStyle(theme.ipaColor)
+            }
 
             Spacer(minLength: 2)
 
             Text(entry.item.vi)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color(red: 0.19, green: 0.82, blue: 0.35))
+                .foregroundStyle(theme.meaningColor)
                 .lineLimit(2)
 
             if family != .systemSmall {
                 HStack {
                     Text(entry.item.ex)
                         .font(.caption.italic())
-                        .foregroundStyle(.white.opacity(0.75))
+                        .foregroundStyle(theme.secondaryText)
                         .lineLimit(2)
                     Spacer()
                     Text("#\(entry.item.id)")
@@ -87,7 +92,8 @@ struct TuVungWidgetEntryView: View {
                 }
             }
         }
-        .containerBackground(Color(red: 0.11, green: 0.11, blue: 0.12), for: .widget)
+        .widgetURL(URL(string: "tuvung1000://speak"))
+        .containerBackground(theme.cardBackground, for: .widget)
     }
 }
 
