@@ -12,12 +12,66 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Organize files into folders
+      - name: Organize files and fix Widget Info.plist
         run: |
           mkdir -p Shared TuVung1000App TuVung1000Widget
           mv -n WordModel.swift SpeechManager.swift words.json Shared/ || true
           mv -n TuVung1000App.swift ContentView.swift TuVung1000.entitlements TuVung1000App/ || true
           mv -n TuVung1000Widget.swift TuVung1000Widget.entitlements TuVung1000Widget/ || true
+
+          cat << 'EOF' > project.yml
+          name: TuVung1000
+          options:
+            bundleIdPrefix: com.tuvung1000
+            deploymentTarget:
+              iOS: "17.0"
+
+          targets:
+            TuVung1000:
+              type: application
+              platform: iOS
+              sources:
+                - path: TuVung1000App
+                - path: Shared
+              entitlements:
+                path: TuVung1000App/TuVung1000.entitlements
+                properties:
+                  com.apple.security.application-groups:
+                    - group.com.tuvung1000.shared
+              settings:
+                base:
+                  PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app
+                  GENERATE_INFOPLIST_FILE: YES
+                  INFOPLIST_KEY_CFBundleDisplayName: "1000 Từ"
+                  INFOPLIST_KEY_UILaunchScreen_Generation: YES
+                  SWIFT_VERSION: "5.0"
+              dependencies:
+                - target: TuVung1000Widget
+
+            TuVung1000Widget:
+              type: app-extension
+              platform: iOS
+              sources:
+                - path: TuVung1000Widget
+                - path: Shared/WordModel.swift
+                - path: Shared/words.json
+              info:
+                path: TuVung1000Widget/Info.plist
+                properties:
+                  CFBundleDisplayName: "1000 Từ Widget"
+                  NSExtension:
+                    NSExtensionPointIdentifier: com.apple.widgetkit-extension
+              entitlements:
+                path: TuVung1000Widget/TuVung1000Widget.entitlements
+                properties:
+                  com.apple.security.application-groups:
+                    - group.com.tuvung1000.shared
+              settings:
+                base:
+                  PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app.widget
+                  SWIFT_VERSION: "5.0"
+                  SKIP_INSTALL: YES
+          EOF
 
       - name: Install XcodeGen
         run: brew install xcodegen
