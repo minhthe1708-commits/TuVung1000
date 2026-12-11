@@ -1,25 +1,90 @@
 workflows:
-  ios-unsigned:
-    name: TuVung1000 iOS Unsigned
-    instance_type: mac_mini_m2
+  ios-unsigned-ipa:
+    name: Build TuVung1000 Unsigned IPA
     max_build_duration: 30
+    instance_type: mac_mini_m2
     environment:
       xcode: latest
     scripts:
-      - name: Setup full final source and build
+      - name: Install XcodeGen
         script: |
-          mkdir -p Shared TuVung1000App/Assets.xcassets/AppIcon.appiconset TuVung1000Widget
-          mv -n WordModel.swift SpeechManager.swift words.json Shared/ || true
-          mv -n TuVung1000App.swift ContentView.swift TuVung1000.entitlements TuVung1000App/ || true
-          mv -n TuVung1000Widget.swift TuVung1000Widget.entitlements TuVung1000Widget/ || true
-          mv -f AppIcon.png TuVung1000App/Assets.xcassets/AppIcon.appiconset/AppIcon.png || true
+          brew list xcodegen || brew install xcodegen
 
-          cat << 'EOF' > TuVung1000App/Assets.xcassets/Contents.json
-          {"info":{"author":"xcode","version":1}}
-          EOF
+      - name: Arrange files and write final source
+        script: |
+          mkdir -p TuVung1000App/Assets.xcassets/AppIcon.appiconset
+          mkdir -p TuVung1000Widget
+          mkdir -p Shared
 
-          cat << 'EOF' > TuVung1000App/Assets.xcassets/AppIcon.appiconset/Contents.json
-          {"images":[{"filename":"AppIcon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}
+          [ -f TuVung1000App.swift ] && mv TuVung1000App.swift TuVung1000App/ || true
+          [ -f words.json ] && mv words.json Shared/ || true
+          [ -f AppIcon.png ] && mv AppIcon.png TuVung1000App/Assets.xcassets/AppIcon.appiconset/ || true
+          [ -f Contents.json ] && mv Contents.json TuVung1000App/Assets.xcassets/AppIcon.appiconset/ || true
+
+          if [ ! -f TuVung1000App/Assets.xcassets/Contents.json ]; then
+            echo '{"info":{"author":"xcode","version":1}}' > TuVung1000App/Assets.xcassets/Contents.json
+          fi
+
+          cat << 'EOF' > project.yml
+          name: TuVung1000
+          options:
+            bundleIdPrefix: com.tuvung1000
+            deploymentTarget:
+              iOS: "17.0"
+
+          targets:
+            TuVung1000:
+              type: application
+              platform: iOS
+              sources:
+                - path: TuVung1000App
+                - path: Shared
+              info:
+                path: TuVung1000App/Info.plist
+                properties:
+                  CFBundleDisplayName: "1000 Từ"
+                  UILaunchScreen: {}
+                  NSMicrophoneUsageDescription: "Ứng dụng cần quyền micro để nghe và kiểm tra phát âm tiếng Anh của bạn."
+                  NSSpeechRecognitionUsageDescription: "Ứng dụng cần quyền nhận diện giọng nói để chấm điểm phát âm tiếng Anh của bạn."
+                  CFBundleURLTypes:
+                    - CFBundleURLSchemes:
+                        - tuvung1000
+              entitlements:
+                path: TuVung1000App/TuVung1000.entitlements
+                properties:
+                  com.apple.security.application-groups:
+                    - group.com.tuvung1000.shared
+              settings:
+                base:
+                  PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app
+                  ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+                  SWIFT_VERSION: "5.0"
+              dependencies:
+                - target: TuVung1000Widget
+
+            TuVung1000Widget:
+              type: app-extension
+              platform: iOS
+              sources:
+                - path: TuVung1000Widget
+                - path: Shared/WordModel.swift
+                - path: Shared/words.json
+              info:
+                path: TuVung1000Widget/Info.plist
+                properties:
+                  CFBundleDisplayName: "1000 Từ Widget"
+                  NSExtension:
+                    NSExtensionPointIdentifier: com.apple.widgetkit-extension
+              entitlements:
+                path: TuVung1000Widget/TuVung1000Widget.entitlements
+                properties:
+                  com.apple.security.application-groups:
+                    - group.com.tuvung1000.shared
+              settings:
+                base:
+                  PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app.widget
+                  SWIFT_VERSION: "5.0"
+                  SKIP_INSTALL: YES
           EOF
 
           cat << 'EOF' > Shared/WordModel.swift
@@ -37,7 +102,11 @@ workflows:
           }
 
           enum AppTheme: String, CaseIterable, Identifiable {
-              case midnight, ocean, forest, plum, light
+              case midnight
+              case ocean
+              case forest
+              case plum
+              case light
 
               var id: String { rawValue }
 
@@ -194,7 +263,9 @@ workflows:
               }
 
               var widgetUnlearnedOnly: Bool {
-                  get { defaults.bool(forKey: widgetUnlearnedKey) }
+                  get {
+                      defaults.bool(forKey: widgetUnlearnedKey)
+                  }
                   set {
                       defaults.set(newValue, forKey: widgetUnlearnedKey)
                       WidgetCenter.shared.reloadAllTimelines()
@@ -230,7 +301,9 @@ workflows:
                   var candidates = Array(0..<list.count)
                   if unlearnedOnly {
                       let unlearned = candidates.filter { !learned.contains(list[$0].id) }
-                      if !unlearned.isEmpty { candidates = unlearned }
+                      if !unlearned.isEmpty {
+                          candidates = unlearned
+                      }
                   }
                   var next = candidates.randomElement() ?? 0
                   if candidates.count > 1 && next == currentIndex {
@@ -251,7 +324,11 @@ workflows:
 
               func toggleLearned(id: Int) {
                   var set = learnedIDs
-                  if set.contains(id) { set.remove(id) } else { set.insert(id) }
+                  if set.contains(id) {
+                      set.remove(id)
+                  } else {
+                      set.insert(id)
+                  }
                   learnedIDs = set
               }
 
@@ -265,7 +342,15 @@ workflows:
                   guard !w.isEmpty, !v.isEmpty else { return }
                   var current = customWords
                   let nextID = max(1000, (allWords.map(\.id).max() ?? 1000)) + 1
-                  current.append(WordItem(id: nextID, word: w, ipa: ipa.trimmingCharacters(in: .whitespacesAndNewlines), vi: v, ex: ex.trimmingCharacters(in: .whitespacesAndNewlines), isCustom: true))
+                  let item = WordItem(
+                      id: nextID,
+                      word: w,
+                      ipa: ipa.trimmingCharacters(in: .whitespacesAndNewlines),
+                      vi: v,
+                      ex: ex.trimmingCharacters(in: .whitespacesAndNewlines),
+                      isCustom: true
+                  )
+                  current.append(item)
                   customWords = current
                   WidgetCenter.shared.reloadAllTimelines()
               }
@@ -301,7 +386,9 @@ workflows:
                   var current = customWords
                   current.removeAll { $0.id == id }
                   customWords = current
-                  if currentIndex >= allWords.count { currentIndex = 0 }
+                  if currentIndex >= allWords.count {
+                      currentIndex = 0
+                  }
                   WidgetCenter.shared.reloadAllTimelines()
               }
           }
@@ -330,170 +417,167 @@ workflows:
                   utterance.pitchMultiplier = 1.0
                   synthesizer.speak(utterance)
               }
+
+              func stop() {
+                  if synthesizer.isSpeaking {
+                      synthesizer.stopSpeaking(at: .immediate)
+                  }
+              }
           }
 
           @MainActor
           final class PronunciationChecker: ObservableObject {
               @Published var isRecording = false
-              @Published var heardText = ""
-              @Published var resultMessage = ""
-              @Published var isMatch: Bool? = nil
+              @Published var recognizedText = ""
+              @Published var feedbackMessage = ""
+              @Published var isPassed: Bool? = nil
 
               private let speechRecognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
               private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
               private var recognitionTask: SFSpeechRecognitionTask?
               private let audioEngine = AVAudioEngine()
-              private var stopTimer: Timer?
+              private var currentTarget = ""
 
               func toggleRecording(targetWord: String) {
                   if isRecording {
-                      stopRecording(targetWord: targetWord)
+                      stopRecording()
                   } else {
-                      startRecording(targetWord: targetWord)
+                      requestPermissionsAndStart(targetWord: targetWord)
+                  }
+              }
+
+              func reset() {
+                  stopRecording()
+                  recognizedText = ""
+                  feedbackMessage = ""
+                  isPassed = nil
+              }
+
+              private func requestPermissionsAndStart(targetWord: String) {
+                  SFSpeechRecognizer.requestAuthorization { [weak self] authStatus in
+                      guard let self else { return }
+                      DispatchQueue.main.async {
+                          guard authStatus == .authorized else {
+                              self.feedbackMessage = "Vui lòng bật quyền Nhận diện giọng nói trong Cài đặt iPhone."
+                              self.isPassed = false
+                              return
+                          }
+                          AVAudioSession.sharedInstance().requestRecordPermission { granted in
+                              DispatchQueue.main.async {
+                                  guard granted else {
+                                      self.feedbackMessage = "Vui lòng bật quyền Micro trong Cài đặt iPhone."
+                                      self.isPassed = false
+                                      return
+                                  }
+                                  self.startRecording(targetWord: targetWord)
+                              }
+                          }
+                      }
                   }
               }
 
               private func startRecording(targetWord: String) {
-                  heardText = ""
-                  resultMessage = "Đang xin quyền micro..."
-                  isMatch = nil
+                  SpeechManager.shared.stop()
+                  stopRecording()
 
-                  SFSpeechRecognizer.requestAuthorization { [weak self] authStatus in
-                      guard authStatus == .authorized else {
-                          Task { @MainActor in
-                              self?.resultMessage = "Bạn chưa cấp quyền Nhận dạng giọng nói trong Cài đặt."
-                          }
-                          return
-                      }
-                      AVAudioApplication.requestRecordPermission { [weak self] granted in
-                          Task { @MainActor in
-                              if granted {
-                                  self?.beginAudioSession(targetWord: targetWord)
-                              } else {
-                                  self?.resultMessage = "Bạn chưa cấp quyền Micro trong Cài đặt."
-                              }
-                          }
-                      }
+                  currentTarget = targetWord
+                  recognizedText = ""
+                  feedbackMessage = "Đang nghe... Hãy đọc từ \"\(targetWord)\""
+                  isPassed = nil
+
+                  guard let recognizer = speechRecognizer, recognizer.isAvailable else {
+                      feedbackMessage = "Bộ nhận diện giọng nói tạm thời chưa sẵn sàng."
+                      isPassed = false
+                      return
                   }
-              }
 
-              private func beginAudioSession(targetWord: String) {
-                  recognitionTask?.cancel()
-                  recognitionTask = nil
-
-                  let session = AVAudioSession.sharedInstance()
                   do {
+                      let session = AVAudioSession.sharedInstance()
                       try session.setCategory(.playAndRecord, mode: .measurement, options: [.duckOthers, .defaultToSpeaker])
                       try session.setActive(true, options: .notifyOthersOnDeactivation)
-                  } catch {
-                      resultMessage = "Không mở được micro."
-                      return
-                  }
 
-                  let request = SFSpeechAudioBufferRecognitionRequest()
-                  request.shouldReportPartialResults = true
-                  self.recognitionRequest = request
+                      let request = SFSpeechAudioBufferRecognitionRequest()
+                      request.shouldReportPartialResults = true
+                      self.recognitionRequest = request
 
-                  let inputNode = audioEngine.inputNode
-                  inputNode.removeTap(onBus: 0)
-                  let format = inputNode.outputFormat(forBus: 0)
-                  inputNode.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
-                      request.append(buffer)
-                  }
+                      let inputNode = audioEngine.inputNode
+                      let recordingFormat = inputNode.outputFormat(forBus: 0)
+                      inputNode.removeTap(onBus: 0)
+                      inputNode.installTap(onBus: 0, bufferSize: 1024, format: recordingFormat) { buffer, _ in
+                          request.append(buffer)
+                      }
 
-                  audioEngine.prepare()
-                  do {
+                      audioEngine.prepare()
                       try audioEngine.start()
+                      isRecording = true
+
+                      recognitionTask = recognizer.recognitionTask(with: request) { [weak self] result, error in
+                          guard let self else { return }
+                          DispatchQueue.main.async {
+                              if let result {
+                                  let spoken = result.bestTranscription.formattedString
+                                  self.recognizedText = spoken
+                                  if result.isFinal {
+                                      self.evaluate(spoken: spoken)
+                                      self.stopRecording()
+                                  }
+                              }
+                              if error != nil && self.isRecording {
+                                  self.evaluate(spoken: self.recognizedText)
+                                  self.stopRecording()
+                              }
+                          }
+                      }
                   } catch {
-                      resultMessage = "Không thể bắt đầu ghi âm."
-                      return
-                  }
-
-                  isRecording = true
-                  resultMessage = "Đang nghe... Hãy đọc từ \"\(targetWord)\""
-
-                  recognitionTask = speechRecognizer?.recognitionTask(with: request) { [weak self] result, error in
-                      Task { @MainActor in
-                          guard let self = self else { return }
-                          if let result = result {
-                              self.heardText = result.bestTranscription.formattedString
-                              if self.checkMatch(heard: self.heardText, target: targetWord) {
-                                  self.stopRecording(targetWord: targetWord)
-                                  return
-                              }
-                          }
-                          if error != nil || (result?.isFinal ?? false) {
-                              if self.isRecording {
-                                  self.stopRecording(targetWord: targetWord)
-                              }
-                          }
-                      }
-                  }
-
-                  stopTimer?.invalidate()
-                  stopTimer = Timer.scheduledTimer(withTimeInterval: 4.0, repeats: false) { [weak self] _ in
-                      Task { @MainActor in
-                          if self?.isRecording == true {
-                              self?.stopRecording(targetWord: targetWord)
-                          }
-                      }
+                      feedbackMessage = "Không thể mở micro: \(error.localizedDescription)"
+                      isPassed = false
+                      stopRecording()
                   }
               }
 
-              func stopRecording(targetWord: String) {
-                  stopTimer?.invalidate()
-                  stopTimer = nil
+              func stopRecording() {
                   if audioEngine.isRunning {
                       audioEngine.stop()
                       audioEngine.inputNode.removeTap(onBus: 0)
                   }
                   recognitionRequest?.endAudio()
-                  recognitionTask?.cancel()
                   recognitionRequest = nil
+                  recognitionTask?.cancel()
                   recognitionTask = nil
-                  isRecording = false
 
-                  let cleanHeard = normalize(heardText)
-                  if cleanHeard.isEmpty {
-                      isMatch = false
-                      resultMessage = "Chưa nghe rõ, bạn thử đọc to hơn một chút nhé."
-                  } else if checkMatch(heard: heardText, target: targetWord) {
-                      isMatch = true
-                      resultMessage = "Chuẩn rồi! Máy nghe rõ: \"\(heardText)\""
-                  } else {
-                      isMatch = false
-                      resultMessage = "Chưa khớp — máy nghe thành: \"\(heardText)\""
-                  }
-              }
-
-              private func normalize(_ s: String) -> String {
-                  s.lowercased()
-                      .components(separatedBy: CharacterSet.alphanumerics.inverted)
-                      .joined(separator: " ")
-                      .trimmingCharacters(in: .whitespaces)
-              }
-
-              private func checkMatch(heard: String, target: String) -> Bool {
-                  let h = normalize(heard)
-                  let t = normalize(target)
-                  guard !h.isEmpty, !t.isEmpty else { return false }
-                  return h == t || h.contains(t)
-              }
-
-              func reset() {
                   if isRecording {
-                      stopTimer?.invalidate()
-                      if audioEngine.isRunning {
-                          audioEngine.stop()
-                          audioEngine.inputNode.removeTap(onBus: 0)
-                      }
-                      recognitionRequest?.endAudio()
-                      recognitionTask?.cancel()
                       isRecording = false
+                      if isPassed == nil {
+                          evaluate(spoken: recognizedText)
+                      }
                   }
-                  heardText = ""
-                  resultMessage = ""
-                  isMatch = nil
+              }
+
+              private func evaluate(spoken: String) {
+                  let cleanSpoken = normalize(spoken)
+                  let cleanTarget = normalize(currentTarget)
+
+                  guard !cleanSpoken.isEmpty else {
+                      feedbackMessage = "Chưa nghe rõ, bạn thử bấm lại và đọc to hơn nhé."
+                      isPassed = false
+                      return
+                  }
+
+                  let tokens = cleanSpoken.split(separator: " ").map(String.init)
+                  if cleanSpoken == cleanTarget || tokens.contains(cleanTarget) {
+                      feedbackMessage = "Chuẩn rồi! Bạn phát âm rất tốt."
+                      isPassed = true
+                  } else {
+                      feedbackMessage = "Máy nghe thành \"\(spoken)\". Thử đọc chậm lại nhé!"
+                      isPassed = false
+                  }
+              }
+
+              private func normalize(_ text: String) -> String {
+                  text.lowercased()
+                      .components(separatedBy: CharacterSet.alphanumerics.inverted)
+                      .filter { !$0.isEmpty }
+                      .joined(separator: " ")
               }
           }
           EOF
@@ -511,6 +595,7 @@ workflows:
               @State private var searchText: String = ""
               @State private var showSearch: Bool = false
               @State private var showSettings: Bool = false
+
               @StateObject private var checker = PronunciationChecker()
 
               private let store = WordStore.shared
@@ -528,168 +613,182 @@ workflows:
 
               var body: some View {
                   NavigationStack {
-                      VStack(spacing: 16) {
-                          HStack {
-                              Text("Đã thuộc: \(learnedIDs.count)/\(store.allWords.count)")
-                                  .font(.subheadline.weight(.medium))
-                                  .foregroundStyle(.secondary)
-                              Spacer()
-                              Text("#\(currentWord.id)")
-                                  .font(.caption.monospacedDigit())
-                                  .padding(.horizontal, 10)
-                                  .padding(.vertical, 4)
-                                  .background(.ultraThinMaterial, in: Capsule())
-                          }
+                      ScrollView {
+                          VStack(spacing: 16) {
+                              HStack {
+                                  Text("Đã thuộc: \(learnedIDs.count)/\(store.allWords.count)")
+                                      .font(.subheadline.weight(.medium))
+                                      .foregroundStyle(.secondary)
+                                  Spacer()
+                                  Text("#\(currentWord.id)")
+                                      .font(.caption.monospacedDigit())
+                                      .padding(.horizontal, 10)
+                                      .padding(.vertical, 4)
+                                      .background(.ultraThinMaterial, in: Capsule())
+                              }
 
-                          VStack(alignment: .leading, spacing: 12) {
-                              HStack(alignment: .top) {
-                                  VStack(alignment: .leading, spacing: 4) {
-                                      Text(currentWord.word)
-                                          .font(.system(size: 34, weight: .bold))
-                                          .foregroundStyle(theme.primaryText)
-                                      if !currentWord.ipa.isEmpty {
-                                          Text(currentWord.ipa)
-                                              .font(.title3)
-                                              .foregroundStyle(theme.ipaColor)
+                              VStack(alignment: .leading, spacing: 12) {
+                                  HStack(alignment: .top) {
+                                      VStack(alignment: .leading, spacing: 4) {
+                                          Text(currentWord.word)
+                                              .font(.system(size: 34, weight: .bold))
+                                              .foregroundStyle(theme.primaryText)
+                                          if !currentWord.ipa.isEmpty {
+                                              Text(currentWord.ipa)
+                                                  .font(.title3)
+                                                  .foregroundStyle(theme.ipaColor)
+                                          }
+                                      }
+                                      Spacer()
+                                      Button {
+                                          store.toggleLearned(id: currentWord.id)
+                                          learnedIDs = store.learnedIDs
+                                      } label: {
+                                          Image(systemName: learnedIDs.contains(currentWord.id) ? "checkmark.circle.fill" : "circle")
+                                              .font(.title2)
+                                              .foregroundStyle(learnedIDs.contains(currentWord.id) ? theme.meaningColor : .gray)
                                       }
                                   }
-                                  Spacer()
-                                  Button {
-                                      store.toggleLearned(id: currentWord.id)
-                                      learnedIDs = store.learnedIDs
-                                  } label: {
-                                      Image(systemName: learnedIDs.contains(currentWord.id) ? "checkmark.circle.fill" : "circle")
-                                          .font(.title2)
-                                          .foregroundStyle(learnedIDs.contains(currentWord.id) ? theme.meaningColor : .gray)
+
+                                  Divider().overlay(theme.primaryText.opacity(0.15))
+
+                                  Text(currentWord.vi)
+                                      .font(.title2.weight(.semibold))
+                                      .foregroundStyle(theme.meaningColor)
+
+                                  if !currentWord.ex.isEmpty {
+                                      Text(currentWord.ex)
+                                          .font(.body.italic())
+                                          .foregroundStyle(theme.secondaryText)
                                   }
                               }
+                              .padding(22)
+                              .frame(maxWidth: .infinity, alignment: .leading)
+                              .background(theme.cardBackground, in: RoundedRectangle(cornerRadius: 20))
+                              .overlay(
+                                  RoundedRectangle(cornerRadius: 20)
+                                      .stroke(theme.primaryText.opacity(0.08), lineWidth: 1)
+                              )
 
-                              Divider().overlay(theme.primaryText.opacity(0.15))
+                              HStack(spacing: 12) {
+                                  Button {
+                                      speech.speak(currentWord.word, rate: speechRate)
+                                  } label: {
+                                      Label("Đọc từ", systemImage: "speaker.wave.2.fill")
+                                          .frame(maxWidth: .infinity)
+                                  }
+                                  .buttonStyle(.borderedProminent)
+                                  .tint(.blue)
 
-                              Text(currentWord.vi)
-                                  .font(.title2.weight(.semibold))
-                                  .foregroundStyle(theme.meaningColor)
-
-                              if !currentWord.ex.isEmpty {
-                                  Text(currentWord.ex)
-                                      .font(.body.italic())
-                                      .foregroundStyle(theme.secondaryText)
+                                  Button {
+                                      let target = currentWord.ex.isEmpty ? currentWord.word : currentWord.ex
+                                      speech.speak(target, rate: speechRate)
+                                  } label: {
+                                      Label("Đọc ví dụ", systemImage: "text.bubble.fill")
+                                          .frame(maxWidth: .infinity)
+                                  }
+                                  .buttonStyle(.bordered)
                               }
-                          }
-                          .padding(20)
-                          .frame(maxWidth: .infinity, alignment: .leading)
-                          .background(theme.cardBackground, in: RoundedRectangle(cornerRadius: 20))
-                          .overlay(
-                              RoundedRectangle(cornerRadius: 20)
-                                  .stroke(theme.primaryText.opacity(0.08), lineWidth: 1)
-                          )
 
-                          HStack(spacing: 10) {
-                              Button {
-                                  speech.speak(currentWord.word, rate: speechRate)
-                              } label: {
-                                  Label("Đọc từ", systemImage: "speaker.wave.2.fill")
+                              VStack(alignment: .leading, spacing: 8) {
+                                  Button {
+                                      checker.toggleRecording(targetWord: currentWord.word)
+                                  } label: {
+                                      Label(
+                                          checker.isRecording ? "Đang nghe... (Bấm để dừng)" : "Kiểm tra phát âm của bạn",
+                                          systemImage: checker.isRecording ? "stop.circle.fill" : "mic.fill"
+                                      )
+                                      .font(.headline)
                                       .frame(maxWidth: .infinity)
+                                      .padding(.vertical, 6)
+                                  }
+                                  .buttonStyle(.borderedProminent)
+                                  .tint(checker.isRecording ? .red : .teal)
+
+                                  if !checker.feedbackMessage.isEmpty {
+                                      HStack(spacing: 8) {
+                                          if let passed = checker.isPassed {
+                                              Image(systemName: passed ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
+                                                  .foregroundStyle(passed ? .green : .orange)
+                                          } else {
+                                              ProgressView().controlSize(.small)
+                                          }
+                                          Text(checker.feedbackMessage)
+                                              .font(.subheadline)
+                                              .foregroundStyle(.primary)
+                                      }
+                                      .padding(.top, 2)
+                                  }
+                              }
+                              .padding()
+                              .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
+
+                              Button {
+                                  checker.reset()
+                                  currentWord = store.pickRandomNext(unlearnedOnly: store.widgetUnlearnedOnly)
+                                  if autoSpeakOnNext {
+                                      speech.speak(currentWord.word, rate: speechRate)
+                                  }
+                              } label: {
+                                  Label("Đổi từ mới", systemImage: "arrow.triangle.2.circlepath")
+                                      .font(.headline)
+                                      .frame(maxWidth: .infinity)
+                                      .padding(.vertical, 6)
                               }
                               .buttonStyle(.borderedProminent)
-                              .tint(.blue)
+                              .tint(.orange)
 
-                              Button {
-                                  let target = currentWord.ex.isEmpty ? currentWord.word : currentWord.ex
-                                  speech.speak(target, rate: speechRate)
-                              } label: {
-                                  Label("Đọc ví dụ", systemImage: "text.bubble.fill")
-                                      .frame(maxWidth: .infinity)
-                              }
-                              .buttonStyle(.bordered)
-                          }
-
-                          Button {
-                              checker.toggleRecording(targetWord: currentWord.word)
-                          } label: {
-                              Label(
-                                  checker.isRecording ? "Dừng & Chấm điểm" : "Đọc thử (Kiểm tra phát âm)",
-                                  systemImage: checker.isRecording ? "stop.circle.fill" : "mic.fill"
-                              )
-                              .font(.subheadline.weight(.semibold))
-                              .frame(maxWidth: .infinity)
-                              .padding(.vertical, 4)
-                          }
-                          .buttonStyle(.borderedProminent)
-                          .tint(checker.isRecording ? .red : .green)
-
-                          if !checker.resultMessage.isEmpty {
-                              HStack(spacing: 8) {
-                                  if let match = checker.isMatch {
-                                      Image(systemName: match ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                                          .foregroundStyle(match ? .green : .orange)
+                              VStack(alignment: .leading, spacing: 6) {
+                                  HStack {
+                                      Text("Tốc độ giọng đọc")
+                                          .font(.subheadline.weight(.medium))
+                                      Spacer()
+                                      Text(String(format: "%.2fx", speechRate * 2))
+                                          .font(.caption.monospacedDigit())
+                                          .foregroundStyle(.secondary)
                                   }
-                                  Text(checker.resultMessage)
-                                      .font(.footnote.weight(.medium))
-                                      .foregroundStyle(checker.isMatch == true ? .green : .primary)
+                                  HStack {
+                                      Text("Chậm").font(.caption).foregroundStyle(.secondary)
+                                      Slider(value: $speechRate, in: 0.25...0.55, step: 0.02)
+                                          .onChange(of: speechRate) { _, newValue in
+                                              store.speechRate = newValue
+                                          }
+                                      Text("Nhanh").font(.caption).foregroundStyle(.secondary)
+                                  }
                               }
-                              .frame(maxWidth: .infinity, alignment: .leading)
-                              .padding(12)
-                              .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
-                          }
-
-                          Button {
-                              checker.reset()
-                              currentWord = store.pickRandomNext(unlearnedOnly: store.widgetUnlearnedOnly)
-                              if autoSpeakOnNext {
-                                  speech.speak(currentWord.word, rate: speechRate)
-                              }
-                          } label: {
-                              Label("Đổi từ mới", systemImage: "arrow.triangle.2.circlepath")
-                                  .font(.headline)
-                                  .frame(maxWidth: .infinity)
-                                  .padding(.vertical, 6)
-                          }
-                          .buttonStyle(.borderedProminent)
-                          .tint(.orange)
-
-                          VStack(alignment: .leading, spacing: 6) {
-                              HStack {
-                                  Text("Tốc độ giọng đọc")
-                                      .font(.subheadline.weight(.medium))
-                                  Spacer()
-                                  Text(String(format: "%.2fx", speechRate * 2))
-                                      .font(.caption.monospacedDigit())
-                                      .foregroundStyle(.secondary)
-                              }
-                              HStack {
-                                  Text("Chậm").font(.caption).foregroundStyle(.secondary)
-                                  Slider(value: $speechRate, in: 0.25...0.55, step: 0.02)
-                                      .onChange(of: speechRate) { _, newValue in
-                                          store.speechRate = newValue
-                                      }
-                                  Text("Nhanh").font(.caption).foregroundStyle(.secondary)
-                              }
+                              .padding()
+                              .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
                           }
                           .padding()
-                          .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
-
-                          Spacer()
                       }
-                      .padding()
                       .navigationTitle("1.000 Từ Tiếng Anh")
                       .toolbar {
                           ToolbarItemGroup(placement: .topBarTrailing) {
-                              Button { showSearch = true } label: { Image(systemName: "magnifyingglass") }
-                              Button { showSettings = true } label: { Image(systemName: "gearshape") }
+                              Button {
+                                  showSearch = true
+                              } label: {
+                                  Image(systemName: "magnifyingglass")
+                              }
+                              Button {
+                                  showSettings = true
+                              } label: {
+                                  Image(systemName: "gearshape")
+                              }
                           }
                       }
                       .onChange(of: scenePhase) { _, phase in
-                          if phase == .active { syncFromStore() }
+                          if phase == .active {
+                              syncFromStore()
+                          }
                       }
                       .onOpenURL { url in
-                          syncFromStore()
+                          checker.reset()
                           if let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
                              let idStr = components.queryItems?.first(where: { $0.name == "id" })?.value,
                              let wordID = Int(idStr) {
                               store.selectWord(id: wordID)
-                              currentWord = store.currentWord
                           }
+                          syncFromStore()
                           if url.host == "speak" {
                               speech.speak(currentWord.word, rate: speechRate)
                           }
@@ -725,10 +824,13 @@ workflows:
                               }
                           }
                       }
-                      .sheet(isPresented: $showSettings, onDismiss: { syncFromStore() }) {
+                      .sheet(isPresented: $showSettings, onDismiss: {
+                          syncFromStore()
+                      }) {
                           SettingsView()
                       }
                   }
+                  .preferredColorScheme(theme.colorScheme)
               }
 
               private func syncFromStore() {
@@ -825,257 +927,4 @@ workflows:
                                       .foregroundStyle(.green)
                               }
                           } header: {
-                              Text("Nạp hàng loạt nhiều từ")
-                          }
-
-                          if !customWords.isEmpty {
-                              Section("Từ bạn đã tự thêm (\(customWords.count))") {
-                                  ForEach(customWords) { item in
-                                      HStack {
-                                          VStack(alignment: .leading) {
-                                              Text(item.word).font(.headline)
-                                              Text(item.vi).font(.caption).foregroundStyle(.secondary)
-                                          }
-                                          Spacer()
-                                          Button(role: .destructive) {
-                                              store.removeCustomWord(id: item.id)
-                                              customWords = store.customWords
-                                          } label: {
-                                              Image(systemName: "trash")
-                                          }
-                                      }
-                                  }
-                              }
-                          }
-
-                          Section("Cài đặt học & Widget") {
-                              Toggle("Tự động đọc khi bấm Đổi từ", isOn: $autoSpeak)
-                                  .onChange(of: autoSpeak) { _, val in store.autoSpeakOnNext = val }
-                              Toggle("Chỉ hiện từ chưa thuộc trên Widget", isOn: $unlearnedOnly)
-                                  .onChange(of: unlearnedOnly) { _, val in store.widgetUnlearnedOnly = val }
-                              Picker("Chu kỳ tự đổi từ trên Widget", selection: $refreshMinutes) {
-                                  Text("15 phút").tag(15)
-                                  Text("30 phút").tag(30)
-                                  Text("1 giờ").tag(60)
-                                  Text("2 giờ").tag(120)
-                              }
-                              .onChange(of: refreshMinutes) { _, val in store.refreshMinutes = val }
-                          }
-
-                          Section("Dữ liệu học tập") {
-                              Button("Đặt lại tiến độ Đã thuộc", role: .destructive) {
-                                  showResetConfirm = true
-                              }
-                          }
-                      }
-                      .navigationTitle("Cài đặt")
-                      .toolbar {
-                          ToolbarItem(placement: .topBarTrailing) {
-                              Button("Xong") { dismiss() }
-                          }
-                      }
-                      .confirmationDialog("Xóa toàn bộ đánh dấu Đã thuộc?", isPresented: $showResetConfirm, titleVisibility: .visible) {
-                          Button("Đặt lại", role: .destructive) { store.resetLearned() }
-                          Button("Hủy", role: .cancel) {}
-                      }
-                  }
-              }
-          }
-          EOF
-
-          cat << 'EOF' > TuVung1000Widget/TuVung1000Widget.swift
-          import WidgetKit
-          import SwiftUI
-          import AppIntents
-
-          struct NextWordIntent: AppIntent {
-              static var title: LocalizedStringResource = "Đổi từ mới"
-              static var description = IntentDescription("Chuyển sang một từ tiếng Anh ngẫu nhiên khác.")
-
-              func perform() async throws -> some IntentResult {
-                  WordStore.shared.pickRandomNext(unlearnedOnly: WordStore.shared.widgetUnlearnedOnly)
-                  return .result()
-              }
-          }
-
-          struct WordEntry: TimelineEntry {
-              let date: Date
-              let item: WordItem
-              let theme: AppTheme
-          }
-
-          struct WordProvider: TimelineProvider {
-              func placeholder(in context: Context) -> WordEntry {
-                  WordEntry(date: .now, item: WordStore.shared.currentWord, theme: WordStore.shared.selectedTheme)
-              }
-
-              func getSnapshot(in context: Context, completion: @escaping (WordEntry) -> Void) {
-                  completion(WordEntry(date: .now, item: WordStore.shared.currentWord, theme: WordStore.shared.selectedTheme))
-              }
-
-              func getTimeline(in context: Context, completion: @escaping (Timeline<WordEntry>) -> Void) {
-                  let current = WordStore.shared.currentWord
-                  let theme = WordStore.shared.selectedTheme
-                  let entry = WordEntry(date: .now, item: current, theme: theme)
-                  let mins = WordStore.shared.refreshMinutes
-                  let nextUpdate = Calendar.current.date(byAdding: .minute, value: mins, to: .now) ?? .now.addingTimeInterval(Double(mins * 60))
-                  completion(Timeline(entries: [entry], policy: .after(nextUpdate)))
-              }
-          }
-
-          struct TuVungWidgetEntryView: View {
-              @Environment(\.widgetFamily) var family
-              var entry: WordProvider.Entry
-
-              var body: some View {
-                  let theme = entry.theme
-                  VStack(alignment: .leading, spacing: 4) {
-                      HStack(alignment: .center) {
-                          Text(entry.item.word)
-                              .font(.system(size: family == .systemSmall ? 18 : 22, weight: .bold))
-                              .foregroundStyle(theme.primaryText)
-                              .lineLimit(1)
-                              .minimumScaleFactor(0.7)
-
-                          Spacer()
-
-                          if family != .systemSmall {
-                              Button(intent: NextWordIntent()) {
-                                  Label("Đổi từ", systemImage: "arrow.triangle.2.circlepath")
-                                      .font(.caption.weight(.semibold))
-                                      .padding(.horizontal, 8)
-                                      .padding(.vertical, 4)
-                                      .background(theme.buttonBg, in: Capsule())
-                                      .foregroundStyle(theme.ipaColor)
-                              }
-                              .buttonStyle(.plain)
-                          }
-                      }
-
-                      if !entry.item.ipa.isEmpty {
-                          Text(entry.item.ipa)
-                              .font(.caption)
-                              .foregroundStyle(theme.ipaColor)
-                      }
-
-                      Spacer(minLength: 2)
-
-                      Text(entry.item.vi)
-                          .font(.subheadline.weight(.semibold))
-                          .foregroundStyle(theme.meaningColor)
-                          .lineLimit(2)
-
-                      if family != .systemSmall {
-                          HStack {
-                              Text(entry.item.ex)
-                                  .font(.caption.italic())
-                                  .foregroundStyle(theme.secondaryText)
-                                  .lineLimit(2)
-                              Spacer()
-                              Text("#\(entry.item.id)")
-                                  .font(.caption2.monospacedDigit())
-                                  .foregroundStyle(.gray)
-                          }
-                      }
-                  }
-                  .widgetURL(URL(string: "tuvung1000://speak?id=\(entry.item.id)"))
-                  .containerBackground(theme.cardBackground, for: .widget)
-              }
-          }
-
-          @main
-          struct TuVung1000Widget: Widget {
-              let kind: String = "TuVung1000Widget"
-
-              var body: some WidgetConfiguration {
-                  StaticConfiguration(kind: kind, provider: WordProvider()) { entry in
-                      TuVungWidgetEntryView(entry: entry)
-                  }
-                  .configurationDisplayName("1.000 Từ Tiếng Anh")
-                  .description("Hiển thị từ vựng tiếng Anh kèm IPA, nghĩa tiếng Việt và nút đổi từ ngay trên màn hình.")
-                  .supportedFamilies([.systemSmall, .systemMedium])
-              }
-          }
-          EOF
-
-          cat << 'EOF' > project.yml
-          name: TuVung1000
-          options:
-            bundleIdPrefix: com.tuvung1000
-            deploymentTarget:
-              iOS: "17.0"
-
-          targets:
-            TuVung1000:
-              type: application
-              platform: iOS
-              sources:
-                - path: TuVung1000App
-                - path: Shared
-              info:
-                path: TuVung1000App/Info.plist
-                properties:
-                  CFBundleDisplayName: "1000 Từ"
-                  UILaunchScreen: {}
-                  NSMicrophoneUsageDescription: "Ứng dụng cần micro để nghe bạn phát âm tiếng Anh."
-                  NSSpeechRecognitionUsageDescription: "Ứng dụng cần nhận dạng giọng nói để kiểm tra phát âm tiếng Anh của bạn."
-                  CFBundleURLTypes:
-                    - CFBundleURLSchemes:
-                        - tuvung1000
-              entitlements:
-                path: TuVung1000App/TuVung1000.entitlements
-                properties:
-                  com.apple.security.application-groups:
-                    - group.com.tuvung1000.shared
-              settings:
-                base:
-                  PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app
-                  ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-                  SWIFT_VERSION: "5.0"
-              dependencies:
-                - target: TuVung1000Widget
-
-            TuVung1000Widget:
-              type: app-extension
-              platform: iOS
-              sources:
-                - path: TuVung1000Widget
-                - path: Shared/WordModel.swift
-                - path: Shared/words.json
-              info:
-                path: TuVung1000Widget/Info.plist
-                properties:
-                  CFBundleDisplayName: "1000 Từ Widget"
-                  NSExtension:
-                    NSExtensionPointIdentifier: com.apple.widgetkit-extension
-              entitlements:
-                path: TuVung1000Widget/TuVung1000Widget.entitlements
-                properties:
-                  com.apple.security.application-groups:
-                    - group.com.tuvung1000.shared
-              settings:
-                base:
-                  PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app.widget
-                  SWIFT_VERSION: "5.0"
-                  SKIP_INSTALL: YES
-          EOF
-
-      - name: Install XcodeGen and build IPA
-        script: |
-          brew install xcodegen
-          xcodegen generate
-          xcodebuild \
-            -project TuVung1000.xcodeproj \
-            -scheme TuVung1000 \
-            -configuration Release \
-            -sdk iphoneos \
-            -derivedDataPath build \
-            CODE_SIGN_IDENTITY="" \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO \
-            build
-          mkdir -p Payload
-          cp -R build/Build/Products/Release-iphoneos/TuVung1000.app Payload/
-          zip -r TuVung1000.ipa Payload
-    artifacts:
-      - TuVung1000.ipa
+                              Text("Nạp hàng loạt nhiều từ
