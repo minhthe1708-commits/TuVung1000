@@ -100,6 +100,7 @@ workflows:
               let ex: String
               var isCustom: Bool?
               var pos: String?
+              var exVi: String?
 
               var grammarTag: String {
                   if let pos, !pos.isEmpty { return pos }
@@ -256,12 +257,22 @@ workflows:
 
               private let currentIndexKey = "currentWordIndex"
               private let learnedIDsKey = "learnedWordIDs"
+              private let starredIDsKey = "starredWordIDs"
               private let speechRateKey = "speechRate"
               private let customWordsKey = "customWordsData"
               private let autoSpeakKey = "autoSpeakOnNext"
               private let widgetUnlearnedKey = "widgetUnlearnedOnly"
+              private let widgetStarredKey = "widgetStarredOnly"
               private let refreshMinutesKey = "refreshMinutes"
               private let themeKey = "selectedAppTheme"
+
+              private let streakCountKey = "dailyStreakCount"
+              private let lastStudyDateKey = "lastStudyDateString"
+              private let todayCountKey = "todayStudyCount"
+
+              private let reminderEnabledKey = "reminderEnabled"
+              private let morningHourKey = "morningReminderHour"
+              private let eveningHourKey = "eveningReminderHour"
 
               private var defaults: UserDefaults {
                   UserDefaults(suiteName: Self.appGroupID) ?? .standard
@@ -351,11 +362,17 @@ workflows:
               }
 
               var widgetUnlearnedOnly: Bool {
-                  get {
-                      defaults.bool(forKey: widgetUnlearnedKey)
-                  }
+                  get { defaults.bool(forKey: widgetUnlearnedKey) }
                   set {
                       defaults.set(newValue, forKey: widgetUnlearnedKey)
+                      WidgetCenter.shared.reloadAllTimelines()
+                  }
+              }
+
+              var widgetStarredOnly: Bool {
+                  get { defaults.bool(forKey: widgetStarredKey) }
+                  set {
+                      defaults.set(newValue, forKey: widgetStarredKey)
                       WidgetCenter.shared.reloadAllTimelines()
                   }
               }
@@ -381,18 +398,99 @@ workflows:
                   }
               }
 
+              var starredIDs: Set<Int> {
+                  get {
+                      let arr = defaults.array(forKey: starredIDsKey) as? [Int] ?? []
+                      return Set(arr)
+                  }
+                  set {
+                      defaults.set(Array(newValue), forKey: starredIDsKey)
+                      WidgetCenter.shared.reloadAllTimelines()
+                  }
+              }
+
+              var reminderEnabled: Bool {
+                  get { defaults.bool(forKey: reminderEnabledKey) }
+                  set { defaults.set(newValue, forKey: reminderEnabledKey) }
+              }
+
+              var morningReminderHour: Int {
+                  get {
+                      defaults.object(forKey: morningHourKey) == nil ? 8 : defaults.integer(forKey: morningHourKey)
+                  }
+                  set { defaults.set(newValue, forKey: morningHourKey) }
+              }
+
+              var eveningReminderHour: Int {
+                  get {
+                      defaults.object(forKey: eveningHourKey) == nil ? 21 : defaults.integer(forKey: eveningHourKey)
+                  }
+                  set { defaults.set(newValue, forKey: eveningHourKey) }
+              }
+
+              // MARK: - Daily Streak
+              private func todayString(from date: Date = Date()) -> String {
+                  let f = DateFormatter()
+                  f.calendar = Calendar.current
+                  f.dateFormat = "yyyy-MM-dd"
+                  return f.string(from: date)
+              }
+
+              var dailyStreak: Int {
+                  let last = defaults.string(forKey: lastStudyDateKey) ?? ""
+                  let today = todayString()
+                  let yesterday = todayString(from: Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date())
+                  if last == today || last == yesterday {
+                      return max(1, defaults.integer(forKey: streakCountKey))
+                  }
+                  return 0
+              }
+
+              var todayStudyCount: Int {
+                  let last = defaults.string(forKey: lastStudyDateKey) ?? ""
+                  return last == todayString() ? defaults.integer(forKey: todayCountKey) : 0
+              }
+
+              func recordStudyActivity() {
+                  let today = todayString()
+                  let yesterday = todayString(from: Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date())
+                  let last = defaults.string(forKey: lastStudyDateKey) ?? ""
+
+                  if last == today {
+                      defaults.set(defaults.integer(forKey: todayCountKey) + 1, forKey: todayCountKey)
+                  } else if last == yesterday {
+                      let nextStreak = max(1, defaults.integer(forKey: streakCountKey)) + 1
+                      defaults.set(nextStreak, forKey: streakCountKey)
+                      defaults.set(today, forKey: lastStudyDateKey)
+                      defaults.set(1, forKey: todayCountKey)
+                  } else {
+                      defaults.set(1, forKey: streakCountKey)
+                      defaults.set(today, forKey: lastStudyDateKey)
+                      defaults.set(1, forKey: todayCountKey)
+                  }
+              }
+
               @discardableResult
-              func pickRandomNext(unlearnedOnly: Bool = false) -> WordItem {
+              func pickRandomNext(unlearnedOnly: Bool = false, starredOnly: Bool = false) -> WordItem {
                   let list = allWords
                   guard list.count > 1 else { return currentWord }
                   let learned = learnedIDs
+                  let starred = starredIDs
                   var candidates = Array(0..<list.count)
+
+                  if starredOnly {
+                      let starredList = candidates.filter { starred.contains(list[$0].id) }
+                      if !starredList.isEmpty {
+                          candidates = starredList
+                      }
+                  }
                   if unlearnedOnly {
                       let unlearned = candidates.filter { !learned.contains(list[$0].id) }
                       if !unlearned.isEmpty {
                           candidates = unlearned
                       }
                   }
+
                   var next = candidates.randomElement() ?? 0
                   if candidates.count > 1 && next == currentIndex {
                       let pos = candidates.firstIndex(of: currentIndex) ?? 0
@@ -416,8 +514,28 @@ workflows:
                       set.remove(id)
                   } else {
                       set.insert(id)
+                      recordStudyActivity()
                   }
                   learnedIDs = set
+              }
+
+              func markLearned(id: Int) {
+                  var set = learnedIDs
+                  if !set.contains(id) {
+                      set.insert(id)
+                      learnedIDs = set
+                  }
+                  recordStudyActivity()
+              }
+
+              func toggleStarred(id: Int) {
+                  var set = starredIDs
+                  if set.contains(id) {
+                      set.remove(id)
+                  } else {
+                      set.insert(id)
+                  }
+                  starredIDs = set
               }
 
               func resetLearned() {
@@ -458,7 +576,8 @@ workflows:
                           let ipa = parts.count >= 3 ? parts[1] : ""
                           let vi = parts.count >= 3 ? parts[2] : parts[1]
                           let ex = parts.count >= 4 ? parts[3] : ""
-                          current.append(WordItem(id: nextID, word: word, ipa: ipa, vi: vi, ex: ex, isCustom: true))
+                          let exVi = parts.count >= 5 ? parts[4] : nil
+                          current.append(WordItem(id: nextID, word: word, ipa: ipa, vi: vi, ex: ex, isCustom: true, exVi: exVi))
                           nextID += 1
                           added += 1
                       }
@@ -487,13 +606,22 @@ workflows:
           import Speech
           import Combine
 
-          final class SpeechManager: ObservableObject {
+          final class SpeechManager: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
               static let shared = SpeechManager()
               private let synthesizer = AVSpeechSynthesizer()
               private var isPlaybackSessionReady = false
               private var pendingWorkItem: DispatchWorkItem?
 
-              private init() {
+              @Published var isLooping = false
+              @Published var loopProgressText = ""
+              private var loopRemaining = 0
+              private var loopTotal = 0
+              private var loopText = ""
+              private var loopRate: Float = 0.35
+
+              override private init() {
+                  super.init()
+                  synthesizer.delegate = self
                   preparePlaybackSession()
               }
 
@@ -509,19 +637,28 @@ workflows:
               }
 
               func speak(_ text: String, rate: Float? = nil) {
-                  pendingWorkItem?.cancel()
-                  if synthesizer.isSpeaking {
-                      synthesizer.stopSpeaking(at: .immediate)
-                  }
+                  stop()
+                  playOnce(text, rate: rate ?? WordStore.shared.speechRate)
+              }
 
+              func speakLoop(_ text: String, times: Int = 3, rate: Float? = nil) {
+                  stop()
+                  loopText = text
+                  loopTotal = max(1, times)
+                  loopRemaining = loopTotal - 1
+                  loopRate = rate ?? WordStore.shared.speechRate
+                  isLooping = true
+                  loopProgressText = "Đang lặp 1/\(loopTotal)"
+                  playOnce(text, rate: loopRate)
+              }
+
+              private func playOnce(_ text: String, rate: Float) {
                   let needsWarmup = !isPlaybackSessionReady
                   if needsWarmup {
                       preparePlaybackSession()
                   }
 
-                  let targetRate = rate ?? WordStore.shared.speechRate
-                  let clampedRate = max(AVSpeechUtteranceMinimumSpeechRate, min(AVSpeechUtteranceMaximumSpeechRate, targetRate))
-
+                  let clampedRate = max(AVSpeechUtteranceMinimumSpeechRate, min(AVSpeechUtteranceMaximumSpeechRate, rate))
                   let utterance = AVSpeechUtterance(string: text)
                   utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
                   utterance.rate = clampedRate
@@ -541,8 +678,34 @@ workflows:
 
               func stop() {
                   pendingWorkItem?.cancel()
+                  pendingWorkItem = nil
+                  loopRemaining = 0
+                  if isLooping {
+                      isLooping = false
+                      loopProgressText = ""
+                  }
                   if synthesizer.isSpeaking {
                       synthesizer.stopSpeaking(at: .immediate)
+                  }
+              }
+
+              func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+                  DispatchQueue.main.async { [weak self] in
+                      guard let self else { return }
+                      if self.isLooping && self.loopRemaining > 0 {
+                          self.loopRemaining -= 1
+                          let currentStep = self.loopTotal - self.loopRemaining
+                          self.loopProgressText = "Đang lặp \(currentStep)/\(self.loopTotal)"
+                          let work = DispatchWorkItem { [weak self] in
+                              guard let self, self.isLooping else { return }
+                              self.playOnce(self.loopText, rate: self.loopRate)
+                          }
+                          self.pendingWorkItem = work
+                          DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: work)
+                      } else if self.isLooping {
+                          self.isLooping = false
+                          self.loopProgressText = ""
+                      }
                   }
               }
           }
@@ -691,6 +854,7 @@ workflows:
                   if cleanSpoken == cleanTarget || tokens.contains(cleanTarget) {
                       feedbackMessage = "Chuẩn rồi! Bạn phát âm rất tốt."
                       isPassed = true
+                      WordStore.shared.recordStudyActivity()
                   } else {
                       feedbackMessage = "Máy nghe thành \"\(spoken)\". Thử đọc chậm lại nhé!"
                       isPassed = false
@@ -706,6 +870,61 @@ workflows:
           }
           EOF
 
+          cat << 'EOF' > TuVung1000App/NotificationManager.swift
+          import Foundation
+          import UserNotifications
+
+          final class NotificationManager {
+              static let shared = NotificationManager()
+
+              func updateSchedule(enabled: Bool, morningHour: Int, eveningHour: Int) {
+                  let center = UNUserNotificationCenter.current()
+                  center.removeAllPendingNotificationRequests()
+
+                  guard enabled else { return }
+
+                  center.requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
+                      guard granted else { return }
+                      self.scheduleDailyWords(morningHour: morningHour, eveningHour: eveningHour)
+                  }
+              }
+
+              private func scheduleDailyWords(morningHour: Int, eveningHour: Int) {
+                  let center = UNUserNotificationCenter.current()
+                  let all = WordStore.shared.allWords
+                  guard !all.isEmpty else { return }
+
+                  let cal = Calendar.current
+                  let now = Date()
+
+                  for dayOffset in 0..<7 {
+                      guard let targetDay = cal.date(byAdding: .day, value: dayOffset, to: now) else { continue }
+                      for (slotIdx, hour) in [morningHour, eveningHour].enumerated() {
+                          var comps = cal.dateComponents([.year, .month, .day], from: targetDay)
+                          comps.hour = hour
+                          comps.minute = 0
+
+                          if let fireDate = cal.date(from: comps), fireDate > now,
+                             let word = all.randomElement() {
+                              let content = UNMutableNotificationContent()
+                              content.title = "Từ vựng hôm nay: \(word.word) \(word.ipa)"
+                              content.body = "\(word.vi) — \(word.ex)"
+                              content.sound = .default
+
+                              let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
+                              let req = UNNotificationRequest(
+                                  identifier: "tuvung_day_\(dayOffset)_\(slotIdx)",
+                                  content: content,
+                                  trigger: trigger
+                              )
+                              center.add(req)
+                          }
+                      }
+                  }
+              }
+          }
+          EOF
+
           cat << 'EOF' > TuVung1000App/ContentView.swift
           import SwiftUI
 
@@ -714,24 +933,30 @@ workflows:
               @State private var selectedTab: Int = 0
               @State private var currentWord: WordItem = WordStore.shared.currentWord
               @State private var learnedIDs: Set<Int> = WordStore.shared.learnedIDs
+              @State private var starredIDs: Set<Int> = WordStore.shared.starredIDs
               @State private var speechRate: Float = WordStore.shared.speechRate
               @State private var autoSpeakOnNext: Bool = WordStore.shared.autoSpeakOnNext
               @State private var theme: AppTheme = WordStore.shared.selectedTheme
+              @State private var streakCount: Int = WordStore.shared.dailyStreak
 
               @StateObject private var checker = PronunciationChecker()
+              @StateObject private var speech = SpeechManager.shared
 
               private let store = WordStore.shared
-              private let speech = SpeechManager.shared
 
               var body: some View {
                   TabView(selection: $selectedTab) {
                       StudyTabView(
                           currentWord: $currentWord,
                           learnedIDs: $learnedIDs,
+                          starredIDs: $starredIDs,
                           speechRate: $speechRate,
                           autoSpeakOnNext: $autoSpeakOnNext,
                           theme: $theme,
-                          checker: checker
+                          streakCount: $streakCount,
+                          checker: checker,
+                          speech: speech,
+                          onSync: syncFromStore
                       )
                       .tabItem {
                           Label("Học tập", systemImage: "graduationcap.fill")
@@ -741,9 +966,11 @@ workflows:
                       NotebookTabView(
                           currentWord: $currentWord,
                           learnedIDs: $learnedIDs,
+                          starredIDs: $starredIDs,
                           theme: $theme,
                           onSelectWord: {
                               checker.reset()
+                              speech.stop()
                               selectedTab = 0
                           }
                       )
@@ -752,13 +979,13 @@ workflows:
                       }
                       .tag(1)
 
-                      GrammarTabView(theme: $theme, speechRate: $speechRate)
+                      GrammarTabView(theme: $theme, speechRate: $speechRate, speech: speech)
                           .tabItem {
                               Label("Ngữ pháp", systemImage: "text.book.closed.fill")
                           }
                           .tag(2)
 
-                      StatsTabView(learnedIDs: $learnedIDs, theme: $theme)
+                      StatsTabView(learnedIDs: $learnedIDs, starredIDs: $starredIDs, streakCount: $streakCount, theme: $theme)
                           .tabItem {
                               Label("Thống kê", systemImage: "chart.bar.fill")
                           }
@@ -796,21 +1023,27 @@ workflows:
                   currentWord = store.currentWord
                   speechRate = store.speechRate
                   learnedIDs = store.learnedIDs
+                  starredIDs = store.starredIDs
                   autoSpeakOnNext = store.autoSpeakOnNext
                   theme = store.selectedTheme
+                  streakCount = store.dailyStreak
               }
           }
 
           struct StudyTabView: View {
               @Binding var currentWord: WordItem
               @Binding var learnedIDs: Set<Int>
+              @Binding var starredIDs: Set<Int>
               @Binding var speechRate: Float
               @Binding var autoSpeakOnNext: Bool
               @Binding var theme: AppTheme
+              @Binding var streakCount: Int
               @ObservedObject var checker: PronunciationChecker
+              @ObservedObject var speech: SpeechManager
+              var onSync: () -> Void
 
+              @State private var showQuiz = false
               private let store = WordStore.shared
-              private let speech = SpeechManager.shared
               private let waveHeights: [CGFloat] = [10, 18, 13, 24, 15, 22, 11, 20, 14, 24, 12, 19, 10, 16, 11]
 
               private var progressRatio: Double {
@@ -824,9 +1057,9 @@ workflows:
                           theme.screenBackground.ignoresSafeArea()
 
                           ScrollView(showsIndicators: false) {
-                              VStack(spacing: 16) {
-                                  // Header progress ring card
-                                  HStack(spacing: 14) {
+                              VStack(spacing: 15) {
+                                  // Header progress ring + Streak card
+                                  HStack(spacing: 12) {
                                       ZStack {
                                           Circle()
                                               .stroke(theme.buttonBg, lineWidth: 6)
@@ -846,25 +1079,29 @@ workflows:
                                       VStack(alignment: .leading, spacing: 2) {
                                           HStack(alignment: .firstTextBaseline, spacing: 4) {
                                               Text("\(learnedIDs.count)")
-                                                  .font(.system(size: 22, weight: .bold, design: .rounded))
+                                                  .font(.system(size: 21, weight: .bold, design: .rounded))
                                                   .foregroundStyle(theme.primaryText)
                                               Text("/ \(store.allWords.count)")
                                                   .font(.subheadline.weight(.medium))
                                                   .foregroundStyle(theme.secondaryText)
                                           }
-                                          Text("Từ đã thuộc • \(Int(progressRatio * 100))%")
+                                          Text("Đã thuộc \(Int(progressRatio * 100))% • #\(currentWord.id)")
                                               .font(.caption)
                                               .foregroundStyle(theme.secondaryText)
                                       }
 
                                       Spacer()
 
-                                      Text("#\(currentWord.id)")
-                                          .font(.caption.weight(.bold).monospacedDigit())
-                                          .padding(.horizontal, 10)
-                                          .padding(.vertical, 5)
-                                          .background(theme.buttonBg, in: Capsule())
-                                          .foregroundStyle(theme.secondaryText)
+                                      HStack(spacing: 4) {
+                                          Image(systemName: "flame.fill")
+                                              .foregroundStyle(theme.accentPeach)
+                                          Text("\(streakCount) ngày")
+                                              .font(.caption.weight(.bold))
+                                              .foregroundStyle(theme.primaryText)
+                                      }
+                                      .padding(.horizontal, 10)
+                                      .padding(.vertical, 6)
+                                      .background(theme.accentPeach.opacity(0.16), in: Capsule())
                                   }
                                   .padding(.horizontal, 16)
                                   .padding(.vertical, 12)
@@ -902,44 +1139,84 @@ workflows:
 
                                           Spacer()
 
-                                          Button {
-                                              store.toggleLearned(id: currentWord.id)
-                                              learnedIDs = store.learnedIDs
-                                          } label: {
-                                              Image(systemName: learnedIDs.contains(currentWord.id) ? "checkmark.circle.fill" : "circle")
-                                                  .font(.title2)
-                                                  .foregroundStyle(learnedIDs.contains(currentWord.id) ? theme.accentGreen : theme.secondaryText.opacity(0.5))
-                                          }
-                                      }
-
-                                      Button {
-                                          speech.speak(currentWord.word, rate: speechRate)
-                                      } label: {
-                                          HStack(spacing: 10) {
-                                              Image(systemName: "play.fill")
-                                                  .font(.caption.bold())
-                                                  .foregroundStyle(.white)
-                                                  .frame(width: 28, height: 28)
-                                                  .background(theme.accentGreen, in: Circle())
-
-                                              HStack(spacing: 4) {
-                                                  ForEach(Array(waveHeights.enumerated()), id: \.offset) { _, h in
-                                                      Capsule()
-                                                          .fill(theme.accentGreen.opacity(0.75))
-                                                          .frame(width: 3, height: h)
-                                                  }
+                                          HStack(spacing: 12) {
+                                              Button {
+                                                  store.toggleStarred(id: currentWord.id)
+                                                  starredIDs = store.starredIDs
+                                              } label: {
+                                                  Image(systemName: starredIDs.contains(currentWord.id) ? "star.fill" : "star")
+                                                      .font(.title3)
+                                                      .foregroundStyle(starredIDs.contains(currentWord.id) ? theme.accentPeach : theme.secondaryText.opacity(0.55))
                                               }
-                                              .frame(maxWidth: .infinity)
 
-                                              Text("Nghe")
-                                                  .font(.caption.weight(.semibold))
-                                                  .foregroundStyle(theme.accentGreen)
+                                              Button {
+                                                  store.toggleLearned(id: currentWord.id)
+                                                  learnedIDs = store.learnedIDs
+                                                  streakCount = store.dailyStreak
+                                              } label: {
+                                                  Image(systemName: learnedIDs.contains(currentWord.id) ? "checkmark.circle.fill" : "circle")
+                                                      .font(.title2)
+                                                      .foregroundStyle(learnedIDs.contains(currentWord.id) ? theme.accentGreen : theme.secondaryText.opacity(0.55))
+                                              }
                                           }
-                                          .padding(.horizontal, 12)
-                                          .padding(.vertical, 10)
-                                          .background(theme.accentGreen.opacity(0.12), in: Capsule())
                                       }
-                                      .buttonStyle(.plain)
+
+                                      // Waveform bar + Shadowing 3x
+                                      HStack(spacing: 8) {
+                                          Button {
+                                              speech.speak(currentWord.word, rate: speechRate)
+                                          } label: {
+                                              HStack(spacing: 10) {
+                                                  Image(systemName: "play.fill")
+                                                      .font(.caption.bold())
+                                                      .foregroundStyle(.white)
+                                                      .frame(width: 28, height: 28)
+                                                      .background(theme.accentGreen, in: Circle())
+
+                                                  HStack(spacing: 4) {
+                                                      ForEach(Array(waveHeights.enumerated()), id: \.offset) { _, h in
+                                                          Capsule()
+                                                              .fill(theme.accentGreen.opacity(0.75))
+                                                              .frame(width: 3, height: h)
+                                                      }
+                                                  }
+                                                  .frame(maxWidth: .infinity)
+
+                                                  Text("Nghe")
+                                                      .font(.caption.weight(.semibold))
+                                                      .foregroundStyle(theme.accentGreen)
+                                              }
+                                              .padding(.horizontal, 12)
+                                              .padding(.vertical, 10)
+                                              .background(theme.accentGreen.opacity(0.12), in: Capsule())
+                                          }
+                                          .buttonStyle(.plain)
+
+                                          Button {
+                                              if speech.isLooping {
+                                                  speech.stop()
+                                              } else {
+                                                  speech.speakLoop(currentWord.word, times: 3, rate: speechRate)
+                                              }
+                                          } label: {
+                                              HStack(spacing: 4) {
+                                                  Image(systemName: speech.isLooping ? "stop.fill" : "repeat")
+                                                  Text(speech.isLooping ? "Dừng" : "Lặp 3x")
+                                              }
+                                              .font(.caption.weight(.bold))
+                                              .foregroundStyle(speech.isLooping ? .white : theme.ipaColor)
+                                              .padding(.horizontal, 12)
+                                              .padding(.vertical, 14)
+                                              .background(speech.isLooping ? Color.red : theme.ipaPillBg, in: Capsule())
+                                          }
+                                          .buttonStyle(.plain)
+                                      }
+
+                                      if !speech.loopProgressText.isEmpty {
+                                          Text(speech.loopProgressText)
+                                              .font(.caption.weight(.medium))
+                                              .foregroundStyle(theme.accentGreen)
+                                      }
 
                                       HStack(spacing: 10) {
                                           RoundedRectangle(cornerRadius: 2)
@@ -957,7 +1234,12 @@ workflows:
                                                   .foregroundStyle(theme.secondaryText.opacity(0.8))
                                               Text("“\(currentWord.ex)”")
                                                   .font(.subheadline.italic())
-                                                  .foregroundStyle(theme.secondaryText)
+                                                  .foregroundStyle(theme.primaryText)
+                                              if let exVi = currentWord.exVi, !exVi.isEmpty {
+                                                  Text(exVi)
+                                                      .font(.caption)
+                                                      .foregroundStyle(theme.secondaryText)
+                                              }
                                           }
                                           .padding(12)
                                           .frame(maxWidth: .infinity, alignment: .leading)
@@ -992,6 +1274,7 @@ workflows:
                                       .buttonStyle(.plain)
 
                                       Button {
+                                          speech.stop()
                                           checker.toggleRecording(targetWord: currentWord.word)
                                       } label: {
                                           Label(
@@ -1028,32 +1311,56 @@ workflows:
                                       )
                                   }
 
-                                  Button {
-                                      checker.reset()
-                                      currentWord = store.pickRandomNext(unlearnedOnly: store.widgetUnlearnedOnly)
-                                      if autoSpeakOnNext {
-                                          speech.speak(currentWord.word, rate: speechRate)
+                                  HStack(spacing: 12) {
+                                      Button {
+                                          checker.reset()
+                                          speech.stop()
+                                          currentWord = store.pickRandomNext(
+                                              unlearnedOnly: store.widgetUnlearnedOnly,
+                                              starredOnly: store.widgetStarredOnly
+                                          )
+                                          if autoSpeakOnNext {
+                                              speech.speak(currentWord.word, rate: speechRate)
+                                          }
+                                      } label: {
+                                          Label("Đổi từ mới", systemImage: "arrow.triangle.2.circlepath")
+                                              .font(.headline.weight(.bold))
+                                              .foregroundStyle(theme.primaryText)
+                                              .frame(maxWidth: .infinity)
+                                              .padding(.vertical, 14)
+                                              .background(
+                                                  LinearGradient(
+                                                      colors: [theme.cardBackground, theme.accentPeach.opacity(0.28)],
+                                                      startPoint: .leading,
+                                                      endPoint: .trailing
+                                                  ),
+                                                  in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                              )
+                                              .overlay(
+                                                  RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                                      .strokeBorder(theme.cardBorder, lineWidth: 1)
+                                              )
                                       }
-                                  } label: {
-                                      Label("Đổi từ mới", systemImage: "arrow.triangle.2.circlepath")
-                                          .font(.headline.weight(.bold))
-                                          .foregroundStyle(theme.primaryText)
-                                          .frame(maxWidth: .infinity)
-                                          .padding(.vertical, 15)
-                                          .background(
-                                              LinearGradient(
-                                                  colors: [theme.cardBackground, theme.accentPeach.opacity(0.28)],
-                                                  startPoint: .leading,
-                                                  endPoint: .trailing
-                                              ),
-                                              in: RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                          )
-                                          .overlay(
-                                              RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                                  .strokeBorder(theme.cardBorder, lineWidth: 1)
-                                          )
+                                      .buttonStyle(.plain)
+
+                                      Button {
+                                          checker.reset()
+                                          speech.stop()
+                                          showQuiz = true
+                                      } label: {
+                                          Label("Quiz 5 câu", systemImage: "bolt.fill")
+                                              .font(.subheadline.weight(.bold))
+                                              .foregroundStyle(theme.accentGreen)
+                                              .padding(.horizontal, 16)
+                                              .padding(.vertical, 15)
+                                              .background(theme.cardBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                                              .overlay(
+                                                  RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                                      .strokeBorder(theme.accentGreen.opacity(0.45), lineWidth: 1)
+                                              )
+                                      }
+                                      .buttonStyle(.plain)
                                   }
-                                  .buttonStyle(.plain)
 
                                   VStack(alignment: .leading, spacing: 6) {
                                       HStack {
@@ -1092,6 +1399,218 @@ workflows:
                       }
                       .navigationTitle("1.000 Từ Tiếng Anh")
                       .navigationBarTitleDisplayMode(.inline)
+                      .sheet(isPresented: $showQuiz, onDismiss: onSync) {
+                          QuizView(theme: theme, speechRate: speechRate)
+                      }
+                  }
+              }
+          }
+
+          struct QuizQuestion: Identifiable {
+              let id = UUID()
+              let item: WordItem
+              let options: [String]
+              let correctAnswer: String
+          }
+
+          struct QuizView: View {
+              @Environment(\.dismiss) private var dismiss
+              let theme: AppTheme
+              let speechRate: Float
+
+              @State private var questions: [QuizQuestion] = []
+              @State private var currentIdx = 0
+              @State private var selectedOption: String? = nil
+              @State private var score = 0
+              @State private var isFinished = false
+
+              private let store = WordStore.shared
+              private let speech = SpeechManager.shared
+
+              var body: some View {
+                  NavigationStack {
+                      ZStack {
+                          theme.screenBackground.ignoresSafeArea()
+                          VStack(spacing: 20) {
+                              if isFinished {
+                                  Spacer()
+                                  Image(systemName: score >= 4 ? "trophy.fill" : "sparkles")
+                                      .font(.system(size: 56))
+                                      .foregroundStyle(theme.accentPeach)
+                                  Text("Hoàn thành \(score)/\(questions.count) câu!")
+                                      .font(.title.weight(.bold))
+                                      .foregroundStyle(theme.primaryText)
+                                  Text(score >= 4 ? "Tuyệt vời! Các từ trả lời đúng đã được đánh dấu Đã thuộc." : "Cố lên nhé! Ôn lại thêm một lượt để nhớ chắc hơn.")
+                                      .font(.subheadline)
+                                      .foregroundStyle(theme.secondaryText)
+                                      .multilineTextAlignment(.center)
+                                      .padding(.horizontal)
+
+                                  Button {
+                                      generateQuiz()
+                                  } label: {
+                                      Text("Làm lượt 5 câu mới")
+                                          .font(.headline)
+                                          .foregroundStyle(.white)
+                                          .frame(maxWidth: .infinity)
+                                          .padding(.vertical, 14)
+                                          .background(theme.accentGreen, in: Capsule())
+                                  }
+                                  .padding(.horizontal)
+                                  Spacer()
+                              } else if questions.indices.contains(currentIdx) {
+                                  let q = questions[currentIdx]
+                                  HStack {
+                                      Text("Câu \(currentIdx + 1)/\(questions.count)")
+                                          .font(.subheadline.weight(.bold))
+                                          .foregroundStyle(theme.secondaryText)
+                                      Spacer()
+                                      Text("Đúng: \(score)")
+                                          .font(.subheadline.weight(.bold))
+                                          .foregroundStyle(theme.accentGreen)
+                                  }
+
+                                  VStack(spacing: 10) {
+                                      Text(q.item.grammarTag)
+                                          .font(.caption.weight(.bold))
+                                          .foregroundStyle(theme.accentGreen)
+                                          .padding(.horizontal, 10)
+                                          .padding(.vertical, 4)
+                                          .background(theme.accentGreen.opacity(0.14), in: Capsule())
+
+                                      Text(q.item.word)
+                                          .font(.system(size: 34, weight: .heavy, design: .rounded))
+                                          .foregroundStyle(theme.primaryText)
+
+                                      if !q.item.ipa.isEmpty {
+                                          Text(q.item.ipa)
+                                              .font(.subheadline.monospaced())
+                                              .foregroundStyle(theme.ipaColor)
+                                      }
+
+                                      Button {
+                                          speech.speak(q.item.word, rate: speechRate)
+                                      } label: {
+                                          Label("Nghe lại", systemImage: "speaker.wave.2.fill")
+                                              .font(.caption.weight(.bold))
+                                              .padding(.horizontal, 14)
+                                              .padding(.vertical, 7)
+                                              .background(theme.accentGreen.opacity(0.15), in: Capsule())
+                                              .foregroundStyle(theme.accentGreen)
+                                      }
+                                  }
+                                  .padding(24)
+                                  .frame(maxWidth: .infinity)
+                                  .background(theme.cardBackground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                                  .overlay(
+                                      RoundedRectangle(cornerRadius: 22, style: .continuous)
+                                          .strokeBorder(theme.cardBorder, lineWidth: 1)
+                                  )
+
+                                  VStack(spacing: 10) {
+                                      ForEach(q.options, id: \.self) { opt in
+                                          Button {
+                                              guard selectedOption == nil else { return }
+                                              selectedOption = opt
+                                              if opt == q.correctAnswer {
+                                                  score += 1
+                                                  store.markLearned(id: q.item.id)
+                                              }
+                                          } label: {
+                                              HStack {
+                                                  Text(opt)
+                                                      .font(.body.weight(.semibold))
+                                                      .foregroundStyle(optionTextColor(opt: opt, correct: q.correctAnswer))
+                                                  Spacer()
+                                                  if let sel = selectedOption {
+                                                      if opt == q.correctAnswer {
+                                                          Image(systemName: "checkmark.circle.fill").foregroundStyle(.white)
+                                                      } else if opt == sel {
+                                                          Image(systemName: "xmark.circle.fill").foregroundStyle(.white)
+                                                      }
+                                                  }
+                                              }
+                                              .padding(16)
+                                              .frame(maxWidth: .infinity)
+                                              .background(optionBgColor(opt: opt, correct: q.correctAnswer), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                              .overlay(
+                                                  RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                                      .strokeBorder(theme.cardBorder, lineWidth: 1)
+                                              )
+                                          }
+                                          .buttonStyle(.plain)
+                                      }
+                                  }
+
+                                  if selectedOption != nil {
+                                      Button {
+                                          if currentIdx + 1 < questions.count {
+                                              currentIdx += 1
+                                              selectedOption = nil
+                                              speech.speak(questions[currentIdx].item.word, rate: speechRate)
+                                          } else {
+                                              isFinished = true
+                                          }
+                                      } label: {
+                                          Text(currentIdx + 1 < questions.count ? "Câu tiếp theo" : "Xem kết quả")
+                                              .font(.headline)
+                                              .foregroundStyle(.white)
+                                              .frame(maxWidth: .infinity)
+                                              .padding(.vertical, 14)
+                                              .background(theme.accentPeach, in: Capsule())
+                                      }
+                                  }
+
+                                  Spacer()
+                              }
+                          }
+                          .padding()
+                      }
+                      .navigationTitle("Kiểm tra nhanh")
+                      .navigationBarTitleDisplayMode(.inline)
+                      .toolbar {
+                          ToolbarItem(placement: .topBarTrailing) {
+                              Button("Đóng") { dismiss() }
+                          }
+                      }
+                      .onAppear {
+                          generateQuiz()
+                      }
+                  }
+                  .preferredColorScheme(theme.colorScheme)
+              }
+
+              private func optionBgColor(opt: String, correct: String) -> Color {
+                  guard let sel = selectedOption else { return theme.cardBackground }
+                  if opt == correct { return theme.accentGreen }
+                  if opt == sel { return Color.red.opacity(0.85) }
+                  return theme.cardBackground
+              }
+
+              private func optionTextColor(opt: String, correct: String) -> Color {
+                  guard let sel = selectedOption else { return theme.primaryText }
+                  if opt == correct || opt == sel { return .white }
+                  return theme.secondaryText
+              }
+
+              private func generateQuiz() {
+                  let all = store.allWords
+                  guard !all.isEmpty else { return }
+                  let unlearned = all.filter { !store.learnedIDs.contains($0.id) }
+                  let pool = unlearned.count >= 5 ? unlearned : all
+                  let chosen = Array(pool.shuffled().prefix(min(5, pool.count)))
+
+                  questions = chosen.map { target in
+                      let distractors = all.filter { $0.id != target.id }.shuffled().prefix(3).map(\.vi)
+                      let opts = (distractors + [target.vi]).shuffled()
+                      return QuizQuestion(item: target, options: opts, correctAnswer: target.vi)
+                  }
+                  currentIdx = 0
+                  selectedOption = nil
+                  score = 0
+                  isFinished = false
+                  if let first = questions.first {
+                      speech.speak(first.item.word, rate: speechRate)
                   }
               }
           }
@@ -1099,58 +1618,80 @@ workflows:
           struct NotebookTabView: View {
               @Binding var currentWord: WordItem
               @Binding var learnedIDs: Set<Int>
+              @Binding var starredIDs: Set<Int>
               @Binding var theme: AppTheme
               var onSelectWord: () -> Void
 
               @State private var searchText: String = ""
+              @State private var filterMode: Int = 0 // 0: Tất cả, 1: Gắn sao, 2: Chưa thuộc
               private let store = WordStore.shared
 
               var filteredWords: [WordItem] {
-                  let all = store.allWords
+                  var list = store.allWords
+                  if filterMode == 1 {
+                      list = list.filter { starredIDs.contains($0.id) }
+                  } else if filterMode == 2 {
+                      list = list.filter { !learnedIDs.contains($0.id) }
+                  }
                   guard !searchText.trimmingCharacters(in: .whitespaces).isEmpty else {
-                      return all
+                      return list
                   }
                   let q = searchText.lowercased()
-                  return all.filter {
+                  return list.filter {
                       $0.word.lowercased().contains(q) || $0.vi.lowercased().contains(q) || $0.grammarTag.lowercased().contains(q)
                   }
               }
 
               var body: some View {
                   NavigationStack {
-                      List(filteredWords) { item in
-                          Button {
-                              store.selectWord(id: item.id)
-                              currentWord = item
-                              onSelectWord()
-                          } label: {
-                              HStack(spacing: 12) {
-                                  VStack(alignment: .leading, spacing: 3) {
-                                      HStack(spacing: 6) {
-                                          Text(item.word)
-                                              .font(.headline)
-                                              .foregroundStyle(theme.primaryText)
-                                          Text(item.grammarTag)
-                                              .font(.caption2.weight(.semibold))
-                                              .padding(.horizontal, 6)
-                                              .padding(.vertical, 2)
-                                              .background(theme.accentGreen.opacity(0.14), in: Capsule())
+                      VStack(spacing: 0) {
+                          Picker("Bộ lọc", selection: $filterMode) {
+                              Text("Tất cả").tag(0)
+                              Text("Hay quên ★ (\(starredIDs.count))").tag(1)
+                              Text("Chưa thuộc").tag(2)
+                          }
+                          .pickerStyle(.segmented)
+                          .padding(.horizontal)
+                          .padding(.vertical, 8)
+
+                          List(filteredWords) { item in
+                              Button {
+                                  store.selectWord(id: item.id)
+                                  currentWord = item
+                                  onSelectWord()
+                              } label: {
+                                  HStack(spacing: 12) {
+                                      VStack(alignment: .leading, spacing: 3) {
+                                          HStack(spacing: 6) {
+                                              Text(item.word)
+                                                  .font(.headline)
+                                                  .foregroundStyle(theme.primaryText)
+                                              Text(item.grammarTag)
+                                                  .font(.caption2.weight(.semibold))
+                                                  .padding(.horizontal, 6)
+                                                  .padding(.vertical, 2)
+                                                  .background(theme.accentGreen.opacity(0.14), in: Capsule())
+                                                  .foregroundStyle(theme.accentGreen)
+                                          }
+                                          Text(item.vi)
+                                              .font(.subheadline)
+                                              .foregroundStyle(theme.secondaryText)
+                                      }
+                                      Spacer()
+                                      if starredIDs.contains(item.id) {
+                                          Image(systemName: "star.fill")
+                                              .foregroundStyle(theme.accentPeach)
+                                      }
+                                      if learnedIDs.contains(item.id) {
+                                          Image(systemName: "checkmark.circle.fill")
                                               .foregroundStyle(theme.accentGreen)
                                       }
-                                      Text(item.vi)
-                                          .font(.subheadline)
-                                          .foregroundStyle(theme.secondaryText)
-                                  }
-                                  Spacer()
-                                  if learnedIDs.contains(item.id) {
-                                      Image(systemName: "checkmark.circle.fill")
-                                          .foregroundStyle(theme.accentGreen)
                                   }
                               }
+                              .listRowBackground(theme.cardBackground)
                           }
-                          .listRowBackground(theme.cardBackground)
+                          .scrollContentBackground(.hidden)
                       }
-                      .scrollContentBackground(.hidden)
                       .background(theme.screenBackground)
                       .searchable(text: $searchText, prompt: "Tìm từ, nghĩa hoặc từ loại...")
                       .navigationTitle("Sổ tay (\(store.allWords.count) từ)")
@@ -1171,7 +1712,7 @@ workflows:
           struct GrammarTabView: View {
               @Binding var theme: AppTheme
               @Binding var speechRate: Float
-              private let speech = SpeechManager.shared
+              @ObservedObject var speech: SpeechManager
 
               private let rules: [GrammarRule] = [
                   GrammarRule(
@@ -1303,6 +1844,8 @@ workflows:
 
           struct StatsTabView: View {
               @Binding var learnedIDs: Set<Int>
+              @Binding var starredIDs: Set<Int>
+              @Binding var streakCount: Int
               @Binding var theme: AppTheme
               @State private var showResetConfirm = false
               private let store = WordStore.shared
@@ -1315,7 +1858,7 @@ workflows:
                       ZStack {
                           theme.screenBackground.ignoresSafeArea()
                           ScrollView(showsIndicators: false) {
-                              VStack(spacing: 18) {
+                              VStack(spacing: 16) {
                                   VStack(spacing: 14) {
                                       ZStack {
                                           Circle()
@@ -1342,7 +1885,7 @@ workflows:
                                       .frame(width: 170, height: 170)
                                       .padding(.top, 6)
 
-                                      Text("Tiến độ học tập của bạn")
+                                      Text("Chuỗi học liên tiếp: \(streakCount) ngày 🔥")
                                           .font(.headline.weight(.bold))
                                           .foregroundStyle(theme.primaryText)
                                   }
@@ -1356,7 +1899,7 @@ workflows:
 
                                   HStack(spacing: 12) {
                                       statBox(title: "Đã thuộc", value: "\(learnedIDs.count)", color: theme.accentGreen)
-                                      statBox(title: "Còn lại", value: "\(max(0, store.allWords.count - learnedIDs.count))", color: theme.accentPeach)
+                                      statBox(title: "Hay quên ★", value: "\(starredIDs.count)", color: theme.accentPeach)
                                   }
 
                                   HStack(spacing: 12) {
@@ -1426,7 +1969,11 @@ workflows:
 
               @State private var autoSpeak: Bool = WordStore.shared.autoSpeakOnNext
               @State private var unlearnedOnly: Bool = WordStore.shared.widgetUnlearnedOnly
+              @State private var starredOnly: Bool = WordStore.shared.widgetStarredOnly
               @State private var refreshMinutes: Int = WordStore.shared.refreshMinutes
+              @State private var reminderEnabled: Bool = WordStore.shared.reminderEnabled
+              @State private var morningHour: Int = WordStore.shared.morningReminderHour
+              @State private var eveningHour: Int = WordStore.shared.eveningReminderHour
               @State private var customWords: [WordItem] = WordStore.shared.customWords
 
               private let store = WordStore.shared
@@ -1459,6 +2006,34 @@ workflows:
                               }
                           }
 
+                          Section("Nhắc học mỗi ngày (Thông báo)") {
+                              Toggle("Bật nhắc từ vựng sáng & tối", isOn: $reminderEnabled)
+                                  .onChange(of: reminderEnabled) { _, val in
+                                      store.reminderEnabled = val
+                                      NotificationManager.shared.updateSchedule(enabled: val, morningHour: morningHour, eveningHour: eveningHour)
+                                  }
+                              if reminderEnabled {
+                                  Picker("Giờ nhắc buổi sáng", selection: $morningHour) {
+                                      ForEach(6...11, id: \.self) { h in
+                                          Text("\(h):00").tag(h)
+                                      }
+                                  }
+                                  .onChange(of: morningHour) { _, val in
+                                      store.morningReminderHour = val
+                                      NotificationManager.shared.updateSchedule(enabled: reminderEnabled, morningHour: val, eveningHour: eveningHour)
+                                  }
+                                  Picker("Giờ nhắc buổi tối", selection: $eveningHour) {
+                                      ForEach(18...23, id: \.self) { h in
+                                          Text("\(h):00").tag(h)
+                                      }
+                                  }
+                                  .onChange(of: eveningHour) { _, val in
+                                      store.eveningReminderHour = val
+                                      NotificationManager.shared.updateSchedule(enabled: reminderEnabled, morningHour: morningHour, eveningHour: val)
+                                  }
+                              }
+                          }
+
                           Section("Thêm 1 từ mới") {
                               TextField("Từ tiếng Anh (vd: Sample)", text: $newWord)
                                   .textInputAutocapitalization(.never)
@@ -1477,7 +2052,7 @@ workflows:
                           }
 
                           Section {
-                              Text("Mỗi dòng 1 từ theo mẫu:\nTừ | Phiên âm | Nghĩa | Ví dụ\n(hoặc ngắn gọn: Từ | Nghĩa)")
+                              Text("Mỗi dòng 1 từ theo mẫu:\nTừ | Phiên âm | Nghĩa | Ví dụ | Nghĩa ví dụ\n(hoặc ngắn gọn: Từ | Nghĩa)")
                                   .font(.caption)
                                   .foregroundStyle(.secondary)
                               TextEditor(text: $bulkText)
@@ -1535,6 +2110,10 @@ workflows:
                                   .onChange(of: unlearnedOnly) { _, val in
                                       store.widgetUnlearnedOnly = val
                                   }
+                              Toggle("Chỉ hiện từ gắn sao ★ trên Widget", isOn: $starredOnly)
+                                  .onChange(of: starredOnly) { _, val in
+                                      store.widgetStarredOnly = val
+                                  }
                               Picker("Chu kỳ tự đổi từ trên Widget", selection: $refreshMinutes) {
                                   Text("15 phút").tag(15)
                                   Text("30 phút").tag(30)
@@ -1565,7 +2144,10 @@ workflows:
               static var description = IntentDescription("Chuyển sang một từ tiếng Anh ngẫu nhiên khác.")
 
               func perform() async throws -> some IntentResult {
-                  WordStore.shared.pickRandomNext(unlearnedOnly: WordStore.shared.widgetUnlearnedOnly)
+                  WordStore.shared.pickRandomNext(
+                      unlearnedOnly: WordStore.shared.widgetUnlearnedOnly,
+                      starredOnly: WordStore.shared.widgetStarredOnly
+                  )
                   return .result()
               }
           }
@@ -1607,26 +2189,60 @@ workflows:
                           smallNoteLayout(theme: theme)
                       case .systemLarge:
                           largeNoteLayout(theme: theme)
+                      case .accessoryRectangular:
+                          lockScreenLayout()
                       default:
                           mediumNoteLayout(theme: theme)
                       }
                   }
                   .widgetURL(URL(string: "tuvung1000://speak?id=\(entry.item.id)"))
                   .containerBackground(for: .widget) {
-                      ZStack(alignment: .top) {
-                          LinearGradient(
-                              colors: [theme.cardBackground, theme.widgetBottomBackground],
-                              startPoint: .top,
-                              endPoint: .bottom
-                          )
+                      if family == .accessoryRectangular {
+                          Color.clear
+                      } else {
+                          ZStack(alignment: .top) {
+                              LinearGradient(
+                                  colors: [theme.cardBackground, theme.widgetBottomBackground],
+                                  startPoint: .top,
+                                  endPoint: .bottom
+                              )
 
-                          RoundedRectangle(cornerRadius: 2)
-                              .fill(theme.washiTapeColor)
-                              .frame(width: family == .systemSmall ? 44 : 58, height: 12)
-                              .rotationEffect(.degrees(-1.5))
-                              .offset(y: -2)
+                              RoundedRectangle(cornerRadius: 2)
+                                  .fill(theme.washiTapeColor)
+                                  .frame(width: family == .systemSmall ? 44 : 58, height: 12)
+                                  .rotationEffect(.degrees(-1.5))
+                                  .offset(y: -2)
+                          }
                       }
                   }
+              }
+
+              @ViewBuilder
+              private func lockScreenLayout() -> some View {
+                  VStack(alignment: .leading, spacing: 2) {
+                      HStack(spacing: 4) {
+                          Text(entry.item.word)
+                              .font(.headline.weight(.bold))
+                              .lineLimit(1)
+                              .widgetAccentable()
+                          if !entry.item.ipa.isEmpty {
+                              Text(entry.item.ipa)
+                                  .font(.caption2)
+                                  .foregroundStyle(.secondary)
+                                  .lineLimit(1)
+                          }
+                      }
+                      Text(entry.item.vi)
+                          .font(.subheadline.weight(.medium))
+                          .lineLimit(1)
+                      if !entry.item.ex.isEmpty {
+                          Text(entry.item.ex)
+                              .font(.caption2)
+                              .foregroundStyle(.secondary)
+                              .lineLimit(1)
+                      }
+                  }
+                  .frame(maxWidth: .infinity, alignment: .leading)
               }
 
               @ViewBuilder
@@ -1884,7 +2500,7 @@ workflows:
                   }
                   .configurationDisplayName("1.000 Từ Tiếng Anh")
                   .description("Tờ giấy note từ vựng kèm IPA, nghĩa tiếng Việt và nút đổi từ ngay trên màn hình.")
-                  .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+                  .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular])
               }
           }
           EOF
