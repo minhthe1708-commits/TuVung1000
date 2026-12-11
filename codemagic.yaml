@@ -127,6 +127,53 @@ workflows:
                   }
                   return "Từ vựng"
               }
+
+              var mouthShapeTips: [String] {
+                  var tips: [String] = []
+                  if ipa.contains("ˈ") {
+                      tips.append("• Trọng âm (ˈ): Đọc mạnh và cao giọng hơn ở âm tiết ngay sau dấu ˈ.")
+                  }
+                  if ipa.contains("θ") {
+                      tips.append("• Âm /θ/: Đặt nhẹ đầu lưỡi giữa 2 hàm răng rồi thổi hơi (không rung).")
+                  }
+                  if ipa.contains("ð") {
+                      tips.append("• Âm /ð/: Đặt nhẹ đầu lưỡi giữa 2 hàm răng và rung cổ họng.")
+                  }
+                  if ipa.contains("ʃ") && !ipa.contains("tʃ") {
+                      tips.append("• Âm /ʃ/: Chu nhẹ môi như 'sờ' nặng, thổi hơi gió.")
+                  }
+                  if ipa.contains("tʃ") {
+                      tips.append("• Âm /tʃ/: Môi hơi chu, bật hơi mạnh giống 'ch' nặng.")
+                  }
+                  if ipa.contains("dʒ") {
+                      tips.append("• Âm /dʒ/: Chu môi bật âm 'ch' nhưng rung cổ họng.")
+                  }
+                  if ipa.contains("f") {
+                      tips.append("• Âm /f/: Răng trên chạm nhẹ môi dưới rồi thổi hơi.")
+                  }
+                  if ipa.contains("v") {
+                      tips.append("• Âm /v/: Răng trên chạm môi dưới và rung cổ họng.")
+                  }
+                  if ipa.contains("r") {
+                      tips.append("• Âm /r/: Chu nhẹ môi, cong đầu lưỡi vào trong (không chạm vòm miệng).")
+                  }
+                  if ipa.contains("ŋ") {
+                      tips.append("• Âm /ŋ/: Âm mũi 'ng', nâng cuống lưỡi ở cuối âm.")
+                  }
+                  if ipa.contains("æ") {
+                      tips.append("• Âm /æ/: Mở miệng rộng ngang như 'a' pha 'e'.")
+                  }
+                  if ipa.contains("iː") {
+                      tips.append("• Âm /iː/: Kéo nhẹ khóe miệng sang hai bên, đọc 'i' kéo dài.")
+                  }
+                  if ipa.contains("uː") {
+                      tips.append("• Âm /uː/: Chu tròn môi, đọc 'u' kéo dài.")
+                  }
+                  if tips.isEmpty {
+                      tips.append("• Mở miệng rõ ràng theo từng âm tiết và bật nhẹ âm cuối của từ.")
+                  }
+                  return Array(tips.prefix(3))
+              }
           }
 
           enum AppTheme: String, CaseIterable, Identifiable {
@@ -283,7 +330,7 @@ workflows:
                         let data = try? Data(contentsOf: url),
                         let decoded = try? JSONDecoder().decode([WordItem].self, from: data) else {
                       return [
-                          WordItem(id: 1, word: "Confirm", ipa: "/kənˈfɜːrm/", vi: "Xác nhận", ex: "Please confirm the order.")
+                          WordItem(id: 1, word: "Confirm", ipa: "/kənˈfɜːrm/", vi: "Xác nhận", ex: "Please confirm the order.", exVi: "Vui lòng xác nhận đơn hàng.")
                       ]
                   }
                   return decoded
@@ -428,7 +475,6 @@ workflows:
                   set { defaults.set(newValue, forKey: eveningHourKey) }
               }
 
-              // MARK: - Daily Streak
               private func todayString(from date: Date = Date()) -> String {
                   let f = DateFormatter()
                   f.calendar = Calendar.current
@@ -856,7 +902,7 @@ workflows:
                       isPassed = true
                       WordStore.shared.recordStudyActivity()
                   } else {
-                      feedbackMessage = "Máy nghe thành \"\(spoken)\". Thử đọc chậm lại nhé!"
+                      feedbackMessage = "Máy nghe thành \"\(spoken)\". Xem gợi ý khẩu hình bên dưới rồi thử lại nhé!"
                       isPassed = false
                   }
               }
@@ -1043,6 +1089,7 @@ workflows:
               var onSync: () -> Void
 
               @State private var showQuiz = false
+              @State private var showMouthTips = false
               private let store = WordStore.shared
               private let waveHeights: [CGFloat] = [10, 18, 13, 24, 15, 22, 11, 20, 14, 24, 12, 19, 10, 16, 11]
 
@@ -1128,12 +1175,28 @@ workflows:
                                                   .minimumScaleFactor(0.75)
 
                                               if !currentWord.ipa.isEmpty {
-                                                  Text(currentWord.ipa)
-                                                      .font(.system(size: 15, weight: .semibold, design: .monospaced))
-                                                      .foregroundStyle(theme.ipaColor)
-                                                      .padding(.horizontal, 12)
-                                                      .padding(.vertical, 5)
-                                                      .background(theme.ipaPillBg, in: Capsule())
+                                                  HStack(spacing: 8) {
+                                                      Text(currentWord.ipa)
+                                                          .font(.system(size: 15, weight: .semibold, design: .monospaced))
+                                                          .foregroundStyle(theme.ipaColor)
+                                                          .padding(.horizontal, 12)
+                                                          .padding(.vertical, 5)
+                                                          .background(theme.ipaPillBg, in: Capsule())
+
+                                                      Button {
+                                                          withAnimation(.easeInOut(duration: 0.2)) {
+                                                              showMouthTips.toggle()
+                                                          }
+                                                      } label: {
+                                                          Label("Khẩu hình", systemImage: showMouthTips ? "chevron.up" : "mouth")
+                                                              .font(.caption2.weight(.bold))
+                                                              .foregroundStyle(theme.accentPeach)
+                                                              .padding(.horizontal, 9)
+                                                              .padding(.vertical, 5)
+                                                              .background(theme.accentPeach.opacity(0.14), in: Capsule())
+                                                      }
+                                                      .buttonStyle(.plain)
+                                                  }
                                               }
                                           }
 
@@ -1308,6 +1371,26 @@ workflows:
                                       .overlay(
                                           RoundedRectangle(cornerRadius: 16, style: .continuous)
                                               .strokeBorder(theme.cardBorder, lineWidth: 1)
+                                      )
+                                  }
+
+                                  if showMouthTips || checker.isPassed == false {
+                                      VStack(alignment: .leading, spacing: 5) {
+                                          Label("Gợi ý khẩu hình đọc IPA:", systemImage: "mouth.fill")
+                                              .font(.caption.weight(.bold))
+                                              .foregroundStyle(theme.accentPeach)
+                                          ForEach(currentWord.mouthShapeTips, id: \.self) { tip in
+                                              Text(tip)
+                                                  .font(.caption)
+                                                  .foregroundStyle(theme.primaryText)
+                                          }
+                                      }
+                                      .padding(14)
+                                      .frame(maxWidth: .infinity, alignment: .leading)
+                                      .background(theme.cardBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                      .overlay(
+                                          RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                              .strokeBorder(theme.accentPeach.opacity(0.45), lineWidth: 1)
                                       )
                                   }
 
@@ -1623,7 +1706,7 @@ workflows:
               var onSelectWord: () -> Void
 
               @State private var searchText: String = ""
-              @State private var filterMode: Int = 0 // 0: Tất cả, 1: Gắn sao, 2: Chưa thuộc
+              @State private var filterMode: Int = 0
               private let store = WordStore.shared
 
               var filteredWords: [WordItem] {
