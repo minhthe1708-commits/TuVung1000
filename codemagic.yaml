@@ -927,4 +927,443 @@ workflows:
                                       .foregroundStyle(.green)
                               }
                           } header: {
-                              Text("Nạp hàng loạt nhiều từ
+                              Text("Nạp hàng loạt nhiều từ")
+                          }
+
+                          if !customWords.isEmpty {
+                              Section("Từ bạn đã tự thêm (\(customWords.count))") {
+                                  ForEach(customWords) { item in
+                                      HStack {
+                                          VStack(alignment: .leading) {
+                                              Text(item.word).font(.headline)
+                                              Text(item.vi).font(.caption).foregroundStyle(.secondary)
+                                          }
+                                          Spacer()
+                                          Button(role: .destructive) {
+                                              store.removeCustomWord(id: item.id)
+                                              customWords = store.customWords
+                                          } label: {
+                                              Image(systemName: "trash")
+                                          }
+                                      }
+                                  }
+                              }
+                          }
+
+                          Section("Cài đặt học & Widget") {
+                              Toggle("Tự động đọc khi bấm Đổi từ", isOn: $autoSpeak)
+                                  .onChange(of: autoSpeak) { _, val in
+                                      store.autoSpeakOnNext = val
+                                  }
+                              Toggle("Chỉ hiện từ chưa thuộc trên Widget", isOn: $unlearnedOnly)
+                                  .onChange(of: unlearnedOnly) { _, val in
+                                      store.widgetUnlearnedOnly = val
+                                  }
+                              Picker("Chu kỳ tự đổi từ trên Widget", selection: $refreshMinutes) {
+                                  Text("15 phút").tag(15)
+                                  Text("30 phút").tag(30)
+                                  Text("1 giờ").tag(60)
+                                  Text("2 giờ").tag(120)
+                              }
+                              .onChange(of: refreshMinutes) { _, val in
+                                  store.refreshMinutes = val
+                              }
+                          }
+
+                          Section("Dữ liệu học tập") {
+                              Button("Đặt lại tiến độ Đã thuộc", role: .destructive) {
+                                  showResetConfirm = true
+                              }
+                          }
+                      }
+                      .navigationTitle("Cài đặt")
+                      .toolbar {
+                          ToolbarItem(placement: .topBarTrailing) {
+                              Button("Xong") { dismiss() }
+                          }
+                      }
+                      .confirmationDialog("Xóa toàn bộ đánh dấu Đã thuộc?", isPresented: $showResetConfirm, titleVisibility: .visible) {
+                          Button("Đặt lại", role: .destructive) {
+                              store.resetLearned()
+                          }
+                          Button("Hủy", role: .cancel) {}
+                      }
+                  }
+                  .preferredColorScheme(selectedTheme.colorScheme)
+              }
+          }
+          EOF
+
+          cat << 'EOF' > TuVung1000Widget/TuVung1000Widget.swift
+          import WidgetKit
+          import SwiftUI
+          import AppIntents
+
+          struct NextWordIntent: AppIntent {
+              static var title: LocalizedStringResource = "Đổi từ mới"
+              static var description = IntentDescription("Chuyển sang một từ tiếng Anh ngẫu nhiên khác.")
+
+              func perform() async throws -> some IntentResult {
+                  WordStore.shared.pickRandomNext(unlearnedOnly: WordStore.shared.widgetUnlearnedOnly)
+                  return .result()
+              }
+          }
+
+          struct WordEntry: TimelineEntry {
+              let date: Date
+              let item: WordItem
+              let theme: AppTheme
+          }
+
+          struct WordProvider: TimelineProvider {
+              func placeholder(in context: Context) -> WordEntry {
+                  WordEntry(date: .now, item: WordStore.shared.currentWord, theme: WordStore.shared.selectedTheme)
+              }
+
+              func getSnapshot(in context: Context, completion: @escaping (WordEntry) -> Void) {
+                  completion(WordEntry(date: .now, item: WordStore.shared.currentWord, theme: WordStore.shared.selectedTheme))
+              }
+
+              func getTimeline(in context: Context, completion: @escaping (Timeline<WordEntry>) -> Void) {
+                  let current = WordStore.shared.currentWord
+                  let theme = WordStore.shared.selectedTheme
+                  let entry = WordEntry(date: .now, item: current, theme: theme)
+                  let mins = WordStore.shared.refreshMinutes
+                  let nextUpdate = Calendar.current.date(byAdding: .minute, value: mins, to: .now) ?? .now.addingTimeInterval(Double(mins * 60))
+                  completion(Timeline(entries: [entry], policy: .after(nextUpdate)))
+              }
+          }
+
+          private extension AppTheme {
+              var widgetGradient: [Color] {
+                  switch self {
+                  case .midnight:
+                      return [Color(red: 0.09, green: 0.10, blue: 0.14), Color(red: 0.15, green: 0.16, blue: 0.22)]
+                  case .ocean:
+                      return [Color(red: 0.04, green: 0.10, blue: 0.20), Color(red: 0.07, green: 0.20, blue: 0.34)]
+                  case .forest:
+                      return [Color(red: 0.04, green: 0.12, blue: 0.09), Color(red: 0.08, green: 0.22, blue: 0.16)]
+                  case .plum:
+                      return [Color(red: 0.13, green: 0.06, blue: 0.19), Color(red: 0.24, green: 0.10, blue: 0.30)]
+                  case .light:
+                      return [Color(red: 0.97, green: 0.98, blue: 1.00), Color(red: 0.91, green: 0.94, blue: 0.98)]
+                  }
+              }
+
+              var innerCardBg: Color {
+                  self == .light ? Color.white.opacity(0.85) : Color.white.opacity(0.08)
+              }
+
+              var innerCardBorder: Color {
+                  self == .light ? Color.black.opacity(0.06) : Color.white.opacity(0.12)
+              }
+          }
+
+          struct TuVungWidgetEntryView: View {
+              @Environment(\.widgetFamily) var family
+              var entry: WordProvider.Entry
+
+              var body: some View {
+                  let theme = entry.theme
+                  Group {
+                      switch family {
+                      case .systemSmall:
+                          smallLayout(theme: theme)
+                      case .systemLarge:
+                          largeLayout(theme: theme)
+                      default:
+                          mediumLayout(theme: theme)
+                      }
+                  }
+                  .widgetURL(URL(string: "tuvung1000://speak?id=\(entry.item.id)"))
+                  .containerBackground(for: .widget) {
+                      ZStack {
+                          LinearGradient(
+                              colors: theme.widgetGradient,
+                              startPoint: .topLeading,
+                              endPoint: .bottomTrailing
+                          )
+                          Circle()
+                              .fill(theme.ipaColor.opacity(theme == .light ? 0.16 : 0.18))
+                              .frame(width: 150, height: 150)
+                              .blur(radius: 32)
+                              .offset(x: 70, y: -55)
+                          Circle()
+                              .fill(theme.meaningColor.opacity(theme == .light ? 0.12 : 0.14))
+                              .frame(width: 120, height: 120)
+                              .blur(radius: 28)
+                              .offset(x: -75, y: 60)
+                      }
+                  }
+              }
+
+              @ViewBuilder
+              private func smallLayout(theme: AppTheme) -> some View {
+                  VStack(alignment: .leading, spacing: 6) {
+                      HStack {
+                          Text("#\(entry.item.id)")
+                              .font(.system(size: 10, weight: .bold, design: .rounded))
+                              .padding(.horizontal, 7)
+                              .padding(.vertical, 3)
+                              .background(theme.buttonBg, in: Capsule())
+                              .foregroundStyle(theme.secondaryText)
+
+                          Spacer()
+
+                          Image(systemName: "speaker.wave.2.fill")
+                              .font(.system(size: 11, weight: .semibold))
+                              .foregroundStyle(theme.ipaColor)
+                              .padding(5)
+                              .background(theme.ipaColor.opacity(0.16), in: Circle())
+                      }
+
+                      Spacer(minLength: 2)
+
+                      Text(entry.item.word)
+                          .font(.system(size: 22, weight: .heavy, design: .rounded))
+                          .foregroundStyle(theme.primaryText)
+                          .lineLimit(1)
+                          .minimumScaleFactor(0.65)
+
+                      if !entry.item.ipa.isEmpty {
+                          Text(entry.item.ipa)
+                              .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                              .foregroundStyle(theme.ipaColor)
+                              .padding(.horizontal, 7)
+                              .padding(.vertical, 2)
+                              .background(theme.ipaColor.opacity(0.15), in: Capsule())
+                              .lineLimit(1)
+                              .minimumScaleFactor(0.75)
+                      }
+
+                      Spacer(minLength: 4)
+
+                      HStack(spacing: 6) {
+                          RoundedRectangle(cornerRadius: 2)
+                              .fill(theme.meaningColor)
+                              .frame(width: 3)
+                          Text(entry.item.vi)
+                              .font(.system(size: 13, weight: .bold))
+                              .foregroundStyle(theme.meaningColor)
+                              .lineLimit(2)
+                              .minimumScaleFactor(0.8)
+                      }
+                      .padding(.horizontal, 8)
+                      .padding(.vertical, 6)
+                      .frame(maxWidth: .infinity, alignment: .leading)
+                      .background(theme.innerCardBg, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                  }
+              }
+
+              @ViewBuilder
+              private func mediumLayout(theme: AppTheme) -> some View {
+                  VStack(alignment: .leading, spacing: 8) {
+                      HStack(spacing: 6) {
+                          Text("#\(entry.item.id)")
+                              .font(.system(size: 10, weight: .bold, design: .rounded))
+                              .padding(.horizontal, 7)
+                              .padding(.vertical, 3)
+                              .background(theme.buttonBg, in: Capsule())
+                              .foregroundStyle(theme.secondaryText)
+
+                          HStack(spacing: 4) {
+                              Image(systemName: "speaker.wave.2.fill")
+                                  .font(.system(size: 10, weight: .bold))
+                              Text("Chạm để nghe")
+                                  .font(.system(size: 10, weight: .semibold))
+                          }
+                          .foregroundStyle(theme.ipaColor)
+
+                          Spacer()
+
+                          Button(intent: NextWordIntent()) {
+                              HStack(spacing: 4) {
+                                  Image(systemName: "arrow.triangle.2.circlepath")
+                                      .font(.system(size: 10, weight: .bold))
+                                  Text("Đổi từ")
+                                      .font(.system(size: 11, weight: .bold))
+                              }
+                              .padding(.horizontal, 10)
+                              .padding(.vertical, 5)
+                              .background(theme.ipaColor.opacity(0.18), in: Capsule())
+                              .overlay(Capsule().strokeBorder(theme.ipaColor.opacity(0.35), lineWidth: 0.8))
+                              .foregroundStyle(theme.ipaColor)
+                          }
+                          .buttonStyle(.plain)
+                      }
+
+                      HStack(alignment: .firstTextBaseline, spacing: 8) {
+                          Text(entry.item.word)
+                              .font(.system(size: 25, weight: .heavy, design: .rounded))
+                              .foregroundStyle(theme.primaryText)
+                              .lineLimit(1)
+                              .minimumScaleFactor(0.65)
+
+                          if !entry.item.ipa.isEmpty {
+                              Text(entry.item.ipa)
+                                  .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                                  .foregroundStyle(theme.ipaColor)
+                                  .padding(.horizontal, 8)
+                                  .padding(.vertical, 3)
+                                  .background(theme.ipaColor.opacity(0.15), in: Capsule())
+                                  .lineLimit(1)
+                                  .minimumScaleFactor(0.75)
+                          }
+                      }
+
+                      HStack(spacing: 8) {
+                          RoundedRectangle(cornerRadius: 2)
+                              .fill(theme.meaningColor)
+                              .frame(width: 3.5)
+
+                          VStack(alignment: .leading, spacing: 2) {
+                              Text(entry.item.vi)
+                                  .font(.system(size: 14, weight: .bold))
+                                  .foregroundStyle(theme.meaningColor)
+                                  .lineLimit(1)
+                                  .minimumScaleFactor(0.85)
+
+                              if !entry.item.ex.isEmpty {
+                                  Text("“\(entry.item.ex)”")
+                                      .font(.system(size: 11.5, weight: .regular))
+                                      .italic()
+                                      .foregroundStyle(theme.secondaryText)
+                                      .lineLimit(2)
+                                      .minimumScaleFactor(0.85)
+                              }
+                          }
+                      }
+                      .padding(.horizontal, 10)
+                      .padding(.vertical, 7)
+                      .frame(maxWidth: .infinity, alignment: .leading)
+                      .background(theme.innerCardBg, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                      .overlay(
+                          RoundedRectangle(cornerRadius: 12, style: .continuous)
+                              .strokeBorder(theme.innerCardBorder, lineWidth: 0.8)
+                      )
+                  }
+              }
+
+              @ViewBuilder
+              private func largeLayout(theme: AppTheme) -> some View {
+                  VStack(alignment: .leading, spacing: 12) {
+                      HStack {
+                          Text("TỪ VỰNG #\(entry.item.id)")
+                              .font(.system(size: 11, weight: .bold, design: .rounded))
+                              .padding(.horizontal, 9)
+                              .padding(.vertical, 4)
+                              .background(theme.buttonBg, in: Capsule())
+                              .foregroundStyle(theme.secondaryText)
+
+                          Spacer()
+
+                          Button(intent: NextWordIntent()) {
+                              HStack(spacing: 5) {
+                                  Image(systemName: "arrow.triangle.2.circlepath")
+                                      .font(.system(size: 11, weight: .bold))
+                                  Text("Đổi từ mới")
+                                      .font(.system(size: 12, weight: .bold))
+                              }
+                              .padding(.horizontal, 12)
+                              .padding(.vertical, 6)
+                              .background(theme.ipaColor.opacity(0.18), in: Capsule())
+                              .overlay(Capsule().strokeBorder(theme.ipaColor.opacity(0.35), lineWidth: 0.8))
+                              .foregroundStyle(theme.ipaColor)
+                          }
+                          .buttonStyle(.plain)
+                      }
+
+                      Spacer(minLength: 4)
+
+                      VStack(alignment: .leading, spacing: 6) {
+                          Text(entry.item.word)
+                              .font(.system(size: 32, weight: .heavy, design: .rounded))
+                              .foregroundStyle(theme.primaryText)
+                              .lineLimit(2)
+                              .minimumScaleFactor(0.65)
+
+                          if !entry.item.ipa.isEmpty {
+                              Text(entry.item.ipa)
+                                  .font(.system(size: 14, weight: .semibold, design: .monospaced))
+                                  .foregroundStyle(theme.ipaColor)
+                                  .padding(.horizontal, 10)
+                                  .padding(.vertical, 4)
+                                  .background(theme.ipaColor.opacity(0.16), in: Capsule())
+                          }
+                      }
+
+                      VStack(alignment: .leading, spacing: 8) {
+                          HStack(spacing: 8) {
+                              RoundedRectangle(cornerRadius: 2)
+                                  .fill(theme.meaningColor)
+                                  .frame(width: 4, height: 22)
+                              Text(entry.item.vi)
+                                  .font(.system(size: 18, weight: .bold))
+                                  .foregroundStyle(theme.meaningColor)
+                                  .lineLimit(2)
+                          }
+
+                          if !entry.item.ex.isEmpty {
+                              Text("“\(entry.item.ex)”")
+                                  .font(.system(size: 14))
+                                  .italic()
+                                  .foregroundStyle(theme.secondaryText)
+                                  .lineLimit(4)
+                          }
+                      }
+                      .padding(14)
+                      .frame(maxWidth: .infinity, alignment: .leading)
+                      .background(theme.innerCardBg, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                      .overlay(
+                          RoundedRectangle(cornerRadius: 16, style: .continuous)
+                              .strokeBorder(theme.innerCardBorder, lineWidth: 0.8)
+                      )
+
+                      Spacer(minLength: 2)
+
+                      HStack(spacing: 6) {
+                          Image(systemName: "speaker.wave.2.fill")
+                              .foregroundStyle(theme.ipaColor)
+                          Text("Chạm vào thẻ để phát âm & luyện đọc")
+                              .foregroundStyle(theme.secondaryText)
+                      }
+                      .font(.system(size: 11.5, weight: .medium))
+                  }
+              }
+          }
+
+          @main
+          struct TuVung1000Widget: Widget {
+              let kind: String = "TuVung1000Widget"
+
+              var body: some WidgetConfiguration {
+                  StaticConfiguration(kind: kind, provider: WordProvider()) { entry in
+                      TuVungWidgetEntryView(entry: entry)
+                  }
+                  .configurationDisplayName("1.000 Từ Tiếng Anh")
+                  .description("Hiển thị từ vựng tiếng Anh kèm IPA, nghĩa tiếng Việt và nút đổi từ ngay trên màn hình.")
+                  .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+              }
+          }
+          EOF
+
+      - name: Generate Xcode project and build unsigned IPA
+        script: |
+          xcodegen generate
+          xcodebuild archive \
+            -project TuVung1000.xcodeproj \
+            -scheme TuVung1000 \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath build/TuVung1000.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+          mkdir -p build/Payload
+          cp -r build/TuVung1000.xcarchive/Products/Applications/TuVung1000.app build/Payload/
+          cd build
+          zip -r TuVung1000.ipa Payload
+
+    artifacts:
+      - build/TuVung1000.ipa
