@@ -43,8 +43,8 @@ workflows:
                 path: TuVung1000App/Info.plist
                 properties:
                   CFBundleDisplayName: "LexiNote"
-                  CFBundleShortVersionString: "1.6.3"
-                  CFBundleVersion: "13"
+                  CFBundleShortVersionString: "1.7.2"
+                  CFBundleVersion: "16"
                   UILaunchScreen: {}
                   UIFileSharingEnabled: true
                   LSSupportsOpeningDocumentsInPlace: true
@@ -63,8 +63,8 @@ workflows:
                   PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app
                   ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
                   SWIFT_VERSION: "5.0"
-                  MARKETING_VERSION: "1.6.3"
-                  CURRENT_PROJECT_VERSION: "13"
+                  MARKETING_VERSION: "1.7.2"
+                  CURRENT_PROJECT_VERSION: "16"
               dependencies:
                 - target: TuVung1000Widget
 
@@ -79,8 +79,8 @@ workflows:
                 path: TuVung1000Widget/Info.plist
                 properties:
                   CFBundleDisplayName: "LexiNote Widget"
-                  CFBundleShortVersionString: "1.6.3"
-                  CFBundleVersion: "13"
+                  CFBundleShortVersionString: "1.7.2"
+                  CFBundleVersion: "16"
                   NSExtension:
                     NSExtensionPointIdentifier: com.apple.widgetkit-extension
               entitlements:
@@ -93,8 +93,8 @@ workflows:
                   PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app.widget
                   SWIFT_VERSION: "5.0"
                   SKIP_INSTALL: YES
-                  MARKETING_VERSION: "1.6.3"
-                  CURRENT_PROJECT_VERSION: "13"
+                  MARKETING_VERSION: "1.7.2"
+                  CURRENT_PROJECT_VERSION: "16"
           EOF
 
           cat << 'EOF' > Shared/WordModel.swift
@@ -872,6 +872,7 @@ workflows:
                   guard !value.isEmpty else { return }
                   var newItem = query
                   newItem[kSecValueData as String] = data
+                  newItem[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
                   SecItemAdd(newItem as CFDictionary, nil)
               }
 
@@ -942,13 +943,14 @@ workflows:
                       let legacy = UserDefaults.standard.string(forKey: legacyApiKeyUserDefaultsKey) ?? ""
                       if !legacy.isEmpty {
                           KeychainHelper.save(key: apiKeyKeychainAccount, value: legacy)
+                          UserDefaults.standard.removeObject(forKey: legacyApiKeyUserDefaultsKey)
                       }
                       return legacy
                   }
                   set {
                       let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
                       KeychainHelper.save(key: apiKeyKeychainAccount, value: trimmed)
-                      UserDefaults.standard.set(trimmed, forKey: legacyApiKeyUserDefaultsKey)
+                      UserDefaults.standard.removeObject(forKey: legacyApiKeyUserDefaultsKey)
                       objectWillChange.send()
                   }
               }
@@ -1083,7 +1085,7 @@ workflows:
                           if last == f.string(from: yesterday) {
                               streakCount += 1
                           } else {
-                              streakCount = max(1, streakCount)
+                              streakCount = 1
                           }
                       }
                       writeValue(today, forKey: lastDateKey)
@@ -1394,6 +1396,15 @@ workflows:
               private var currentTarget: String = ""
               private var isFinalized: Bool = false
 
+              deinit {
+                  if audioEngine.isRunning {
+                      audioEngine.stop()
+                      audioEngine.inputNode.removeTap(onBus: 0)
+                  }
+                  recognitionRequest?.endAudio()
+                  recognitionTask?.cancel()
+              }
+
               private static let homophones: [String: Set<String>] = [
                   "buy": ["by", "bye"], "by": ["buy", "bye"], "bye": ["buy", "by"],
                   "right": ["write"], "write": ["right"],
@@ -1599,14 +1610,16 @@ workflows:
                       text = text.replacingOccurrences(of: c, with: full)
                   }
 
-                  let numberWords = [
-                      "0": "zero", "1": "one", "2": "two", "3": "three", "4": "four",
-                      "5": "five", "6": "six", "7": "seven", "8": "eight", "9": "nine", "10": "ten"
-                  ]
+                  let formatter = NumberFormatter()
+                  formatter.locale = Locale(identifier: "en_US")
+                  formatter.numberStyle = .spellOut
                   let cleaned = text.components(separatedBy: CharacterSet.alphanumerics.union(.whitespaces).inverted).joined(separator: " ")
                   let mapped = cleaned.split(separator: " ").map { tok -> String in
                       let w = String(tok)
-                      return numberWords[w] ?? w
+                      if let num = Int(w), let spelled = formatter.string(from: NSNumber(value: num)) {
+                          return spelled.replacingOccurrences(of: "-", with: " ")
+                      }
+                      return w
                   }
                   return mapped.joined(separator: " ")
               }
@@ -1641,6 +1654,16 @@ workflows:
               private var silenceTimer: Timer?
               private var onFinalResult: ((String) -> Void)?
               private var didEmitResult: Bool = false
+
+              deinit {
+                  silenceTimer?.invalidate()
+                  if audioEngine.isRunning {
+                      audioEngine.stop()
+                      audioEngine.inputNode.removeTap(onBus: 0)
+                  }
+                  recognitionRequest?.endAudio()
+                  recognitionTask?.cancel()
+              }
 
               func start(onFinal: @escaping (String) -> Void) {
                   if isRecording {
@@ -1788,39 +1811,47 @@ workflows:
           struct ContentView: View {
               @StateObject private var store = WordStore()
               @State private var selectedTab: Int = 0
+              @State private var studyMode: StudyMode = .lesson
+              @State private var showSettings: Bool = false
 
               var body: some View {
                   let pal = store.palette
                   TabView(selection: $selectedTab) {
-                      StudyTabView()
+                      StudyTabView(studyMode: $studyMode, showSettings: $showSettings)
                           .tabItem { Label("Học tập", systemImage: "book.fill") }
                           .tag(0)
 
-                      PhrasebookView()
+                      PhrasebookView(showSettings: $showSettings)
                           .tabItem { Label("Mẫu câu", systemImage: "text.bubble.fill") }
                           .tag(1)
 
-                      AIChatCoachView()
+                      AIChatCoachView(showSettings: $showSettings)
                           .tabItem { Label("Gia sư", systemImage: "sparkles") }
                           .tag(2)
 
-                      PracticeTabView(selectedTab: $selectedTab)
+                      PracticeTabView(selectedTab: $selectedTab, showSettings: $showSettings)
                           .tabItem { Label("Luyện tập", systemImage: "target") }
                           .tag(3)
 
-                      SettingsView()
-                          .tabItem { Label("Cài đặt", systemImage: "gearshape.fill") }
+                      GrammarAndPhonicsTabView(showSettings: $showSettings)
+                          .tabItem { Label("Ngữ pháp", systemImage: "text.book.closed.fill") }
                           .tag(4)
                   }
                   .environmentObject(store)
                   .tint(pal.accent)
                   .preferredColorScheme(store.selectedTheme.colorScheme)
+                  .sheet(isPresented: $showSettings) {
+                      SettingsView()
+                          .environmentObject(store)
+                          .preferredColorScheme(store.selectedTheme.colorScheme)
+                  }
                   .onOpenURL { url in
                       if url.scheme == "tuvung1000",
                          url.host == "speak",
                          let comps = URLComponents(url: url, resolvingAgainstBaseURL: false),
                          let idStr = comps.queryItems?.first(where: { $0.name == "id" })?.value,
                          let id = Int(idStr) {
+                          studyMode = .lesson
                           store.selectWord(id: id)
                           selectedTab = 0
                           SpeechSpeaker.shared.speak(store.currentWord.word, rate: SpeechSpeaker.normalRate)
@@ -1839,9 +1870,9 @@ workflows:
               @EnvironmentObject var store: WordStore
               @StateObject private var speaker = SpeechSpeaker.shared
               @StateObject private var checker = PronunciationChecker()
-              @State private var studyMode: StudyMode = .lesson
+              @Binding var studyMode: StudyMode
+              @Binding var showSettings: Bool
               @State private var showLessonPicker = false
-              @State private var showPhonicsGrammar = false
               @State private var showMouthTips = false
               @State private var hideMeaningMode = false
               @State private var isRevealed = false
@@ -1936,33 +1967,30 @@ workflows:
                       .navigationBarTitleDisplayMode(.inline)
                       .toolbarBackground(pal.bg, for: .navigationBar)
                       .toolbar {
+                          ToolbarItem(placement: .topBarLeading) {
+                              Button {
+                                  showSettings = true
+                              } label: {
+                                  Image(systemName: "gearshape.fill")
+                                      .foregroundColor(pal.accent)
+                              }
+                              .accessibilityLabel("Cài đặt")
+                          }
                           ToolbarItem(placement: .topBarTrailing) {
-                              HStack(spacing: 8) {
-                                  HStack(spacing: 3) {
-                                      Image(systemName: "flame.fill").foregroundColor(.orange)
-                                      Text("\(store.streakCount)").font(.caption.bold()).foregroundColor(pal.ink)
-                                  }
-                                  Button {
-                                      showPhonicsGrammar = true
-                                  } label: {
-                                      Label("Mẹo", systemImage: "book.closed.fill")
-                                          .font(.caption.bold())
-                                          .padding(.horizontal, 8)
-                                          .padding(.vertical, 4)
-                                          .background(pal.accent.opacity(0.14))
-                                          .foregroundColor(pal.accent)
-                                          .cornerRadius(8)
-                                  }
+                              HStack(spacing: 4) {
+                                  Image(systemName: "flame.fill").foregroundColor(.orange)
+                                  Text("\(store.streakCount) ngày").font(.caption.bold()).foregroundColor(pal.ink)
                               }
                           }
                       }
+                      .onDisappear {
+                          if checker.isRecording {
+                              checker.stopAndEvaluate()
+                          }
+                          speaker.stop()
+                      }
                       .sheet(isPresented: $showLessonPicker) {
                           LessonPickerSheet(selectedMode: $studyMode)
-                              .environmentObject(store)
-                              .preferredColorScheme(store.selectedTheme.colorScheme)
-                      }
-                      .sheet(isPresented: $showPhonicsGrammar) {
-                          PhonicsAndGrammarSheet()
                               .environmentObject(store)
                               .preferredColorScheme(store.selectedTheme.colorScheme)
                       }
@@ -2106,13 +2134,18 @@ workflows:
                           .cornerRadius(10)
 
                           if let endingTip = item.endingSoundTip {
-                              HStack(spacing: 5) {
-                                  Image(systemName: "speaker.wave.2")
-                                      .font(.caption2)
-                                  Text(endingTip)
+                              HStack(spacing: 6) {
+                                  Image(systemName: "speaker.wave.2.circle.fill")
                                       .font(.caption)
+                                      .foregroundColor(pal.accent)
+                                  Text(endingTip)
+                                      .font(.caption.bold())
+                                      .foregroundColor(pal.ink)
                               }
-                              .foregroundColor(pal.muted)
+                              .padding(.horizontal, 9)
+                              .padding(.vertical, 5)
+                              .background(pal.cardSub)
+                              .cornerRadius(8)
                           }
 
                           DisclosureGroup("Mẹo khẩu hình IPA", isExpanded: $showMouthTips) {
@@ -2263,9 +2296,13 @@ workflows:
               }
 
               private func advanceWord() {
+                  if checker.isRecording {
+                      checker.stopAndEvaluate()
+                  }
                   checker.feedbackMessage = ""
                   checker.matchScore = nil
                   isRevealed = false
+                  showMouthTips = false
                   switch studyMode {
                   case .lesson:
                       store.nextWordInLesson()
@@ -2328,38 +2365,40 @@ workflows:
               }
           }
 
-          struct PhonicsAndGrammarSheet: View {
+          struct GrammarAndPhonicsTabView: View {
               @EnvironmentObject var store: WordStore
-              @Environment(\.dismiss) var dismiss
+              @Binding var showSettings: Bool
               @StateObject private var speaker = SpeechSpeaker.shared
+              @StateObject private var checker = PronunciationChecker()
               @State private var tab: Int = 0
+              @State private var activePairKey: String? = nil
 
-              let endingPairs: [(String, String, String)] = [
-                  ("/t/ vs /d/", "Wait /wây-t/ vs Bed /be-đ/", "Bật hơi nhẹ âm /t/, rung nhẹ âm /d/ ở cuối"),
-                  ("/k/ vs /g/", "Check /chéc-k/ vs Bag /beg/", "Chạm cuống lưỡi bật âm /k/ ở cuối"),
-                  ("/p/ vs /b/", "Stop /x-tóp/ vs Job /jóp/", "Mím hai môi bật nhẹ âm cuối"),
-                  ("/s/ vs /z/", "Price /p-rai-x/ vs Size /xai-z/", "Âm /s/ xì gió không rung; /z/ rung cổ họng"),
-                  ("/ʃ/ vs /tʃ/", "Ship /síp/ vs Check /chéc-k/", "Chu môi thổi /ʃ/ vs bật mạnh /tʃ/"),
-                  ("/θ/ vs /ð/", "Thank /thanh-k/ vs This /đít/", "Đặt đầu lưỡi giữa 2 hàm răng"),
-                  ("/f/ vs /v/", "Safe /xây-f/ vs Save /xây-v/", "Răng trên chạm môi dưới")
+              let endingPairs: [(String, String, String, String)] = [
+                  ("/t/ vs /d/", "Wait", "Wait /wây-t/ vs Bed /be-đ/", "Bật hơi nhẹ âm /t/, rung nhẹ âm /d/ ở cuối"),
+                  ("/k/ vs /g/", "Check", "Check /chéc-k/ vs Bag /beg/", "Chạm cuống lưỡi bật âm /k/ ở cuối"),
+                  ("/p/ vs /b/", "Stop", "Stop /x-tóp/ vs Job /jóp/", "Mím hai môi bật nhẹ âm cuối"),
+                  ("/s/ vs /z/", "Price", "Price /p-rai-x/ vs Size /xai-z/", "Âm /s/ xì gió không rung; /z/ rung cổ họng"),
+                  ("/ʃ/ vs /tʃ/", "Check", "Ship /síp/ vs Check /chéc-k/", "Chu môi thổi /ʃ/ vs bật mạnh /tʃ/"),
+                  ("/θ/ vs /ð/", "Thank", "Thank /thanh-k/ vs This /đít/", "Đặt đầu lưỡi giữa 2 hàm răng"),
+                  ("/f/ vs /v/", "Safe", "Safe /xây-f/ vs Save /xây-v/", "Răng trên chạm môi dưới")
               ]
 
-              let phonicsRules: [(String, String, String)] = [
-                  ("Chữ 'e' câm ở cuối", "Make, Time, Note, Price", "Nguyên âm đứng trước đọc dài thành /eɪ, aɪ, oʊ/"),
-                  ("Cụm '-tion'", "Quotation, Information", "Luôn đọc là '-shờn' (/ʃən/)"),
-                  ("Chữ 'ph'", "Phone, Photo", "Luôn đọc là 'phờ' (/f/)"),
-                  ("Chữ 'kn-' ở đầu", "Know, Knowledge", "Chữ 'k' bị câm, đọc bắt đầu bằng /n/"),
-                  ("Đuôi '-le'", "People, Table, Sample", "Đọc thành âm '-pồ / -bồ'"),
-                  ("Cụm 'qu-'", "Quick, Quality, Question", "Luôn đọc thành 'qu-' (/kw/)")
+              let phonicsRules: [(String, String, String, String)] = [
+                  ("Chữ 'e' câm ở cuối", "Make, Time, Note", "Make, Time, Note, Price", "Nguyên âm đứng trước đọc dài thành /eɪ, aɪ, oʊ/"),
+                  ("Cụm '-tion'", "Quotation, Information", "Quotation, Information", "Luôn đọc là '-shờn' (/ʃən/)"),
+                  ("Chữ 'ph'", "Phone, Photo", "Phone, Photo", "Luôn đọc là 'phờ' (/f/)"),
+                  ("Chữ 'kn-' ở đầu", "Know, Knowledge", "Know, Knowledge", "Chữ 'k' bị câm, đọc bắt đầu bằng /n/"),
+                  ("Đuôi '-le'", "People, Table, Sample", "People, Table, Sample", "Đọc thành âm '-pồ / -bồ'"),
+                  ("Cụm 'qu-'", "Quick, Quality, Question", "Quick, Quality, Question", "Luôn đọc thành 'qu-' (/kw/)")
               ]
 
               let grammarFrames: [(String, String, String)] = [
-                  ("1. Khung câu cơ bản (S + V + O)", "I need two samples. / We check the price.", "Chủ ngữ + Động từ + Tân ngữ. Luôn phải có Động từ."),
-                  ("2. Hiện tại đơn (Thói quen / Sự thật)", "I work at 8 AM. / He sends the report.", "Ngôi He/She/It thêm -s/-es vào sau động từ."),
-                  ("3. Quá khứ đơn (Đã xảy ra)", "I sent the email yesterday. / Did you check?", "Dùng động từ V2/ed hoặc mượn 'Did' khi hỏi."),
+                  ("1. Khung câu cơ bản (S + V + O)", "I need two samples. We check the price.", "Chủ ngữ + Động từ + Tân ngữ. Luôn phải có Động từ."),
+                  ("2. Hiện tại đơn (Thói quen / Sự thật)", "I work at 8 AM. He sends the report.", "Ngôi He/She/It thêm -s/-es vào sau động từ."),
+                  ("3. Quá khứ đơn (Đã xảy ra)", "I sent the email yesterday. Did you check?", "Dùng động từ V2/ed hoặc mượn 'Did' khi hỏi."),
                   ("4. Tương lai (Kế hoạch / Hứa hẹn)", "I will update you soon.", "Dùng 'will + động từ nguyên mẫu'."),
                   ("5. Câu hỏi lịch sự (Nhờ vả)", "Could you send me the file?", "Dùng 'Could you + V...' hoặc 'Can I + V...'."),
-                  ("6. Giới từ Thời gian & Nơi chốn", "at 8 AM • on Monday • in July / in Hanoi", "AT (giờ) • ON (ngày/thứ) • IN (tháng/năm/thành phố).")
+                  ("6. Giới từ Thời gian & Nơi chốn", "at 8 AM, on Monday, in July, in Hanoi", "AT (giờ) • ON (ngày/thứ) • IN (tháng/năm/thành phố).")
               ]
 
               var body: some View {
@@ -2367,48 +2406,20 @@ workflows:
                   NavigationStack {
                       VStack(spacing: 0) {
                           Picker("Mục", selection: $tab) {
-                              Text("Âm cuối & Đánh vần").tag(0)
-                              Text("6 Khung Ngữ pháp").tag(1)
+                              Text("Ngữ pháp").tag(0)
+                              Text("Âm cuối").tag(1)
+                              Text("Đánh vần").tag(2)
                           }
                           .pickerStyle(.segmented)
-                          .padding()
+                          .padding(.horizontal)
+                          .padding(.vertical, 8)
+                          .background(pal.bg)
 
                           List {
                               if tab == 0 {
-                                  Section("7 cặp âm cuối người Việt hay nuốt") {
-                                      ForEach(endingPairs, id: \.0) { pair, ex, tip in
-                                          HStack {
-                                              VStack(alignment: .leading, spacing: 3) {
-                                                  Text(pair).font(.subheadline.bold()).foregroundColor(pal.accent)
-                                                  Text(ex).font(.caption.bold()).foregroundColor(pal.ink)
-                                                  Text(tip).font(.caption2).foregroundColor(pal.muted)
-                                              }
-                                              Spacer()
-                                              Button {
-                                                  speaker.speak(ex.components(separatedBy: "/").first ?? ex, rate: SpeechSpeaker.slowRate)
-                                              } label: {
-                                                  Image(systemName: "speaker.wave.2.fill")
-                                                      .foregroundColor(pal.accent)
-                                              }
-                                          }
-                                          .listRowBackground(pal.card)
-                                      }
-                                  }
-
-                                  Section("6 quy tắc đánh vần (Phonics) cốt lõi") {
-                                      ForEach(phonicsRules, id: \.0) { rule, ex, tip in
-                                          VStack(alignment: .leading, spacing: 3) {
-                                              Text(rule).font(.subheadline.bold()).foregroundColor(pal.accent)
-                                              Text("Ví dụ: \(ex)").font(.caption.bold()).foregroundColor(pal.ink)
-                                              Text(tip).font(.caption2).foregroundColor(pal.muted)
-                                          }
-                                          .listRowBackground(pal.card)
-                                      }
-                                  }
-                              } else {
                                   Section("6 khung ngữ pháp giao tiếp cho người mất gốc") {
                                       ForEach(grammarFrames, id: \.0) { title, ex, note in
-                                          VStack(alignment: .leading, spacing: 5) {
+                                          VStack(alignment: .leading, spacing: 6) {
                                               Text(title)
                                                   .font(.subheadline.bold())
                                                   .foregroundColor(pal.accent)
@@ -2423,26 +2434,120 @@ workflows:
                                                       Image(systemName: "speaker.wave.2.fill")
                                                           .foregroundColor(pal.accent)
                                                   }
+                                                  .buttonStyle(.plain)
                                               }
                                               Text(note)
                                                   .font(.caption2)
                                                   .foregroundColor(pal.muted)
                                           }
-                                          .padding(.vertical, 3)
+                                          .padding(.vertical, 4)
+                                          .listRowBackground(pal.card)
+                                      }
+                                  }
+                              } else if tab == 1 {
+                                  Section("7 cặp âm cuối người Việt hay nuốt") {
+                                      ForEach(endingPairs, id: \.0) { pair, targetWord, ex, tip in
+                                          VStack(alignment: .leading, spacing: 6) {
+                                              HStack {
+                                                  Text(pair).font(.subheadline.bold()).foregroundColor(pal.accent)
+                                                  Spacer()
+                                                  Button {
+                                                      speaker.speak(targetWord, rate: SpeechSpeaker.slowRate)
+                                                  } label: {
+                                                      Label("Chậm", systemImage: "tortoise.fill")
+                                                          .font(.caption2.bold())
+                                                          .padding(.horizontal, 8)
+                                                          .padding(.vertical, 4)
+                                                          .background(pal.cardSub)
+                                                          .foregroundColor(pal.ink)
+                                                          .cornerRadius(6)
+                                                  }
+                                                  .buttonStyle(.plain)
+
+                                                  Button {
+                                                      activePairKey = pair
+                                                      checker.startRecording(targetWord: targetWord)
+                                                  } label: {
+                                                      let isRec = checker.isRecording && activePairKey == pair
+                                                      Label(isRec ? "Chấm" : "Nói '\(targetWord)'", systemImage: isRec ? "stop.circle.fill" : "mic.fill")
+                                                          .font(.caption2.bold())
+                                                          .padding(.horizontal, 8)
+                                                          .padding(.vertical, 4)
+                                                          .background(isRec ? Color.red.opacity(0.16) : pal.green.opacity(0.15))
+                                                          .foregroundColor(isRec ? .red : pal.green)
+                                                          .cornerRadius(6)
+                                                  }
+                                                  .buttonStyle(.plain)
+                                              }
+                                              Text(ex).font(.caption.bold()).foregroundColor(pal.ink)
+                                              Text(tip).font(.caption2).foregroundColor(pal.muted)
+
+                                              if activePairKey == pair && !checker.feedbackMessage.isEmpty {
+                                                  Text(checker.feedbackMessage)
+                                                      .font(.caption2)
+                                                      .foregroundColor(pal.ink)
+                                                      .padding(7)
+                                                      .frame(maxWidth: .infinity, alignment: .leading)
+                                                      .background(pal.cardSub)
+                                                      .cornerRadius(7)
+                                              }
+                                          }
+                                          .padding(.vertical, 4)
+                                          .listRowBackground(pal.card)
+                                      }
+                                  }
+                              } else {
+                                  Section("6 quy tắc đánh vần (Phonics) cốt lõi") {
+                                      ForEach(phonicsRules, id: \.0) { rule, speakEx, ex, tip in
+                                          VStack(alignment: .leading, spacing: 5) {
+                                              HStack {
+                                                  Text(rule).font(.subheadline.bold()).foregroundColor(pal.accent)
+                                                  Spacer()
+                                                  Button {
+                                                      speaker.speak(speakEx, rate: SpeechSpeaker.slowRate)
+                                                  } label: {
+                                                      Label("Nghe mẫu", systemImage: "speaker.wave.2.fill")
+                                                          .font(.caption2.bold())
+                                                          .padding(.horizontal, 8)
+                                                          .padding(.vertical, 4)
+                                                          .background(pal.accent.opacity(0.14))
+                                                          .foregroundColor(pal.accent)
+                                                          .cornerRadius(6)
+                                                  }
+                                                  .buttonStyle(.plain)
+                                              }
+                                              Text("Ví dụ: \(ex)").font(.caption.bold()).foregroundColor(pal.ink)
+                                              Text(tip).font(.caption2).foregroundColor(pal.muted)
+                                          }
+                                          .padding(.vertical, 4)
                                           .listRowBackground(pal.card)
                                       }
                                   }
                               }
                           }
                           .scrollContentBackground(.hidden)
+                          .background(pal.bg)
                       }
-                      .background(pal.bg)
-                      .navigationTitle("Sổ tay Phản xạ nhanh")
+                      .background(pal.bg.ignoresSafeArea())
+                      .navigationTitle("Ngữ pháp & Phát âm")
                       .navigationBarTitleDisplayMode(.inline)
+                      .toolbarBackground(pal.bg, for: .navigationBar)
                       .toolbar {
-                          ToolbarItem(placement: .topBarTrailing) {
-                              Button("Đóng") { dismiss() }
+                          ToolbarItem(placement: .topBarLeading) {
+                              Button {
+                                  showSettings = true
+                              } label: {
+                                  Image(systemName: "gearshape.fill")
+                                      .foregroundColor(pal.accent)
+                              }
+                              .accessibilityLabel("Cài đặt")
                           }
+                      }
+                      .onDisappear {
+                          if checker.isRecording {
+                              checker.stopAndEvaluate()
+                          }
+                          speaker.stop()
                       }
                   }
               }
@@ -2450,6 +2555,7 @@ workflows:
 
           struct PhrasebookView: View {
               @EnvironmentObject var store: WordStore
+              @Binding var showSettings: Bool
               @StateObject private var speaker = SpeechSpeaker.shared
               @StateObject private var checker = PronunciationChecker()
               @State private var selectedCategory: String = "Tất cả"
@@ -2596,7 +2702,21 @@ workflows:
                       }
                       .background(pal.bg.ignoresSafeArea())
                       .navigationTitle("44 Mẫu câu Giao tiếp")
+                      .navigationBarTitleDisplayMode(.inline)
                       .toolbarBackground(pal.bg, for: .navigationBar)
+                      .toolbar {
+                          ToolbarItem(placement: .topBarLeading) {
+                              Button { showSettings = true } label: {
+                                  Image(systemName: "gearshape.fill").foregroundColor(pal.accent)
+                              }
+                          }
+                      }
+                      .onDisappear {
+                          if checker.isRecording {
+                              checker.stopAndEvaluate()
+                          }
+                          speaker.stop()
+                      }
                   }
               }
           }
@@ -2617,6 +2737,7 @@ workflows:
 
           struct AIChatCoachView: View {
               @EnvironmentObject var store: WordStore
+              @Binding var showSettings: Bool
               @StateObject private var speaker = SpeechSpeaker.shared
               @StateObject private var voice = VoiceInputManager()
 
@@ -2633,6 +2754,7 @@ workflows:
               @State private var beginnerMode: Bool = true
               @State private var isLoading: Bool = false
               @State private var errorNotice: String? = nil
+              @FocusState private var isInputFocused: Bool
 
               private let scenarios = [
                   "Giao tiếp hằng ngày",
@@ -2681,6 +2803,10 @@ workflows:
                                   .padding()
                               }
                               .scrollDismissesKeyboard(.interactively)
+                              .contentShape(Rectangle())
+                              .onTapGesture {
+                                  isInputFocused = false
+                              }
                               .background(pal.bg)
                               .onChange(of: messages.count) { _, _ in
                                   if let last = messages.last {
@@ -2717,6 +2843,7 @@ workflows:
 
                           HStack(spacing: 8) {
                               Button {
+                                  isInputFocused = false
                                   voice.start { spoken in
                                       inputText = spoken
                                       sendMessage(spoken)
@@ -2729,16 +2856,20 @@ workflows:
                               }
 
                               TextField("Nhập câu tiếng Anh...", text: $inputText)
+                                  .focused($isInputFocused)
+                                  .submitLabel(.send)
                                   .padding(.horizontal, 10)
                                   .padding(.vertical, 8)
                                   .background(pal.cardSub)
                                   .foregroundColor(pal.ink)
                                   .cornerRadius(10)
                                   .onSubmit {
+                                      isInputFocused = false
                                       sendMessage(inputText)
                                   }
 
                               Button {
+                                  isInputFocused = false
                                   sendMessage(inputText)
                               } label: {
                                   Image(systemName: "paperplane.fill")
@@ -2757,6 +2888,49 @@ workflows:
                       .navigationTitle("Gia sư AI")
                       .navigationBarTitleDisplayMode(.inline)
                       .toolbarBackground(pal.bg, for: .navigationBar)
+                      .toolbar {
+                          ToolbarItem(placement: .topBarLeading) {
+                              Button { showSettings = true } label: {
+                                  Image(systemName: "gearshape.fill").foregroundColor(pal.accent)
+                              }
+                          }
+                          ToolbarItem(placement: .topBarTrailing) {
+                              HStack(spacing: 8) {
+                                  if speaker.isSpeaking {
+                                      Button {
+                                          speaker.stop()
+                                      } label: {
+                                          Label("Dừng", systemImage: "stop.circle.fill")
+                                              .font(.caption.bold())
+                                              .foregroundColor(.red)
+                                      }
+                                  }
+                                  Button {
+                                      resetConversation()
+                                  } label: {
+                                      Label("Làm mới", systemImage: "arrow.counterclockwise")
+                                          .font(.caption.bold())
+                                          .foregroundColor(pal.accent)
+                                  }
+                              }
+                          }
+                          ToolbarItemGroup(placement: .keyboard) {
+                              Spacer()
+                              Button {
+                                  isInputFocused = false
+                              } label: {
+                                  Label("Ẩn bàn phím", systemImage: "keyboard.chevron.compact.down")
+                                      .font(.caption.bold())
+                              }
+                          }
+                      }
+                      .onDisappear {
+                          isInputFocused = false
+                          speaker.stop()
+                          if voice.isRecording {
+                              voice.stopAndCommit()
+                          }
+                      }
                   }
               }
 
@@ -2803,18 +2977,60 @@ workflows:
                   }
               }
 
+              private func resetConversation() {
+                  isInputFocused = false
+                  speaker.stop()
+                  if voice.isRecording {
+                      voice.stopAndCommit()
+                  }
+                  isLoading = false
+                  errorNotice = nil
+                  inputText = ""
+                  let opening: ChatMessage
+                  switch scenario {
+                  case "Đàm phán giá với NCC":
+                      opening = ChatMessage(
+                          isUser: false,
+                          text: "Hello! What target price do you need for this order?",
+                          viTranslation: "Xin chào! Bạn cần mức giá mục tiêu bao nhiêu cho đơn hàng này?",
+                          suggestion: "Can you offer a better price for 1,000 units?"
+                      )
+                  case "Hỏi mẫu & MOQ phụ kiện":
+                      opening = ChatMessage(
+                          isUser: false,
+                          text: "Hi! Which phone accessory sample would you like to check?",
+                          viTranslation: "Chào bạn! Bạn muốn xem mẫu phụ kiện điện thoại nào?",
+                          suggestion: "We need two magnetic phone case samples."
+                      )
+                  case "Phỏng vấn Thu mua":
+                      opening = ChatMessage(
+                          isUser: false,
+                          text: "Welcome! How do you check supplier quality before ordering?",
+                          viTranslation: "Chào mừng bạn! Bạn kiểm tra chất lượng nhà cung cấp trước khi đặt hàng thế nào?",
+                          suggestion: "We always check samples and delivery lead time first."
+                      )
+                  default:
+                      opening = ChatMessage(
+                          isUser: false,
+                          text: "Hello! I am your English partner. How are you today?",
+                          viTranslation: "Xin chào! Mình là bạn luyện tiếng Anh của bạn. Hôm nay bạn thế nào?",
+                          suggestion: "I am fine, thank you. How are you?"
+                      )
+                  }
+                  messages = [opening]
+              }
+
               private func sendMessage(_ raw: String) {
                   let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
                   guard !trimmed.isEmpty else { return }
+                  let apiKey = store.geminiAPIKey
+                  guard !apiKey.isEmpty else {
+                      errorNotice = "Vui lòng bấm biểu tượng bánh răng ⚙️ góc trên để nhập Gemini API Key trước nhé."
+                      return
+                  }
                   inputText = ""
                   errorNotice = nil
                   messages.append(ChatMessage(isUser: true, text: trimmed, viTranslation: nil, suggestion: nil))
-
-                  let apiKey = store.geminiAPIKey
-                  guard !apiKey.isEmpty else {
-                      errorNotice = "Vui lòng nhập Gemini API Key trong tab Cài đặt để trò chuyện với Gia sư AI."
-                      return
-                  }
 
                   isLoading = true
                   let historyText = messages.suffix(6).map { ($0.isUser ? "User: " : "Tutor: ") + $0.text }.joined(separator: "\n")
@@ -2836,6 +3052,7 @@ workflows:
 
                   var req = URLRequest(url: url)
                   req.httpMethod = "POST"
+                  req.timeoutInterval = 20
                   req.setValue("application/json", forHTTPHeaderField: "Content-Type")
                   req.setValue(apiKey, forHTTPHeaderField: "x-goog-api-key")
 
@@ -2901,6 +3118,7 @@ workflows:
           struct PracticeTabView: View {
               @EnvironmentObject var store: WordStore
               @Binding var selectedTab: Int
+              @Binding var showSettings: Bool
               @State private var subTab: Int = 0
               @State private var showAddSheet = false
 
@@ -2928,6 +3146,11 @@ workflows:
                       .navigationBarTitleDisplayMode(.inline)
                       .toolbarBackground(pal.bg, for: .navigationBar)
                       .toolbar {
+                          ToolbarItem(placement: .topBarLeading) {
+                              Button { showSettings = true } label: {
+                                  Image(systemName: "gearshape.fill").foregroundColor(pal.accent)
+                              }
+                          }
                           if subTab == 1 {
                               ToolbarItem(placement: .topBarTrailing) {
                                   Button {
@@ -3024,6 +3247,7 @@ workflows:
           struct AddCustomWordSheet: View {
               @EnvironmentObject var store: WordStore
               @Environment(\.dismiss) var dismiss
+              @FocusState private var isFormFocused: Bool
               @State private var word = ""
               @State private var ipa = ""
               @State private var vi = ""
@@ -3035,28 +3259,53 @@ workflows:
                   let pal = store.palette
                   NavigationStack {
                       Form {
-                          TextField("Từ tiếng Anh (VD: Quotation)", text: $word).listRowBackground(pal.card)
-                          TextField("Phiên âm IPA (tùy chọn)", text: $ipa).listRowBackground(pal.card)
-                          TextField("Nghĩa tiếng Việt", text: $vi).listRowBackground(pal.card)
+                          TextField("Từ tiếng Anh (VD: Quotation)", text: $word)
+                              .focused($isFormFocused)
+                              .listRowBackground(pal.card)
+                          TextField("Phiên âm IPA (tùy chọn)", text: $ipa)
+                              .focused($isFormFocused)
+                              .listRowBackground(pal.card)
+                          TextField("Nghĩa tiếng Việt", text: $vi)
+                              .focused($isFormFocused)
+                              .listRowBackground(pal.card)
                           Picker("Từ loại", selection: $pos) {
                               ForEach(posOptions, id: \.self) { Text($0) }
                           }.listRowBackground(pal.card)
-                          TextField("Câu ví dụ ngắn", text: $ex).listRowBackground(pal.card)
+                          TextField("Câu ví dụ ngắn", text: $ex)
+                              .focused($isFormFocused)
+                              .listRowBackground(pal.card)
                       }
                       .scrollContentBackground(.hidden)
+                      .scrollDismissesKeyboard(.interactively)
                       .background(pal.bg)
                       .navigationTitle("Thêm từ mới")
                       .toolbar {
                           ToolbarItem(placement: .cancellationAction) {
-                              Button("Hủy") { dismiss() }
+                              Button("Hủy") {
+                                  isFormFocused = false
+                                  dismiss()
+                              }
                           }
                           ToolbarItem(placement: .confirmationAction) {
                               Button("Lưu") {
+                                  isFormFocused = false
                                   store.addCustomWord(word: word, ipa: ipa, vi: vi, ex: ex, pos: pos)
                                   dismiss()
                               }
                               .disabled(word.trimmingCharacters(in: .whitespaces).isEmpty || vi.trimmingCharacters(in: .whitespaces).isEmpty)
                           }
+                          ToolbarItemGroup(placement: .keyboard) {
+                              Spacer()
+                              Button {
+                                  isFormFocused = false
+                              } label: {
+                                  Label("Ẩn bàn phím", systemImage: "keyboard.chevron.compact.down")
+                                      .font(.caption.bold())
+                              }
+                          }
+                      }
+                      .onDisappear {
+                          isFormFocused = false
                       }
                   }
               }
@@ -3088,6 +3337,7 @@ workflows:
               @State private var quizOptions: [WordItem] = []
               @State private var selectedOptionID: Int? = nil
               @State private var dictationInput: String = ""
+              @FocusState private var isDictationFocused: Bool
               @State private var dictationChecked: Bool = false
               @State private var dictationCorrect: Bool = false
               @State private var showSpellingHint: Bool = false
@@ -3103,11 +3353,30 @@ workflows:
                       }
                       .padding()
                   }
+                  .scrollDismissesKeyboard(.interactively)
+                  .onTapGesture {
+                      isDictationFocused = false
+                  }
                   .background(pal.bg)
+                  .toolbar {
+                      ToolbarItemGroup(placement: .keyboard) {
+                          Spacer()
+                          Button {
+                              isDictationFocused = false
+                          } label: {
+                              Label("Ẩn bàn phím", systemImage: "keyboard.chevron.compact.down")
+                                  .font(.caption.bold())
+                          }
+                      }
+                  }
                   .onAppear {
                       if quizQuestion == nil {
                           generateQuiz(autoSpeak: false)
                       }
+                  }
+                  .onDisappear {
+                      isDictationFocused = false
+                      speaker.stop()
                   }
               }
 
@@ -3158,19 +3427,19 @@ workflows:
                               generateQuiz(autoSpeak: false)
                           }
 
-                      ScrollView(.horizontal, showsIndicators: false) {
-                          HStack(spacing: 8) {
-                              ForEach(QuizMode.allCases, id: \.rawValue) { m in
-                                  Button(m.title) {
-                                      quizMode = m
-                                      generateQuiz(autoSpeak: m == .listenToMeaning || m == .dictation)
-                                  }
-                                  .font(.caption.bold())
-                                  .padding(.horizontal, 12)
-                                  .padding(.vertical, 7)
-                                  .background(quizMode == m ? pal.accent : pal.cardSub)
-                                  .foregroundColor(quizMode == m ? .white : pal.ink)
-                                  .cornerRadius(20)
+                      LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                          ForEach(QuizMode.allCases, id: \.rawValue) { m in
+                              Button {
+                                  quizMode = m
+                                  generateQuiz(autoSpeak: m == .listenToMeaning || m == .dictation)
+                              } label: {
+                                  Text(m.title)
+                                      .font(.caption.bold())
+                                      .frame(maxWidth: .infinity)
+                                      .padding(.vertical, 8)
+                                      .background(quizMode == m ? pal.accent : pal.cardSub)
+                                      .foregroundColor(quizMode == m ? .white : pal.ink)
+                                      .cornerRadius(10)
                               }
                           }
                       }
@@ -3248,8 +3517,11 @@ workflows:
                       }
 
                       TextField("Gõ lại từ tiếng Anh bạn nghe được...", text: $dictationInput)
+                          .focused($isDictationFocused)
+                          .submitLabel(.done)
                           .textInputAutocapitalization(.never)
                           .autocorrectionDisabled()
+                          .onSubmit { isDictationFocused = false }
                           .padding(.horizontal, 10)
                           .padding(.vertical, 9)
                           .background(pal.cardSub)
@@ -3268,6 +3540,7 @@ workflows:
                               Spacer()
 
                               Button("Kiểm tra") {
+                                  isDictationFocused = false
                                   let cleanInput = dictationInput.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
                                   let cleanTarget = q.word.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
                                   dictationCorrect = (cleanInput == cleanTarget)
@@ -3371,8 +3644,9 @@ workflows:
 
                   let pool: [WordItem]
                   if onlyLearnedScope {
-                      let maxWordCount = max(20, (store.currentLessonIndex + 1) * 10)
-                      let scoped = Array(store.allWords.prefix(min(maxWordCount, store.allWords.count)))
+                      let lessonIDs = Set(store.currentLesson?.words.map(\.id) ?? [])
+                      let studiedIDs = lessonIDs.union(store.masteredIDs).union(Set(store.wordReviews.keys))
+                      let scoped = store.allWords.filter { studiedIDs.contains($0.id) }
                       pool = scoped.count >= 4 ? scoped : store.allWords
                   } else {
                       pool = store.allWords
@@ -3393,8 +3667,10 @@ workflows:
 
           struct SettingsView: View {
               @EnvironmentObject var store: WordStore
+              @Environment(\.dismiss) var dismiss
               @State private var apiKeyInput: String = ""
               @State private var savedBanner: Bool = false
+              @FocusState private var isApiKeyFocused: Bool
 
               @State private var showExporter = false
               @State private var showImporter = false
@@ -3404,8 +3680,8 @@ workflows:
               @State private var showBackupAlert = false
 
               private var appVersionText: String {
-                  let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.6.3"
-                  let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "13"
+                  let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.7.2"
+                  let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "16"
                   return "\(ver) (Build \(build))"
               }
 
@@ -3522,8 +3798,12 @@ workflows:
                               footer: Text("API Key được lưu an toàn trong iOS Keychain trên máy, không đưa vào file sao lưu.")
                           ) {
                               SecureField("Dán Gemini API Key...", text: $apiKeyInput)
+                                  .focused($isApiKeyFocused)
+                                  .submitLabel(.done)
+                                  .onSubmit { isApiKeyFocused = false }
                                   .listRowBackground(pal.card)
                               Button("Lưu API Key") {
+                                  isApiKeyFocused = false
                                   store.geminiAPIKey = apiKeyInput
                                   savedBanner = true
                               }
@@ -3557,11 +3837,33 @@ workflows:
                           }
                       }
                       .scrollContentBackground(.hidden)
+                      .scrollDismissesKeyboard(.interactively)
                       .background(pal.bg)
                       .navigationTitle("Cài đặt")
+                      .navigationBarTitleDisplayMode(.inline)
                       .toolbarBackground(pal.bg, for: .navigationBar)
+                      .toolbar {
+                          ToolbarItem(placement: .topBarTrailing) {
+                              Button("Đóng") {
+                                  isApiKeyFocused = false
+                                  dismiss()
+                              }
+                          }
+                          ToolbarItemGroup(placement: .keyboard) {
+                              Spacer()
+                              Button {
+                                  isApiKeyFocused = false
+                              } label: {
+                                  Label("Ẩn bàn phím", systemImage: "keyboard.chevron.compact.down")
+                                      .font(.caption.bold())
+                              }
+                          }
+                      }
                       .onAppear {
                           apiKeyInput = store.geminiAPIKey
+                      }
+                      .onDisappear {
+                          isApiKeyFocused = false
                       }
                       .fileExporter(
                           isPresented: $showExporter,
