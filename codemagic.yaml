@@ -43,6 +43,8 @@ workflows:
                 path: TuVung1000App/Info.plist
                 properties:
                   CFBundleDisplayName: "LexiNote"
+                  CFBundleShortVersionString: "1.6.3"
+                  CFBundleVersion: "13"
                   UILaunchScreen: {}
                   UIFileSharingEnabled: true
                   LSSupportsOpeningDocumentsInPlace: true
@@ -61,8 +63,8 @@ workflows:
                   PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app
                   ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
                   SWIFT_VERSION: "5.0"
-                  MARKETING_VERSION: "1.6.1"
-                  CURRENT_PROJECT_VERSION: "11"
+                  MARKETING_VERSION: "1.6.3"
+                  CURRENT_PROJECT_VERSION: "13"
               dependencies:
                 - target: TuVung1000Widget
 
@@ -77,6 +79,8 @@ workflows:
                 path: TuVung1000Widget/Info.plist
                 properties:
                   CFBundleDisplayName: "LexiNote Widget"
+                  CFBundleShortVersionString: "1.6.3"
+                  CFBundleVersion: "13"
                   NSExtension:
                     NSExtensionPointIdentifier: com.apple.widgetkit-extension
               entitlements:
@@ -89,8 +93,8 @@ workflows:
                   PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app.widget
                   SWIFT_VERSION: "5.0"
                   SKIP_INSTALL: YES
-                  MARKETING_VERSION: "1.6.1"
-                  CURRENT_PROJECT_VERSION: "11"
+                  MARKETING_VERSION: "1.6.3"
+                  CURRENT_PROJECT_VERSION: "13"
           EOF
 
           cat << 'EOF' > Shared/WordModel.swift
@@ -3400,8 +3404,8 @@ workflows:
               @State private var showBackupAlert = false
 
               private var appVersionText: String {
-                  let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.6.1"
-                  let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "11"
+                  let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.6.3"
+                  let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "13"
                   return "\(ver) (Build \(build))"
               }
 
@@ -3621,6 +3625,31 @@ workflows:
           import SwiftUI
           import AppIntents
 
+          enum WidgetThemeOption: String, AppEnum {
+              case auto = "auto"
+              case paper = "paper"
+              case matcha = "matcha"
+              case midnight = "midnight"
+              case ocean = "ocean"
+
+              static var typeDisplayRepresentation: TypeDisplayRepresentation = "Chủ đề Widget"
+              static var caseDisplayRepresentations: [WidgetThemeOption: DisplayRepresentation] = [
+                  .auto: "Tự động (Theo iPhone)",
+                  .paper: "☀️ Giấy Ấm",
+                  .matcha: "🌿 Matcha",
+                  .midnight: "🌙 Midnight",
+                  .ocean: "🌊 Deep Ocean"
+              ]
+          }
+
+          struct SelectWidgetThemeIntent: WidgetConfigurationIntent {
+              static var title: LocalizedStringResource = "Chủ đề LexiNote"
+              static var description = IntentDescription("Chọn màu giao diện riêng cho tiện ích LexiNote.")
+
+              @Parameter(title: "Chủ đề giao diện", default: .auto)
+              var themeOption: WidgetThemeOption
+          }
+
           struct NextWordIntent: AppIntent {
               static var title: LocalizedStringResource = "Đổi từ tiếp theo"
               func perform() async throws -> some IntentResult {
@@ -3632,37 +3661,28 @@ workflows:
           struct WordEntry: TimelineEntry {
               let date: Date
               let item: WordItem
-              let theme: LexiNoteTheme
+              let themeOption: WidgetThemeOption
           }
 
-          struct WordProvider: TimelineProvider {
+          struct WordProvider: AppIntentTimelineProvider {
               private let suiteName = "group.com.tuvung1000.shared"
 
               func placeholder(in context: Context) -> WordEntry {
                   WordEntry(
                       date: Date(),
                       item: WordItem(id: 1, word: "Hello", ipa: "/həˈloʊ/", vi: "Xin chào", ex: "Hello, how are you?"),
-                      theme: loadTheme()
+                      themeOption: .auto
                   )
               }
 
-              func getSnapshot(in context: Context, completion: @escaping (WordEntry) -> Void) {
-                  completion(WordEntry(date: Date(), item: loadRandomWord(), theme: loadTheme()))
+              func snapshot(for configuration: SelectWidgetThemeIntent, in context: Context) async -> WordEntry {
+                  WordEntry(date: Date(), item: loadRandomWord(), themeOption: configuration.themeOption)
               }
 
-              func getTimeline(in context: Context, completion: @escaping (Timeline<WordEntry>) -> Void) {
-                  let entry = WordEntry(date: Date(), item: loadRandomWord(), theme: loadTheme())
+              func timeline(for configuration: SelectWidgetThemeIntent, in context: Context) async -> Timeline<WordEntry> {
+                  let entry = WordEntry(date: Date(), item: loadRandomWord(), themeOption: configuration.themeOption)
                   let next = Calendar.current.date(byAdding: .hour, value: 2, to: Date()) ?? Date().addingTimeInterval(7200)
-                  completion(Timeline(entries: [entry], policy: .after(next)))
-              }
-
-              private func loadTheme() -> LexiNoteTheme {
-                  let defaults = UserDefaults(suiteName: suiteName)
-                  if let raw = defaults?.string(forKey: "selected_theme_v1"),
-                     let t = LexiNoteTheme(rawValue: raw) {
-                      return t
-                  }
-                  return .paper
+                  return Timeline(entries: [entry], policy: .after(next))
               }
 
               private func loadRandomWord() -> WordItem {
@@ -3686,10 +3706,34 @@ workflows:
 
           struct TuVung1000WidgetView: View {
               @Environment(\.widgetFamily) var family
+              @Environment(\.colorScheme) var colorScheme
               var entry: WordEntry
 
+              private var activeTheme: LexiNoteTheme {
+                  switch entry.themeOption {
+                  case .auto:
+                      return colorScheme == .dark ? .midnight : .paper
+                  case .paper:
+                      return .paper
+                  case .matcha:
+                      return .matcha
+                  case .midnight:
+                      return .midnight
+                  case .ocean:
+                      return .ocean
+                  }
+              }
+
               var body: some View {
-                  let pal = entry.theme.palette
+                  let pal = activeTheme.palette
+                  contentView(pal: pal)
+                      .containerBackground(for: .widget) {
+                          pal.bg
+                      }
+              }
+
+              @ViewBuilder
+              private func contentView(pal: ThemePalette) -> some View {
                   switch family {
                   case .accessoryInline:
                       Text("\(entry.item.word) — \(entry.item.vi)")
@@ -3815,14 +3859,11 @@ workflows:
               let kind: String = "TuVung1000Widget"
 
               var body: some WidgetConfiguration {
-                  StaticConfiguration(kind: kind, provider: WordProvider()) { entry in
+                  AppIntentConfiguration(kind: kind, intent: SelectWidgetThemeIntent.self, provider: WordProvider()) { entry in
                       TuVung1000WidgetView(entry: entry)
-                          .containerBackground(for: .widget) {
-                              entry.theme.palette.bg
-                          }
                   }
                   .configurationDisplayName("LexiNote")
-                  .description("Học nhanh từ vựng tiếng Anh ngay trên màn hình chính & màn hình khoá.")
+                  .description("Bấm giữ tiện ích → Sửa tiện ích để chọn chủ đề màu riêng.")
                   .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline])
               }
           }
