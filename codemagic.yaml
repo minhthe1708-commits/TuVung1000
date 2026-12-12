@@ -44,6 +44,8 @@ workflows:
                 properties:
                   CFBundleDisplayName: "LexiNote"
                   UILaunchScreen: {}
+                  UIFileSharingEnabled: true
+                  LSSupportsOpeningDocumentsInPlace: true
                   NSMicrophoneUsageDescription: "Ứng dụng cần quyền micro để nghe, kiểm tra phát âm và trò chuyện với gia sư AI."
                   NSSpeechRecognitionUsageDescription: "Ứng dụng cần quyền nhận diện giọng nói để chấm điểm phát âm và nhập câu nói tiếng Anh của bạn."
                   CFBundleURLTypes:
@@ -59,8 +61,8 @@ workflows:
                   PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app
                   ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
                   SWIFT_VERSION: "5.0"
-                  MARKETING_VERSION: "1.5.1"
-                  CURRENT_PROJECT_VERSION: "9"
+                  MARKETING_VERSION: "1.6.1"
+                  CURRENT_PROJECT_VERSION: "11"
               dependencies:
                 - target: TuVung1000Widget
 
@@ -87,8 +89,8 @@ workflows:
                   PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app.widget
                   SWIFT_VERSION: "5.0"
                   SKIP_INSTALL: YES
-                  MARKETING_VERSION: "1.5.1"
-                  CURRENT_PROJECT_VERSION: "9"
+                  MARKETING_VERSION: "1.6.1"
+                  CURRENT_PROJECT_VERSION: "11"
           EOF
 
           cat << 'EOF' > Shared/WordModel.swift
@@ -97,6 +99,107 @@ workflows:
           import WidgetKit
           import Security
           import UniformTypeIdentifiers
+
+          enum LexiNoteTheme: String, CaseIterable, Codable {
+              case paper = "paper"
+              case matcha = "matcha"
+              case midnight = "midnight"
+              case ocean = "ocean"
+
+              var title: String {
+                  switch self {
+                  case .paper: return "☀️ Giấy Ấm"
+                  case .matcha: return "🌿 Matcha"
+                  case .midnight: return "🌙 Midnight"
+                  case .ocean: return "🌊 Deep Ocean"
+                  }
+              }
+
+              var colorScheme: ColorScheme {
+                  switch self {
+                  case .paper, .matcha: return .light
+                  case .midnight, .ocean: return .dark
+                  }
+              }
+
+              var palette: ThemePalette {
+                  switch self {
+                  case .paper:
+                      return ThemePalette(
+                          bg: Color(red: 0.965, green: 0.945, blue: 0.914),
+                          card: Color.white,
+                          cardSub: Color(red: 0.937, green: 0.910, blue: 0.863),
+                          ink: Color(red: 0.122, green: 0.114, blue: 0.102),
+                          muted: Color(red: 0.431, green: 0.416, blue: 0.388),
+                          border: Color(red: 0.894, green: 0.867, blue: 0.820),
+                          accent: Color(red: 0.784, green: 0.353, blue: 0.090),
+                          green: Color(red: 0.122, green: 0.478, blue: 0.298),
+                          blue: Color(red: 0.133, green: 0.353, blue: 0.651)
+                      )
+                  case .matcha:
+                      return ThemePalette(
+                          bg: Color(red: 0.945, green: 0.961, blue: 0.949),
+                          card: Color.white,
+                          cardSub: Color(red: 0.898, green: 0.925, blue: 0.906),
+                          ink: Color(red: 0.090, green: 0.137, blue: 0.110),
+                          muted: Color(red: 0.357, green: 0.420, blue: 0.384),
+                          border: Color(red: 0.843, green: 0.886, blue: 0.855),
+                          accent: Color(red: 0.122, green: 0.431, blue: 0.290),
+                          green: Color(red: 0.122, green: 0.431, blue: 0.290),
+                          blue: Color(red: 0.133, green: 0.353, blue: 0.651)
+                      )
+                  case .midnight:
+                      return ThemePalette(
+                          bg: Color(red: 0.067, green: 0.075, blue: 0.082),
+                          card: Color(red: 0.110, green: 0.122, blue: 0.141),
+                          cardSub: Color(red: 0.149, green: 0.165, blue: 0.192),
+                          ink: Color(red: 0.953, green: 0.945, blue: 0.929),
+                          muted: Color(red: 0.620, green: 0.639, blue: 0.682),
+                          border: Color(red: 0.184, green: 0.204, blue: 0.239),
+                          accent: Color(red: 0.941, green: 0.490, blue: 0.227),
+                          green: Color(red: 0.290, green: 0.871, blue: 0.502),
+                          blue: Color(red: 0.376, green: 0.647, blue: 0.980)
+                      )
+                  case .ocean:
+                      return ThemePalette(
+                          bg: Color(red: 0.043, green: 0.075, blue: 0.125),
+                          card: Color(red: 0.075, green: 0.118, blue: 0.188),
+                          cardSub: Color(red: 0.110, green: 0.169, blue: 0.259),
+                          ink: Color(red: 0.933, green: 0.957, blue: 1.000),
+                          muted: Color(red: 0.576, green: 0.659, blue: 0.780),
+                          border: Color(red: 0.141, green: 0.212, blue: 0.322),
+                          accent: Color(red: 0.220, green: 0.741, blue: 0.973),
+                          green: Color(red: 0.204, green: 0.827, blue: 0.600),
+                          blue: Color(red: 0.220, green: 0.741, blue: 0.973)
+                      )
+                  }
+              }
+          }
+
+          struct ThemePalette {
+              let bg: Color
+              let card: Color
+              let cardSub: Color
+              let ink: Color
+              let muted: Color
+              let border: Color
+              let accent: Color
+              let green: Color
+              let blue: Color
+          }
+
+          enum AutoBackupFrequency: String, CaseIterable, Codable {
+              case everyChange = "everyChange"
+              case daily = "daily"
+
+              var title: String {
+                  switch self {
+                  case .everyChange: return "Mỗi lần học xong"
+                  case .daily: return "Mỗi ngày 1 lần"
+                  }
+              }
+          }
+
 
           enum WordPOSCatalog {
               static let nounIDs: Set<Int> = [9, 10, 11, 12, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 92, 107, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 154, 161, 162, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 232, 233, 234, 237, 238, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 266, 267, 271, 272, 274, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 326, 329, 343, 345, 346, 347, 358, 359, 362, 363, 364, 365, 367, 369, 370, 371, 372, 373, 374, 375, 376, 377, 379, 380, 381, 382, 383, 384, 385, 386, 387, 390, 391, 393, 394, 395, 396, 397, 400, 401, 402, 404, 405, 406, 407, 408, 409, 410, 411, 412, 413, 414, 415, 416, 417, 419, 421, 422, 423, 424, 425, 426, 427, 428, 429, 430, 431, 432, 434, 435, 439, 441, 442, 443, 444, 445, 446, 447, 448, 449, 451, 452, 453, 454, 455, 456, 457, 458, 459, 460, 461, 462, 463, 464, 465, 466, 467, 468, 469, 474, 475, 476, 477, 478, 479, 480, 481, 484, 489, 493, 494, 495, 496, 497, 498, 499, 500, 503, 504, 505, 506, 507, 508, 509, 510, 511, 512, 513, 514, 515, 516, 517, 518, 519, 520, 521, 522, 523, 524, 525, 527, 529, 530, 531, 532, 533, 534, 535, 536, 537, 538, 539, 540, 541, 542, 545, 548, 549, 552, 553, 554, 555, 556, 557, 558, 559, 563, 564, 565, 566, 567, 568, 569, 570, 573, 574, 575, 576, 578, 581, 583, 586, 587, 591, 592, 593, 594, 595, 596, 597, 598, 599, 600, 601, 602, 603, 604, 605, 606, 607, 608, 610, 611, 626, 627, 628, 629, 630, 631, 632, 634, 635, 636, 638, 639, 645, 647, 648, 649, 650, 651, 652, 653, 654, 655, 656, 657, 658, 659, 660, 661, 662, 663, 664, 665, 666, 667, 668, 669, 670, 671, 672, 673, 674, 675, 676, 677, 678, 679, 681, 682, 683, 684, 686, 690, 691, 693, 694, 695, 696, 697, 698, 699, 700, 701, 702, 703, 704, 706, 711, 712, 713, 714, 715, 716, 722, 724, 726, 727, 728, 744, 749, 755, 760, 762, 776, 783, 800, 815, 816, 819, 822, 824, 826, 829, 832, 835, 838, 847, 849, 857, 858, 863, 873, 874, 887, 888, 889, 893, 894, 914, 922, 923, 947, 949, 952, 953, 954, 955, 956, 957, 958, 959, 960, 961, 962, 963, 964, 965, 966, 967, 968, 969, 970, 971, 972, 973, 974, 975, 976, 977, 978, 979, 980, 981, 982, 983, 984, 988, 989, 990, 991, 992, 993, 994, 995, 996, 997, 998, 999, 1000]
@@ -796,6 +899,10 @@ workflows:
               private let dailyDateKey = "daily_progress_date_v1"
               private let apiKeyKeychainAccount = "gemini_api_key_v1"
               private let legacyApiKeyUserDefaultsKey = "gemini_api_key_v1"
+              private let themeKey = "selected_theme_v1"
+              private let autoBackupEnabledKey = "auto_backup_enabled_v1"
+              private let autoBackupFreqKey = "auto_backup_freq_v1"
+              private let lastAutoBackupKey = "last_auto_backup_date_v1"
 
               @Published var allWords: [WordItem] = []
               @Published var masteredIDs: Set<Int> = []
@@ -806,7 +913,22 @@ workflows:
               @Published var lessonWordCursor: Int = 0
               @Published var dailyNewCount: Int = 0
               @Published var dailyReviewCount: Int = 0
+              @Published var selectedTheme: LexiNoteTheme = .paper {
+                  didSet { writeValue(selectedTheme.rawValue, forKey: themeKey); WidgetCenter.shared.reloadAllTimelines() }
+              }
+              @Published var autoBackupEnabled: Bool = true {
+                  didSet {
+                      writeValue(autoBackupEnabled, forKey: autoBackupEnabledKey)
+                      if autoBackupEnabled { performAutoBackupIfNeeded(force: true) }
+                  }
+              }
+              @Published var autoBackupFrequency: AutoBackupFrequency = .everyChange {
+                  didSet { writeValue(autoBackupFrequency.rawValue, forKey: autoBackupFreqKey) }
+              }
+              @Published var lastAutoBackupDate: Date? = nil
               let dailyTarget: Int = 10
+
+              var palette: ThemePalette { selectedTheme.palette }
 
               var geminiAPIKey: String {
                   get {
@@ -912,6 +1034,20 @@ workflows:
                   streakCount = max(1, savedStreak)
                   dailyNewCount = readValue(forKey: dailyNewKey) ?? 0
                   dailyReviewCount = readValue(forKey: dailyReviewKey) ?? 0
+                  if let rawTheme: String = readValue(forKey: themeKey),
+                     let t = LexiNoteTheme(rawValue: rawTheme) {
+                      selectedTheme = t
+                  }
+                  if let ab: Bool = readValue(forKey: autoBackupEnabledKey) {
+                      autoBackupEnabled = ab
+                  }
+                  if let rawFreq: String = readValue(forKey: autoBackupFreqKey),
+                     let freq = AutoBackupFrequency(rawValue: rawFreq) {
+                      autoBackupFrequency = freq
+                  }
+                  if let ts: Double = readValue(forKey: lastAutoBackupKey) {
+                      lastAutoBackupDate = Date(timeIntervalSince1970: ts)
+                  }
               }
 
               private func todayKey() -> String {
@@ -992,6 +1128,7 @@ workflows:
                   saveReviews()
                   saveMastered()
                   touchStreak()
+                  performAutoBackupIfNeeded(force: false)
                   WidgetCenter.shared.reloadAllTimelines()
               }
 
@@ -1069,6 +1206,7 @@ workflows:
                   allWords.append(item)
                   saveCustomWords()
                   currentWord = item
+                  performAutoBackupIfNeeded(force: false)
                   WidgetCenter.shared.reloadAllTimelines()
               }
 
@@ -1128,6 +1266,41 @@ workflows:
                   } catch {
                       return .failure(error)
                   }
+              }
+
+
+              var autoBackupFileURL: URL? {
+                  FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?
+                      .appendingPathComponent("LexiNote_AutoBackup.json")
+              }
+
+              var hasLocalAutoBackup: Bool {
+                  guard let url = autoBackupFileURL else { return false }
+                  return FileManager.default.fileExists(atPath: url.path)
+              }
+
+              func performAutoBackupIfNeeded(force: Bool) {
+                  guard autoBackupEnabled, let url = autoBackupFileURL else { return }
+                  if !force && autoBackupFrequency == .daily, let last = lastAutoBackupDate {
+                      if Calendar.current.isDateInToday(last) { return }
+                  }
+                  guard let data = exportBackupData() else { return }
+                  do {
+                      try data.write(to: url, options: .atomic)
+                      let now = Date()
+                      lastAutoBackupDate = now
+                      writeValue(now.timeIntervalSince1970, forKey: lastAutoBackupKey)
+                  } catch {
+                      // Ignore transient file write errors
+                  }
+              }
+
+              func restoreFromAutoBackup() -> Result<(mastered: Int, reviews: Int, custom: Int), Error> {
+                  guard let url = autoBackupFileURL,
+                        let data = try? Data(contentsOf: url) else {
+                      return .failure(NSError(domain: "LexiNote", code: 404, userInfo: [NSLocalizedDescriptionKey: "Chưa có file sao lưu tự động trên máy."]))
+                  }
+                  return importBackupData(data)
               }
 
               private func saveMastered() {
@@ -1608,21 +1781,12 @@ workflows:
           import SwiftUI
           import UniformTypeIdentifiers
 
-          enum AppTheme {
-              static let bg = Color(red: 0.96, green: 0.94, blue: 0.90)
-              static let card = Color.white
-              static let ink = Color(red: 0.14, green: 0.14, blue: 0.13)
-              static let muted = Color(red: 0.45, green: 0.44, blue: 0.41)
-              static let accent = Color(red: 0.72, green: 0.34, blue: 0.12)
-              static let green = Color(red: 0.16, green: 0.47, blue: 0.32)
-              static let blue = Color(red: 0.15, green: 0.36, blue: 0.65)
-          }
-
           struct ContentView: View {
               @StateObject private var store = WordStore()
               @State private var selectedTab: Int = 0
 
               var body: some View {
+                  let pal = store.palette
                   TabView(selection: $selectedTab) {
                       StudyTabView()
                           .tabItem { Label("Học tập", systemImage: "book.fill") }
@@ -1633,23 +1797,20 @@ workflows:
                           .tag(1)
 
                       AIChatCoachView()
-                          .tabItem { Label("Gia sư AI", systemImage: "sparkles") }
+                          .tabItem { Label("Gia sư", systemImage: "sparkles") }
                           .tag(2)
 
-                      NotebookTabView(selectedTab: $selectedTab)
-                          .tabItem { Label("Sổ tay", systemImage: "list.bullet.rectangle") }
+                      PracticeTabView(selectedTab: $selectedTab)
+                          .tabItem { Label("Luyện tập", systemImage: "target") }
                           .tag(3)
-
-                      StatsTabView()
-                          .tabItem { Label("Thống kê", systemImage: "chart.bar.fill") }
-                          .tag(4)
 
                       SettingsView()
                           .tabItem { Label("Cài đặt", systemImage: "gearshape.fill") }
-                          .tag(5)
+                          .tag(4)
                   }
                   .environmentObject(store)
-                  .tint(AppTheme.accent)
+                  .tint(pal.accent)
+                  .preferredColorScheme(store.selectedTheme.colorScheme)
                   .onOpenURL { url in
                       if url.scheme == "tuvung1000",
                          url.host == "speak",
@@ -1681,36 +1842,13 @@ workflows:
               @State private var hideMeaningMode = false
               @State private var isRevealed = false
 
+              private var pal: ThemePalette { store.palette }
+
               var body: some View {
                   NavigationStack {
                       ScrollView {
-                          VStack(spacing: 12) {
-                              dailyGoalBar
-
-                              Button {
-                                  showPhonicsGrammar = true
-                              } label: {
-                                  HStack(spacing: 10) {
-                                      Image(systemName: "waveform.and.magnifyingglass")
-                                          .foregroundColor(AppTheme.accent)
-                                      VStack(alignment: .leading, spacing: 2) {
-                                          Text("Âm cuối, Đánh vần & Ngữ pháp cốt lõi")
-                                              .font(.caption.bold())
-                                              .foregroundColor(AppTheme.ink)
-                                          Text("7 cặp âm cuối, 6 quy tắc ghép chữ & 6 khung câu")
-                                              .font(.caption2)
-                                              .foregroundColor(AppTheme.muted)
-                                      }
-                                      Spacer()
-                                      Image(systemName: "chevron.right")
-                                          .font(.caption)
-                                          .foregroundColor(AppTheme.muted)
-                                  }
-                                  .padding(.horizontal, 12)
-                                  .padding(.vertical, 9)
-                                  .background(Color.white.opacity(0.9))
-                                  .cornerRadius(12)
-                              }
+                          VStack(spacing: 10) {
+                              compactLessonAndGoalStrip
 
                               HStack(spacing: 8) {
                                   Picker("Chế độ", selection: $studyMode) {
@@ -1726,9 +1864,10 @@ workflows:
                                   } label: {
                                       Image(systemName: hideMeaningMode ? "eye.slash.fill" : "eye.fill")
                                           .font(.subheadline.bold())
-                                          .foregroundColor(hideMeaningMode ? .white : AppTheme.accent)
+                                          .foregroundColor(hideMeaningMode ? .white : pal.accent)
                                           .padding(8)
-                                          .background(hideMeaningMode ? AppTheme.accent : Color.white)
+                                          .background(hideMeaningMode ? pal.accent : pal.card)
+                                          .overlay(RoundedRectangle(cornerRadius: 9).stroke(pal.border, lineWidth: 1))
                                           .cornerRadius(9)
                                   }
                                   .accessibilityLabel("Ẩn hoặc hiện nghĩa")
@@ -1747,62 +1886,32 @@ workflows:
                                   }
                               }
 
-                              if studyMode == .lesson, let lesson = store.currentLesson {
+                              if studyMode == .lesson, let lesson = store.currentLesson, store.lessonWordCursor == lesson.words.count - 1 {
+                                  let hasNext = store.currentLessonIndex + 1 < store.lessons.count
                                   HStack {
-                                      VStack(alignment: .leading, spacing: 2) {
-                                          Text(lesson.title)
-                                              .font(.subheadline.bold())
-                                              .foregroundColor(AppTheme.ink)
-                                              .lineLimit(1)
-                                          Text("Từ \(store.lessonWordCursor + 1)/\(lesson.words.count) trong bài")
-                                              .font(.caption)
-                                              .foregroundColor(AppTheme.muted)
-                                      }
+                                      Text("Đã tới từ cuối Bài \(lesson.id)!")
+                                          .font(.caption.bold())
+                                          .foregroundColor(pal.green)
                                       Spacer()
-                                      Button {
-                                          showLessonPicker = true
-                                      } label: {
-                                          Label("Chọn bài", systemImage: "books.vertical")
-                                              .font(.caption.bold())
-                                              .padding(.horizontal, 10)
-                                              .padding(.vertical, 6)
-                                              .background(AppTheme.accent.opacity(0.12))
-                                              .foregroundColor(AppTheme.accent)
-                                              .cornerRadius(8)
+                                      if hasNext {
+                                          Button("Sang Bài \(lesson.id + 1) →") {
+                                              checker.feedbackMessage = ""
+                                              checker.matchScore = nil
+                                              isRevealed = false
+                                              store.selectLesson(at: store.currentLessonIndex + 1)
+                                          }
+                                          .font(.caption.bold())
+                                          .padding(.horizontal, 10)
+                                          .padding(.vertical, 5)
+                                          .background(pal.green)
+                                          .foregroundColor(.white)
+                                          .cornerRadius(8)
                                       }
                                   }
                                   .padding(.horizontal, 12)
-                                  .padding(.vertical, 8)
-                                  .background(Color.white)
-                                  .cornerRadius(12)
-
-                                  if store.lessonWordCursor == lesson.words.count - 1 {
-                                      let hasNext = store.currentLessonIndex + 1 < store.lessons.count
-                                      HStack {
-                                          Text("Đã tới từ cuối của Bài \(lesson.id)!")
-                                              .font(.caption.bold())
-                                              .foregroundColor(AppTheme.green)
-                                          Spacer()
-                                          if hasNext {
-                                              Button("Sang Bài \(lesson.id + 1) →") {
-                                                  checker.feedbackMessage = ""
-                                                  checker.matchScore = nil
-                                                  isRevealed = false
-                                                  store.selectLesson(at: store.currentLessonIndex + 1)
-                                              }
-                                              .font(.caption.bold())
-                                              .padding(.horizontal, 10)
-                                              .padding(.vertical, 5)
-                                              .background(AppTheme.green)
-                                              .foregroundColor(.white)
-                                              .cornerRadius(8)
-                                          }
-                                      }
-                                      .padding(.horizontal, 12)
-                                      .padding(.vertical, 8)
-                                      .background(AppTheme.green.opacity(0.12))
-                                      .cornerRadius(10)
-                                  }
+                                  .padding(.vertical, 7)
+                                  .background(pal.green.opacity(0.14))
+                                  .cornerRadius(10)
                               }
 
                               wordCard
@@ -1816,47 +1925,84 @@ workflows:
                               srsActionButtons
                           }
                           .padding(.horizontal)
-                          .padding(.vertical, 10)
+                          .padding(.vertical, 8)
                       }
-                      .background(AppTheme.bg.ignoresSafeArea())
+                      .background(pal.bg.ignoresSafeArea())
                       .navigationTitle("LexiNote")
                       .navigationBarTitleDisplayMode(.inline)
+                      .toolbarBackground(pal.bg, for: .navigationBar)
                       .toolbar {
                           ToolbarItem(placement: .topBarTrailing) {
-                              HStack(spacing: 4) {
-                                  Image(systemName: "flame.fill").foregroundColor(.orange)
-                                  Text("\(store.streakCount) ngày").font(.caption.bold())
+                              HStack(spacing: 8) {
+                                  HStack(spacing: 3) {
+                                      Image(systemName: "flame.fill").foregroundColor(.orange)
+                                      Text("\(store.streakCount)").font(.caption.bold()).foregroundColor(pal.ink)
+                                  }
+                                  Button {
+                                      showPhonicsGrammar = true
+                                  } label: {
+                                      Label("Mẹo", systemImage: "book.closed.fill")
+                                          .font(.caption.bold())
+                                          .padding(.horizontal, 8)
+                                          .padding(.vertical, 4)
+                                          .background(pal.accent.opacity(0.14))
+                                          .foregroundColor(pal.accent)
+                                          .cornerRadius(8)
+                                  }
                               }
                           }
                       }
                       .sheet(isPresented: $showLessonPicker) {
-                          LessonPickerSheet(selectedMode: $studyMode).environmentObject(store)
+                          LessonPickerSheet(selectedMode: $studyMode)
+                              .environmentObject(store)
+                              .preferredColorScheme(store.selectedTheme.colorScheme)
                       }
                       .sheet(isPresented: $showPhonicsGrammar) {
                           PhonicsAndGrammarSheet()
+                              .environmentObject(store)
+                              .preferredColorScheme(store.selectedTheme.colorScheme)
                       }
                   }
               }
 
-              private var dailyGoalBar: some View {
+              private var compactLessonAndGoalStrip: some View {
                   let totalToday = store.dailyNewCount + store.dailyReviewCount
                   let progress = min(1.0, Double(totalToday) / Double(store.dailyTarget))
-                  return VStack(spacing: 5) {
-                      HStack {
-                          Text("Mục tiêu hôm nay: \(totalToday)/\(store.dailyTarget) lượt")
+                  let lessonTitle = store.currentLesson?.title ?? "Bài 1"
+                  let lessonCount = store.currentLesson?.words.count ?? 10
+
+                  return HStack(spacing: 10) {
+                      VStack(alignment: .leading, spacing: 4) {
+                          Text(studyMode == .lesson ? "\(lessonTitle) (\(store.lessonWordCursor + 1)/\(lessonCount))" : studyMode.rawValue)
                               .font(.caption.bold())
-                              .foregroundColor(AppTheme.ink)
-                          Spacer()
-                          Text("Mới: \(store.dailyNewCount) • Ôn: \(store.dailyReviewCount)")
-                              .font(.caption2)
-                              .foregroundColor(AppTheme.muted)
+                              .foregroundColor(pal.ink)
+                              .lineLimit(1)
+                          HStack(spacing: 8) {
+                              ProgressView(value: progress)
+                                  .tint(totalToday >= store.dailyTarget ? pal.green : pal.accent)
+                                  .frame(width: 90)
+                              Text("Hôm nay \(totalToday)/\(store.dailyTarget)")
+                                  .font(.caption2.bold())
+                                  .foregroundColor(pal.muted)
+                          }
                       }
-                      ProgressView(value: progress)
-                          .tint(totalToday >= store.dailyTarget ? AppTheme.green : AppTheme.accent)
+                      Spacer()
+                      Button {
+                          showLessonPicker = true
+                      } label: {
+                          Text("Chọn bài")
+                              .font(.caption.bold())
+                              .padding(.horizontal, 10)
+                              .padding(.vertical, 6)
+                              .background(pal.accent.opacity(0.14))
+                              .foregroundColor(pal.accent)
+                              .cornerRadius(9)
+                      }
                   }
                   .padding(.horizontal, 12)
                   .padding(.vertical, 8)
-                  .background(Color.white)
+                  .background(pal.card)
+                  .overlay(RoundedRectangle(cornerRadius: 12).stroke(pal.border, lineWidth: 1))
                   .cornerRadius(12)
               }
 
@@ -1865,21 +2011,22 @@ workflows:
                   let isMastered = store.masteredIDs.contains(item.id)
                   let shouldMask = hideMeaningMode && !isRevealed
 
-                  return VStack(alignment: .leading, spacing: 10) {
+                  return VStack(alignment: .leading, spacing: 9) {
                       HStack(spacing: 6) {
                           Text("#\(item.id)")
                               .font(.caption.bold())
                               .padding(.horizontal, 8)
                               .padding(.vertical, 4)
-                              .background(AppTheme.bg)
+                              .background(pal.cardSub)
+                              .foregroundColor(pal.muted)
                               .cornerRadius(6)
 
                           Text(item.grammarTag)
                               .font(.caption.bold())
                               .padding(.horizontal, 8)
                               .padding(.vertical, 4)
-                              .background(AppTheme.accent.opacity(0.14))
-                              .foregroundColor(AppTheme.accent)
+                              .background(pal.accent.opacity(0.14))
+                              .foregroundColor(pal.accent)
                               .cornerRadius(6)
 
                           Spacer()
@@ -1891,29 +2038,15 @@ workflows:
                                   .font(.caption.bold())
                                   .padding(.horizontal, 10)
                                   .padding(.vertical, 5)
-                                  .background(isMastered ? AppTheme.green.opacity(0.15) : AppTheme.bg)
-                                  .foregroundColor(isMastered ? AppTheme.green : AppTheme.muted)
+                                  .background(isMastered ? pal.green.opacity(0.15) : pal.cardSub)
+                                  .foregroundColor(isMastered ? pal.green : pal.muted)
                                   .cornerRadius(20)
                           }
                       }
 
                       Text(item.word)
-                          .font(.system(size: 36, weight: .bold))
-                          .foregroundColor(AppTheme.ink)
-
-                      if let endingTip = item.endingSoundTip {
-                          HStack(spacing: 5) {
-                              Image(systemName: "speaker.wave.2.circle.fill")
-                                  .font(.caption)
-                              Text(endingTip)
-                                  .font(.caption.bold())
-                          }
-                          .foregroundColor(AppTheme.blue)
-                          .padding(.horizontal, 8)
-                          .padding(.vertical, 4)
-                          .background(AppTheme.blue.opacity(0.1))
-                          .cornerRadius(6)
-                      }
+                          .font(.system(size: 34, weight: .bold))
+                          .foregroundColor(pal.ink)
 
                       if shouldMask {
                           Button {
@@ -1928,63 +2061,68 @@ workflows:
                                       .font(.subheadline.bold())
                               }
                               .frame(maxWidth: .infinity)
-                              .padding(.vertical, 22)
-                              .background(AppTheme.bg)
-                              .foregroundColor(AppTheme.accent)
+                              .padding(.vertical, 24)
+                              .background(pal.cardSub)
+                              .foregroundColor(pal.accent)
                               .cornerRadius(12)
                           }
                       } else {
-                          Text(item.ipa)
-                              .font(.title3.monospaced())
-                              .foregroundColor(AppTheme.accent)
-
-                          HStack(spacing: 6) {
-                              Text("Đọc bồi:")
+                          HStack(alignment: .center, spacing: 8) {
+                              Text(item.ipa)
+                                  .font(.title3.monospaced())
+                                  .foregroundColor(pal.accent)
+                              Spacer()
+                              Text("Đọc bồi: \(item.vietnamesePhonetic)")
                                   .font(.caption.bold())
-                                  .foregroundColor(AppTheme.blue)
-                              Text(item.vietnamesePhonetic)
-                                  .font(.subheadline.bold())
-                                  .foregroundColor(AppTheme.blue)
-                                  .fixedSize(horizontal: false, vertical: true)
+                                  .foregroundColor(pal.ink)
+                                  .padding(.horizontal, 9)
+                                  .padding(.vertical, 5)
+                                  .background(pal.cardSub)
+                                  .cornerRadius(8)
                           }
-                          .padding(.horizontal, 10)
-                          .padding(.vertical, 6)
-                          .frame(maxWidth: .infinity, alignment: .leading)
-                          .background(AppTheme.blue.opacity(0.1))
-                          .cornerRadius(8)
 
                           Text(item.vi)
                               .font(.title3.bold())
-                              .foregroundColor(AppTheme.green)
+                              .foregroundColor(pal.green)
 
-                          VStack(alignment: .leading, spacing: 4) {
+                          VStack(alignment: .leading, spacing: 3) {
                               Text(item.ex)
                                   .font(.subheadline)
                                   .italic()
-                                  .foregroundColor(AppTheme.ink)
+                                  .foregroundColor(pal.ink)
                               if let exVi = item.exVi, !exVi.isEmpty {
                                   Text(exVi)
                                       .font(.caption)
-                                      .foregroundColor(AppTheme.muted)
+                                      .foregroundColor(pal.muted)
                               }
                           }
                           .padding(10)
                           .frame(maxWidth: .infinity, alignment: .leading)
-                          .background(AppTheme.bg)
+                          .background(pal.cardSub)
                           .cornerRadius(10)
+
+                          if let endingTip = item.endingSoundTip {
+                              HStack(spacing: 5) {
+                                  Image(systemName: "speaker.wave.2")
+                                      .font(.caption2)
+                                  Text(endingTip)
+                                      .font(.caption)
+                              }
+                              .foregroundColor(pal.muted)
+                          }
 
                           DisclosureGroup("Mẹo khẩu hình IPA", isExpanded: $showMouthTips) {
                               VStack(alignment: .leading, spacing: 4) {
                                   ForEach(item.mouthShapeTips, id: \.self) { tip in
                                       Text(tip)
                                           .font(.caption)
-                                          .foregroundColor(AppTheme.muted)
+                                          .foregroundColor(pal.muted)
                                   }
                               }
                               .padding(.top, 4)
                           }
                           .font(.caption.bold())
-                          .foregroundColor(AppTheme.accent)
+                          .foregroundColor(pal.accent)
                       }
 
                       if let rev = store.reviewState(for: item.id) {
@@ -1993,13 +2131,13 @@ workflows:
                               Text("Chu kỳ ôn: \(rev.statusLabel)")
                           }
                           .font(.caption2.bold())
-                          .foregroundColor(AppTheme.muted)
+                          .foregroundColor(pal.muted)
                       }
                   }
-                  .padding(16)
-                  .background(AppTheme.card)
+                  .padding(15)
+                  .background(pal.card)
+                  .overlay(RoundedRectangle(cornerRadius: 16).stroke(pal.border, lineWidth: 1))
                   .cornerRadius(16)
-                  .shadow(color: .black.opacity(0.05), radius: 8, y: 3)
               }
 
               private var audioButtons: some View {
@@ -2007,14 +2145,15 @@ workflows:
                       Button {
                           speaker.speak(store.currentWord.word, rate: SpeechSpeaker.slowRate)
                       } label: {
-                          Label("Nghe chậm", systemImage: "tortoise.fill")
+                          Label("Chậm", systemImage: "tortoise.fill")
                               .font(.footnote.bold())
                               .lineLimit(1)
-                              .minimumScaleFactor(0.68)
+                              .minimumScaleFactor(0.7)
                               .frame(maxWidth: .infinity)
-                              .padding(.vertical, 12)
-                              .background(Color.white)
-                              .foregroundColor(AppTheme.ink)
+                              .padding(.vertical, 11)
+                              .background(pal.card)
+                              .foregroundColor(pal.ink)
+                              .overlay(RoundedRectangle(cornerRadius: 12).stroke(pal.border, lineWidth: 1))
                               .cornerRadius(12)
                       }
 
@@ -2024,11 +2163,11 @@ workflows:
                           Label("Nghe từ", systemImage: "speaker.wave.2.fill")
                               .font(.footnote.bold())
                               .lineLimit(1)
-                              .minimumScaleFactor(0.68)
+                              .minimumScaleFactor(0.7)
                               .frame(maxWidth: .infinity)
-                              .padding(.vertical, 12)
-                              .background(AppTheme.accent.opacity(0.15))
-                              .foregroundColor(AppTheme.accent)
+                              .padding(.vertical, 11)
+                              .background(pal.accent.opacity(0.15))
+                              .foregroundColor(pal.accent)
                               .cornerRadius(12)
                       }
 
@@ -2038,11 +2177,12 @@ workflows:
                           Label("Ví dụ", systemImage: "text.bubble.fill")
                               .font(.footnote.bold())
                               .lineLimit(1)
-                              .minimumScaleFactor(0.68)
+                              .minimumScaleFactor(0.7)
                               .frame(maxWidth: .infinity)
-                              .padding(.vertical, 12)
-                              .background(Color.white)
-                              .foregroundColor(AppTheme.ink)
+                              .padding(.vertical, 11)
+                              .background(pal.card)
+                              .foregroundColor(pal.ink)
+                              .overlay(RoundedRectangle(cornerRadius: 12).stroke(pal.border, lineWidth: 1))
                               .cornerRadius(12)
                       }
                   }
@@ -2058,9 +2198,9 @@ workflows:
                       )
                       .font(.subheadline.bold())
                       .frame(maxWidth: .infinity)
-                      .padding(.vertical, 13)
-                      .background(checker.isRecording ? Color.red.opacity(0.16) : AppTheme.green.opacity(0.15))
-                      .foregroundColor(checker.isRecording ? .red : AppTheme.green)
+                      .padding(.vertical, 12)
+                      .background(checker.isRecording ? Color.red.opacity(0.16) : pal.green.opacity(0.15))
+                      .foregroundColor(checker.isRecording ? .red : pal.green)
                       .cornerRadius(12)
                   }
               }
@@ -2068,16 +2208,16 @@ workflows:
               private var feedbackBanner: some View {
                   let score = checker.matchScore ?? 0
                   let pct = Int(score * 100)
-                  let color: Color = score >= 0.85 ? AppTheme.green : (score >= 0.55 ? .orange : .red)
+                  let color: Color = score >= 0.85 ? pal.green : (score >= 0.55 ? .orange : .red)
                   return VStack(alignment: .leading, spacing: 4) {
                       Text(score >= 0.85 ? "TUYỆT VỜI (\(pct)%)" : (score >= 0.55 ? "GẦN ĐÚNG (\(pct)%)" : "THỬ LẠI (\(pct)%)"))
                           .font(.caption.bold())
                           .foregroundColor(color)
                       Text(checker.feedbackMessage)
                           .font(.subheadline)
-                          .foregroundColor(AppTheme.ink)
+                          .foregroundColor(pal.ink)
                   }
-                  .padding(12)
+                  .padding(11)
                   .frame(maxWidth: .infinity, alignment: .leading)
                   .background(color.opacity(0.12))
                   .cornerRadius(12)
@@ -2094,9 +2234,10 @@ workflows:
                               .lineLimit(1)
                               .minimumScaleFactor(0.8)
                               .frame(maxWidth: .infinity)
-                              .padding(.vertical, 13)
-                              .background(Color.orange.opacity(0.15))
-                              .foregroundColor(.orange)
+                              .padding(.vertical, 12)
+                              .background(pal.card)
+                              .foregroundColor(pal.accent)
+                              .overlay(RoundedRectangle(cornerRadius: 12).stroke(pal.border, lineWidth: 1))
                               .cornerRadius(12)
                       }
 
@@ -2109,8 +2250,8 @@ workflows:
                               .lineLimit(1)
                               .minimumScaleFactor(0.8)
                               .frame(maxWidth: .infinity)
-                              .padding(.vertical, 13)
-                              .background(AppTheme.accent)
+                              .padding(.vertical, 12)
+                              .background(pal.accent)
                               .foregroundColor(.white)
                               .cornerRadius(12)
                       }
@@ -2138,6 +2279,7 @@ workflows:
               @Binding var selectedMode: StudyMode
 
               var body: some View {
+                  let pal = store.palette
                   NavigationStack {
                       List {
                           ForEach(Array(store.lessons.enumerated()), id: \.element.id) { index, lesson in
@@ -2151,23 +2293,26 @@ workflows:
                                       VStack(alignment: .leading, spacing: 3) {
                                           Text(lesson.title)
                                               .font(.subheadline.bold())
-                                              .foregroundColor(AppTheme.ink)
+                                              .foregroundColor(pal.ink)
                                           Text(lesson.subtitle)
                                               .font(.caption)
-                                              .foregroundColor(AppTheme.muted)
+                                              .foregroundColor(pal.muted)
                                       }
                                       Spacer()
                                       Text("\(masteredCount)/\(lesson.words.count)")
                                           .font(.caption.bold())
                                           .padding(.horizontal, 8)
                                           .padding(.vertical, 4)
-                                          .background(masteredCount == lesson.words.count ? AppTheme.green.opacity(0.15) : AppTheme.bg)
-                                          .foregroundColor(masteredCount == lesson.words.count ? AppTheme.green : AppTheme.muted)
+                                          .background(masteredCount == lesson.words.count ? pal.green.opacity(0.15) : pal.cardSub)
+                                          .foregroundColor(masteredCount == lesson.words.count ? pal.green : pal.muted)
                                           .cornerRadius(8)
                                   }
                               }
+                              .listRowBackground(pal.card)
                           }
                       }
+                      .scrollContentBackground(.hidden)
+                      .background(pal.bg)
                       .navigationTitle("Chọn bài học (10 từ/bài)")
                       .navigationBarTitleDisplayMode(.inline)
                       .toolbar {
@@ -2180,6 +2325,7 @@ workflows:
           }
 
           struct PhonicsAndGrammarSheet: View {
+              @EnvironmentObject var store: WordStore
               @Environment(\.dismiss) var dismiss
               @StateObject private var speaker = SpeechSpeaker.shared
               @State private var tab: Int = 0
@@ -2213,6 +2359,7 @@ workflows:
               ]
 
               var body: some View {
+                  let pal = store.palette
                   NavigationStack {
                       VStack(spacing: 0) {
                           Picker("Mục", selection: $tab) {
@@ -2228,28 +2375,30 @@ workflows:
                                       ForEach(endingPairs, id: \.0) { pair, ex, tip in
                                           HStack {
                                               VStack(alignment: .leading, spacing: 3) {
-                                                  Text(pair).font(.subheadline.bold()).foregroundColor(AppTheme.accent)
-                                                  Text(ex).font(.caption.bold())
-                                                  Text(tip).font(.caption2).foregroundColor(AppTheme.muted)
+                                                  Text(pair).font(.subheadline.bold()).foregroundColor(pal.accent)
+                                                  Text(ex).font(.caption.bold()).foregroundColor(pal.ink)
+                                                  Text(tip).font(.caption2).foregroundColor(pal.muted)
                                               }
                                               Spacer()
                                               Button {
                                                   speaker.speak(ex.components(separatedBy: "/").first ?? ex, rate: SpeechSpeaker.slowRate)
                                               } label: {
                                                   Image(systemName: "speaker.wave.2.fill")
-                                                      .foregroundColor(AppTheme.accent)
+                                                      .foregroundColor(pal.accent)
                                               }
                                           }
+                                          .listRowBackground(pal.card)
                                       }
                                   }
 
                                   Section("6 quy tắc đánh vần (Phonics) cốt lõi") {
                                       ForEach(phonicsRules, id: \.0) { rule, ex, tip in
                                           VStack(alignment: .leading, spacing: 3) {
-                                              Text(rule).font(.subheadline.bold()).foregroundColor(AppTheme.blue)
-                                              Text("Ví dụ: \(ex)").font(.caption.bold())
-                                              Text(tip).font(.caption2).foregroundColor(AppTheme.muted)
+                                              Text(rule).font(.subheadline.bold()).foregroundColor(pal.accent)
+                                              Text("Ví dụ: \(ex)").font(.caption.bold()).foregroundColor(pal.ink)
+                                              Text(tip).font(.caption2).foregroundColor(pal.muted)
                                           }
+                                          .listRowBackground(pal.card)
                                       }
                                   }
                               } else {
@@ -2258,29 +2407,32 @@ workflows:
                                           VStack(alignment: .leading, spacing: 5) {
                                               Text(title)
                                                   .font(.subheadline.bold())
-                                                  .foregroundColor(AppTheme.accent)
+                                                  .foregroundColor(pal.accent)
                                               HStack {
                                                   Text(ex)
                                                       .font(.caption.bold())
-                                                      .foregroundColor(AppTheme.ink)
+                                                      .foregroundColor(pal.ink)
                                                   Spacer()
                                                   Button {
                                                       speaker.speak(ex, rate: SpeechSpeaker.normalRate)
                                                   } label: {
                                                       Image(systemName: "speaker.wave.2.fill")
-                                                          .foregroundColor(AppTheme.accent)
+                                                          .foregroundColor(pal.accent)
                                                   }
                                               }
                                               Text(note)
                                                   .font(.caption2)
-                                                  .foregroundColor(AppTheme.muted)
+                                                  .foregroundColor(pal.muted)
                                           }
                                           .padding(.vertical, 3)
+                                          .listRowBackground(pal.card)
                                       }
                                   }
                               }
                           }
+                          .scrollContentBackground(.hidden)
                       }
+                      .background(pal.bg)
                       .navigationTitle("Sổ tay Phản xạ nhanh")
                       .navigationBarTitleDisplayMode(.inline)
                       .toolbar {
@@ -2293,6 +2445,7 @@ workflows:
           }
 
           struct PhrasebookView: View {
+              @EnvironmentObject var store: WordStore
               @StateObject private var speaker = SpeechSpeaker.shared
               @StateObject private var checker = PronunciationChecker()
               @State private var selectedCategory: String = "Tất cả"
@@ -2312,6 +2465,7 @@ workflows:
               }
 
               var body: some View {
+                  let pal = store.palette
                   NavigationStack {
                       VStack(spacing: 0) {
                           ScrollView(.horizontal, showsIndicators: false) {
@@ -2323,15 +2477,16 @@ workflows:
                                       .font(.caption.bold())
                                       .padding(.horizontal, 12)
                                       .padding(.vertical, 7)
-                                      .background(selectedCategory == cat ? AppTheme.accent : Color.white)
-                                      .foregroundColor(selectedCategory == cat ? .white : AppTheme.ink)
+                                      .background(selectedCategory == cat ? pal.accent : pal.card)
+                                      .foregroundColor(selectedCategory == cat ? .white : pal.ink)
+                                      .overlay(RoundedRectangle(cornerRadius: 20).stroke(pal.border, lineWidth: selectedCategory == cat ? 0 : 1))
                                       .cornerRadius(20)
                                   }
                               }
                               .padding(.horizontal)
                               .padding(.vertical, 10)
                           }
-                          .background(AppTheme.bg)
+                          .background(pal.bg)
 
                           List(filteredPhrases) { phrase in
                               VStack(alignment: .leading, spacing: 8) {
@@ -2340,35 +2495,39 @@ workflows:
                                           .font(.caption2.bold())
                                           .padding(.horizontal, 7)
                                           .padding(.vertical, 3)
-                                          .background(AppTheme.accent.opacity(0.12))
-                                          .foregroundColor(AppTheme.accent)
+                                          .background(pal.accent.opacity(0.14))
+                                          .foregroundColor(pal.accent)
                                           .cornerRadius(5)
                                       Spacer()
                                       Text("#\(phrase.id)")
                                           .font(.caption2)
-                                          .foregroundColor(AppTheme.muted)
+                                          .foregroundColor(pal.muted)
                                   }
 
                                   Text(phrase.en)
                                       .font(.headline)
-                                      .foregroundColor(AppTheme.ink)
+                                      .foregroundColor(pal.ink)
 
                                   Text(phrase.ipa)
                                       .font(.caption.monospaced())
-                                      .foregroundColor(AppTheme.accent)
+                                      .foregroundColor(pal.accent)
 
                                   Text("Đọc bồi: \(phrase.phonetic)")
                                       .font(.caption.bold())
-                                      .foregroundColor(AppTheme.blue)
+                                      .foregroundColor(pal.ink)
+                                      .padding(.horizontal, 8)
+                                      .padding(.vertical, 4)
+                                      .background(pal.cardSub)
+                                      .cornerRadius(6)
 
                                   Text(phrase.vi)
-                                      .font(.subheadline)
-                                      .foregroundColor(AppTheme.green)
+                                      .font(.subheadline.bold())
+                                      .foregroundColor(pal.green)
 
                                   if !phrase.alternatives.isEmpty {
                                       Text("Thay thế nhanh: " + phrase.alternatives.joined(separator: " • "))
                                           .font(.caption2)
-                                          .foregroundColor(AppTheme.muted)
+                                          .foregroundColor(pal.muted)
                                   }
 
                                   HStack(spacing: 8) {
@@ -2377,9 +2536,10 @@ workflows:
                                       } label: {
                                           Label("Chậm", systemImage: "tortoise.fill")
                                               .font(.caption.bold())
+                                              .foregroundColor(pal.ink)
                                               .padding(.horizontal, 10)
                                               .padding(.vertical, 7)
-                                              .background(AppTheme.bg)
+                                              .background(pal.cardSub)
                                               .cornerRadius(8)
                                       }
                                       .buttonStyle(.plain)
@@ -2391,8 +2551,8 @@ workflows:
                                               .font(.caption.bold())
                                               .padding(.horizontal, 10)
                                               .padding(.vertical, 7)
-                                              .background(AppTheme.accent.opacity(0.15))
-                                              .foregroundColor(AppTheme.accent)
+                                              .background(pal.accent.opacity(0.15))
+                                              .foregroundColor(pal.accent)
                                               .cornerRadius(8)
                                       }
                                       .buttonStyle(.plain)
@@ -2406,8 +2566,8 @@ workflows:
                                               .font(.caption.bold())
                                               .padding(.horizontal, 10)
                                               .padding(.vertical, 7)
-                                              .background(recordingThis ? Color.red.opacity(0.16) : AppTheme.green.opacity(0.15))
-                                              .foregroundColor(recordingThis ? .red : AppTheme.green)
+                                              .background(recordingThis ? Color.red.opacity(0.16) : pal.green.opacity(0.15))
+                                              .foregroundColor(recordingThis ? .red : pal.green)
                                               .cornerRadius(8)
                                       }
                                       .buttonStyle(.plain)
@@ -2416,18 +2576,23 @@ workflows:
                                   if activePhraseID == phrase.id && !checker.feedbackMessage.isEmpty {
                                       Text(checker.feedbackMessage)
                                           .font(.caption)
-                                          .foregroundColor(AppTheme.ink)
+                                          .foregroundColor(pal.ink)
                                           .padding(8)
                                           .frame(maxWidth: .infinity, alignment: .leading)
-                                          .background(AppTheme.bg)
+                                          .background(pal.cardSub)
                                           .cornerRadius(8)
                                   }
                               }
                               .padding(.vertical, 6)
+                              .listRowBackground(pal.card)
                           }
+                          .scrollContentBackground(.hidden)
                           .listStyle(.insetGrouped)
+                          .background(pal.bg)
                       }
+                      .background(pal.bg.ignoresSafeArea())
                       .navigationTitle("44 Mẫu câu Giao tiếp")
+                      .toolbarBackground(pal.bg, for: .navigationBar)
                   }
               }
           }
@@ -2473,6 +2638,7 @@ workflows:
               ]
 
               var body: some View {
+                  let pal = store.palette
                   NavigationStack {
                       VStack(spacing: 0) {
                           VStack(spacing: 6) {
@@ -2483,11 +2649,12 @@ workflows:
 
                               Toggle("Chế độ Mất gốc (Câu ngắn 5–8 từ + Sửa lỗi)", isOn: $beginnerMode)
                                   .font(.caption.bold())
-                                  .tint(AppTheme.green)
+                                  .foregroundColor(pal.ink)
+                                  .tint(pal.green)
                           }
                           .padding(.horizontal)
                           .padding(.vertical, 6)
-                          .background(AppTheme.bg)
+                          .background(pal.bg)
 
                           ScrollViewReader { proxy in
                               ScrollView {
@@ -2501,7 +2668,7 @@ workflows:
                                               ProgressView()
                                               Text("Gia sư đang trả lời...")
                                                   .font(.caption)
-                                                  .foregroundColor(AppTheme.muted)
+                                                  .foregroundColor(pal.muted)
                                               Spacer()
                                           }
                                           .padding(.horizontal)
@@ -2510,7 +2677,7 @@ workflows:
                                   .padding()
                               }
                               .scrollDismissesKeyboard(.interactively)
-                              .background(AppTheme.bg)
+                              .background(pal.bg)
                               .onChange(of: messages.count) { _, _ in
                                   if let last = messages.last {
                                       withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
@@ -2524,23 +2691,24 @@ workflows:
                                   .foregroundColor(.red)
                                   .padding(.horizontal)
                                   .padding(.vertical, 4)
+                                  .background(pal.bg)
                           }
 
                           if voice.isRecording {
                               HStack {
                                   Text(voice.transcript.isEmpty ? "Đang nghe tiếng Anh..." : voice.transcript)
                                       .font(.caption)
-                                      .foregroundColor(AppTheme.ink)
+                                      .foregroundColor(pal.ink)
                                   Spacer()
                                   Button("Gửi ngay") {
                                       voice.stopAndCommit()
                                   }
                                   .font(.caption.bold())
-                                  .foregroundColor(AppTheme.green)
+                                  .foregroundColor(pal.green)
                               }
                               .padding(.horizontal)
                               .padding(.vertical, 6)
-                              .background(Color.red.opacity(0.08))
+                              .background(Color.red.opacity(0.12))
                           }
 
                           HStack(spacing: 8) {
@@ -2552,12 +2720,16 @@ workflows:
                               } label: {
                                   Image(systemName: voice.isRecording ? "stop.circle.fill" : "mic.fill")
                                       .font(.title3)
-                                      .foregroundColor(voice.isRecording ? .red : AppTheme.green)
+                                      .foregroundColor(voice.isRecording ? .red : pal.green)
                                       .padding(8)
                               }
 
                               TextField("Nhập câu tiếng Anh...", text: $inputText)
-                                  .textFieldStyle(.roundedBorder)
+                                  .padding(.horizontal, 10)
+                                  .padding(.vertical, 8)
+                                  .background(pal.cardSub)
+                                  .foregroundColor(pal.ink)
+                                  .cornerRadius(10)
                                   .onSubmit {
                                       sendMessage(inputText)
                                   }
@@ -2568,60 +2740,62 @@ workflows:
                                   Image(systemName: "paperplane.fill")
                                       .foregroundColor(.white)
                                       .padding(10)
-                                      .background(inputText.trimmingCharacters(in: .whitespaces).isEmpty ? Color.gray : AppTheme.accent)
+                                      .background(inputText.trimmingCharacters(in: .whitespaces).isEmpty ? pal.muted : pal.accent)
                                       .cornerRadius(10)
                               }
                               .disabled(inputText.trimmingCharacters(in: .whitespaces).isEmpty || isLoading)
                           }
                           .padding(.horizontal)
                           .padding(.vertical, 8)
-                          .background(Color.white)
+                          .background(pal.card)
                       }
+                      .background(pal.bg.ignoresSafeArea())
                       .navigationTitle("Gia sư AI")
                       .navigationBarTitleDisplayMode(.inline)
+                      .toolbarBackground(pal.bg, for: .navigationBar)
                   }
               }
 
               private func chatBubble(_ msg: ChatMessage) -> some View {
-                  VStack(alignment: msg.isUser ? .trailing : .leading, spacing: 6) {
-                      HStack {
-                          if msg.isUser { Spacer() }
-                          VStack(alignment: .leading, spacing: 6) {
-                              Text(msg.text)
-                                  .font(.subheadline)
-                                  .foregroundColor(msg.isUser ? .white : AppTheme.ink)
+                  let pal = store.palette
+                  return HStack {
+                      if msg.isUser { Spacer() }
+                      VStack(alignment: .leading, spacing: 6) {
+                          Text(msg.text)
+                              .font(.subheadline)
+                              .foregroundColor(msg.isUser ? .white : pal.ink)
 
-                              if let vi = msg.viTranslation, !vi.isEmpty {
-                                  Text(vi)
-                                      .font(.caption)
-                                      .foregroundColor(msg.isUser ? .white.opacity(0.85) : AppTheme.muted)
-                              }
+                          if let vi = msg.viTranslation, !vi.isEmpty {
+                              Text(vi)
+                                  .font(.caption)
+                                  .foregroundColor(msg.isUser ? .white.opacity(0.85) : pal.muted)
+                          }
 
-                              if !msg.isUser {
-                                  HStack(spacing: 12) {
+                          if !msg.isUser {
+                              HStack(spacing: 12) {
+                                  Button {
+                                      speaker.speak(msg.text, rate: SpeechSpeaker.normalRate)
+                                  } label: {
+                                      Label("Nghe", systemImage: "speaker.wave.2.fill")
+                                          .font(.caption2.bold())
+                                  }
+                                  if let hint = msg.suggestion, !hint.isEmpty {
                                       Button {
-                                          speaker.speak(msg.text, rate: SpeechSpeaker.normalRate)
+                                          inputText = hint
                                       } label: {
-                                          Label("Nghe", systemImage: "speaker.wave.2.fill")
+                                          Label("Gợi ý trả lời", systemImage: "lightbulb.fill")
                                               .font(.caption2.bold())
                                       }
-                                      if let hint = msg.suggestion, !hint.isEmpty {
-                                          Button {
-                                              inputText = hint
-                                          } label: {
-                                              Label("Gợi ý trả lời", systemImage: "lightbulb.fill")
-                                                  .font(.caption2.bold())
-                                          }
-                                      }
                                   }
-                                  .foregroundColor(AppTheme.accent)
                               }
+                              .foregroundColor(pal.accent)
                           }
-                          .padding(12)
-                          .background(msg.isUser ? AppTheme.accent : Color.white)
-                          .cornerRadius(14)
-                          if !msg.isUser { Spacer() }
                       }
+                      .padding(12)
+                      .background(msg.isUser ? pal.accent : pal.card)
+                      .overlay(RoundedRectangle(cornerRadius: 14).stroke(msg.isUser ? Color.clear : pal.border, lineWidth: 1))
+                      .cornerRadius(14)
+                      if !msg.isUser { Spacer() }
                   }
               }
 
@@ -2720,12 +2894,61 @@ workflows:
               }
           }
 
-          struct NotebookTabView: View {
+          struct PracticeTabView: View {
+              @EnvironmentObject var store: WordStore
+              @Binding var selectedTab: Int
+              @State private var subTab: Int = 0
+              @State private var showAddSheet = false
+
+              var body: some View {
+                  let pal = store.palette
+                  NavigationStack {
+                      VStack(spacing: 0) {
+                          Picker("Chế độ luyện tập", selection: $subTab) {
+                              Text("🎯 Quiz & Thống kê").tag(0)
+                              Text("📋 Sổ tay (\(store.allWords.count))").tag(1)
+                          }
+                          .pickerStyle(.segmented)
+                          .padding(.horizontal)
+                          .padding(.vertical, 8)
+                          .background(pal.bg)
+
+                          if subTab == 0 {
+                              StatsAndQuizContent()
+                          } else {
+                              NotebookListContent(selectedTab: $selectedTab)
+                          }
+                      }
+                      .background(pal.bg.ignoresSafeArea())
+                      .navigationTitle(subTab == 0 ? "Luyện tập & Quiz" : "Sổ tay Từ vựng")
+                      .navigationBarTitleDisplayMode(.inline)
+                      .toolbarBackground(pal.bg, for: .navigationBar)
+                      .toolbar {
+                          if subTab == 1 {
+                              ToolbarItem(placement: .topBarTrailing) {
+                                  Button {
+                                      showAddSheet = true
+                                  } label: {
+                                      Image(systemName: "plus.circle.fill")
+                                          .foregroundColor(pal.accent)
+                                  }
+                              }
+                          }
+                      }
+                      .sheet(isPresented: $showAddSheet) {
+                          AddCustomWordSheet()
+                              .environmentObject(store)
+                              .preferredColorScheme(store.selectedTheme.colorScheme)
+                      }
+                  }
+              }
+          }
+
+          struct NotebookListContent: View {
               @EnvironmentObject var store: WordStore
               @Binding var selectedTab: Int
               @State private var searchText: String = ""
               @State private var filterMastered: Int = 0
-              @State private var showAddSheet = false
 
               private var filteredWords: [WordItem] {
                   store.allWords.filter { item in
@@ -2740,66 +2963,56 @@ workflows:
               }
 
               var body: some View {
-                  NavigationStack {
-                      VStack(spacing: 0) {
-                          Picker("Lọc", selection: $filterMastered) {
-                              Text("Tất cả (\(store.allWords.count))").tag(0)
-                              Text("Đã thuộc (\(store.masteredIDs.count))").tag(1)
-                              Text("Chưa thuộc").tag(2)
-                          }
-                          .pickerStyle(.segmented)
-                          .padding(.horizontal)
-                          .padding(.vertical, 8)
+                  let pal = store.palette
+                  VStack(spacing: 0) {
+                      Picker("Lọc", selection: $filterMastered) {
+                          Text("Tất cả (\(store.allWords.count))").tag(0)
+                          Text("Đã thuộc (\(store.masteredIDs.count))").tag(1)
+                          Text("Chưa thuộc").tag(2)
+                      }
+                      .pickerStyle(.segmented)
+                      .padding(.horizontal)
+                      .padding(.bottom, 8)
+                      .background(pal.bg)
 
-                          List(filteredWords) { item in
-                              Button {
-                                  store.selectWord(id: item.id)
-                                  selectedTab = 0
-                              } label: {
-                                  HStack {
-                                      VStack(alignment: .leading, spacing: 3) {
-                                          HStack(spacing: 6) {
-                                              Text(item.word)
-                                                  .font(.headline)
-                                                  .foregroundColor(AppTheme.ink)
-                                              Text(item.grammarTag)
-                                                  .font(.caption2.bold())
-                                                  .padding(.horizontal, 6)
-                                                  .padding(.vertical, 2)
-                                                  .background(AppTheme.accent.opacity(0.12))
-                                                  .foregroundColor(AppTheme.accent)
-                                                  .cornerRadius(4)
-                                          }
-                                          Text("\(item.ipa)  •  \(item.vietnamesePhonetic)")
-                                              .font(.caption)
-                                              .foregroundColor(AppTheme.blue)
-                                          Text(item.vi)
-                                              .font(.subheadline)
-                                              .foregroundColor(AppTheme.green)
+                      List(filteredWords) { item in
+                          Button {
+                              store.selectWord(id: item.id)
+                              selectedTab = 0
+                          } label: {
+                              HStack {
+                                  VStack(alignment: .leading, spacing: 3) {
+                                      HStack(spacing: 6) {
+                                          Text(item.word)
+                                              .font(.headline)
+                                              .foregroundColor(pal.ink)
+                                          Text(item.grammarTag)
+                                              .font(.caption2.bold())
+                                              .padding(.horizontal, 6)
+                                              .padding(.vertical, 2)
+                                              .background(pal.accent.opacity(0.14))
+                                              .foregroundColor(pal.accent)
+                                              .cornerRadius(4)
                                       }
-                                      Spacer()
-                                      if store.masteredIDs.contains(item.id) {
-                                          Image(systemName: "checkmark.circle.fill")
-                                              .foregroundColor(AppTheme.green)
-                                      }
+                                      Text("\(item.ipa)  •  \(item.vietnamesePhonetic)")
+                                          .font(.caption)
+                                          .foregroundColor(pal.muted)
+                                      Text(item.vi)
+                                          .font(.subheadline.bold())
+                                          .foregroundColor(pal.green)
+                                  }
+                                  Spacer()
+                                  if store.masteredIDs.contains(item.id) {
+                                      Image(systemName: "checkmark.circle.fill")
+                                          .foregroundColor(pal.green)
                                   }
                               }
                           }
-                          .searchable(text: $searchText, prompt: "Tìm từ tiếng Anh hoặc tiếng Việt...")
+                          .listRowBackground(pal.card)
                       }
-                      .navigationTitle("Sổ tay Từ vựng")
-                      .toolbar {
-                          ToolbarItem(placement: .topBarTrailing) {
-                              Button {
-                                  showAddSheet = true
-                              } label: {
-                                  Image(systemName: "plus.circle.fill")
-                              }
-                          }
-                      }
-                      .sheet(isPresented: $showAddSheet) {
-                          AddCustomWordSheet().environmentObject(store)
-                      }
+                      .scrollContentBackground(.hidden)
+                      .background(pal.bg)
+                      .searchable(text: $searchText, prompt: "Tìm từ tiếng Anh hoặc tiếng Việt...")
                   }
               }
           }
@@ -2815,16 +3028,19 @@ workflows:
               private let posOptions = ["Danh từ", "Động từ", "Tính từ", "Trạng từ", "Cụm từ"]
 
               var body: some View {
+                  let pal = store.palette
                   NavigationStack {
                       Form {
-                          TextField("Từ tiếng Anh (VD: Quotation)", text: $word)
-                          TextField("Phiên âm IPA (tùy chọn)", text: $ipa)
-                          TextField("Nghĩa tiếng Việt", text: $vi)
+                          TextField("Từ tiếng Anh (VD: Quotation)", text: $word).listRowBackground(pal.card)
+                          TextField("Phiên âm IPA (tùy chọn)", text: $ipa).listRowBackground(pal.card)
+                          TextField("Nghĩa tiếng Việt", text: $vi).listRowBackground(pal.card)
                           Picker("Từ loại", selection: $pos) {
                               ForEach(posOptions, id: \.self) { Text($0) }
-                          }
-                          TextField("Câu ví dụ ngắn", text: $ex)
+                          }.listRowBackground(pal.card)
+                          TextField("Câu ví dụ ngắn", text: $ex).listRowBackground(pal.card)
                       }
+                      .scrollContentBackground(.hidden)
+                      .background(pal.bg)
                       .navigationTitle("Thêm từ mới")
                       .toolbar {
                           ToolbarItem(placement: .cancellationAction) {
@@ -2858,7 +3074,7 @@ workflows:
               }
           }
 
-          struct StatsTabView: View {
+          struct StatsAndQuizContent: View {
               @EnvironmentObject var store: WordStore
               @StateObject private var speaker = SpeechSpeaker.shared
 
@@ -2875,61 +3091,65 @@ workflows:
               @State private var quizTotalCount: Int = 0
 
               var body: some View {
-                  NavigationStack {
-                      ScrollView {
-                          VStack(spacing: 16) {
-                              summaryCard
-                              quizSection
-                          }
-                          .padding()
+                  let pal = store.palette
+                  ScrollView {
+                      VStack(spacing: 14) {
+                          summaryCard
+                          quizSection
                       }
-                      .background(AppTheme.bg.ignoresSafeArea())
-                      .navigationTitle("Thống kê & Quiz")
-                      .onAppear {
-                          if quizQuestion == nil {
-                              generateQuiz(autoSpeak: false)
-                          }
+                      .padding()
+                  }
+                  .background(pal.bg)
+                  .onAppear {
+                      if quizQuestion == nil {
+                          generateQuiz(autoSpeak: false)
                       }
                   }
               }
 
               private var summaryCard: some View {
+                  let pal = store.palette
                   let total = max(1, store.allWords.count)
                   let mastered = store.masteredIDs.count
                   let due = store.dueReviewWords.count
                   return VStack(alignment: .leading, spacing: 10) {
                       Text("Tiến độ của bạn")
                           .font(.headline)
+                          .foregroundColor(pal.ink)
                       ProgressView(value: Double(mastered), total: Double(total))
-                          .tint(AppTheme.green)
+                          .tint(pal.green)
                       HStack {
                           Label("\(mastered)/\(total) từ đã thuộc", systemImage: "checkmark.seal.fill")
-                              .foregroundColor(AppTheme.green)
+                              .foregroundColor(pal.green)
                           Spacer()
                           Label("\(due) từ cần ôn", systemImage: "clock.fill")
-                              .foregroundColor(.orange)
+                              .foregroundColor(pal.accent)
                       }
                       .font(.caption.bold())
                   }
                   .padding()
-                  .background(Color.white)
+                  .background(pal.card)
+                  .overlay(RoundedRectangle(cornerRadius: 14).stroke(pal.border, lineWidth: 1))
                   .cornerRadius(14)
               }
 
               private var quizSection: some View {
-                  VStack(alignment: .leading, spacing: 12) {
+                  let pal = store.palette
+                  return VStack(alignment: .leading, spacing: 12) {
                       HStack {
                           Text("Kiểm tra nhanh (Quiz)")
                               .font(.headline)
+                              .foregroundColor(pal.ink)
                           Spacer()
                           Text("Đúng: \(quizCorrectCount)/\(quizTotalCount)")
                               .font(.caption.bold())
-                              .foregroundColor(AppTheme.green)
+                              .foregroundColor(pal.green)
                       }
 
                       Toggle("Ưu tiên từ trong các bài đã học", isOn: $onlyLearnedScope)
                           .font(.caption.bold())
-                          .tint(AppTheme.accent)
+                          .foregroundColor(pal.ink)
+                          .tint(pal.accent)
                           .onChange(of: onlyLearnedScope) { _, _ in
                               generateQuiz(autoSpeak: false)
                           }
@@ -2944,8 +3164,8 @@ workflows:
                                   .font(.caption.bold())
                                   .padding(.horizontal, 12)
                                   .padding(.vertical, 7)
-                                  .background(quizMode == m ? AppTheme.accent : AppTheme.bg)
-                                  .foregroundColor(quizMode == m ? .white : AppTheme.ink)
+                                  .background(quizMode == m ? pal.accent : pal.cardSub)
+                                  .foregroundColor(quizMode == m ? .white : pal.ink)
                                   .cornerRadius(20)
                               }
                           }
@@ -2962,8 +3182,8 @@ workflows:
                                               .font(.subheadline.bold())
                                               .frame(maxWidth: .infinity)
                                               .padding(.vertical, 11)
-                                              .background(AppTheme.accent.opacity(0.15))
-                                              .foregroundColor(AppTheme.accent)
+                                              .background(pal.accent.opacity(0.15))
+                                              .foregroundColor(pal.accent)
                                               .cornerRadius(10)
                                       }
                                       Button {
@@ -2973,22 +3193,22 @@ workflows:
                                               .font(.subheadline.bold())
                                               .padding(.horizontal, 14)
                                               .padding(.vertical, 11)
-                                              .background(AppTheme.bg)
-                                              .foregroundColor(AppTheme.ink)
+                                              .background(pal.cardSub)
+                                              .foregroundColor(pal.ink)
                                               .cornerRadius(10)
                                       }
                                   }
                               } else if quizMode == .meaningToWord {
                                   Text(q.vi)
                                       .font(.title3.bold())
-                                      .foregroundColor(AppTheme.green)
+                                      .foregroundColor(pal.green)
                               } else {
                                   Text(q.word)
                                       .font(.title2.bold())
-                                      .foregroundColor(AppTheme.ink)
+                                      .foregroundColor(pal.ink)
                                   Text(q.ipa)
                                       .font(.caption.monospaced())
-                                      .foregroundColor(AppTheme.muted)
+                                      .foregroundColor(pal.muted)
                               }
 
                               if quizMode == .dictation {
@@ -2998,32 +3218,39 @@ workflows:
                               }
                           }
                           .padding()
-                          .background(Color.white)
+                          .background(pal.card)
+                          .overlay(RoundedRectangle(cornerRadius: 14).stroke(pal.border, lineWidth: 1))
                           .cornerRadius(14)
                       }
                   }
                   .padding()
-                  .background(Color.white.opacity(0.7))
+                  .background(pal.card.opacity(0.75))
+                  .overlay(RoundedRectangle(cornerRadius: 16).stroke(pal.border, lineWidth: 1))
                   .cornerRadius(16)
               }
 
               private func dictationView(for q: WordItem) -> some View {
-                  VStack(alignment: .leading, spacing: 10) {
+                  let pal = store.palette
+                  return VStack(alignment: .leading, spacing: 10) {
                       Text("Nghĩa gợi ý: \(q.vi)")
                           .font(.caption.bold())
-                          .foregroundColor(AppTheme.muted)
+                          .foregroundColor(pal.muted)
 
                       if showSpellingHint {
                           let firstChar = String(q.word.prefix(1))
                           Text("Gợi ý: Bắt đầu bằng '\(firstChar)...' (\(q.word.count) ký tự)")
                               .font(.caption.bold())
-                              .foregroundColor(AppTheme.blue)
+                              .foregroundColor(pal.accent)
                       }
 
                       TextField("Gõ lại từ tiếng Anh bạn nghe được...", text: $dictationInput)
                           .textInputAutocapitalization(.never)
                           .autocorrectionDisabled()
-                          .textFieldStyle(.roundedBorder)
+                          .padding(.horizontal, 10)
+                          .padding(.vertical, 9)
+                          .background(pal.cardSub)
+                          .foregroundColor(pal.ink)
+                          .cornerRadius(10)
                           .disabled(dictationChecked)
 
                       if !dictationChecked {
@@ -3032,7 +3259,7 @@ workflows:
                                   showSpellingHint = true
                               }
                               .font(.caption.bold())
-                              .foregroundColor(AppTheme.blue)
+                              .foregroundColor(pal.accent)
 
                               Spacer()
 
@@ -3052,7 +3279,7 @@ workflows:
                               .font(.subheadline.bold())
                               .padding(.horizontal, 16)
                               .padding(.vertical, 8)
-                              .background(AppTheme.accent)
+                              .background(pal.accent)
                               .foregroundColor(.white)
                               .cornerRadius(10)
                               .disabled(dictationInput.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -3060,7 +3287,7 @@ workflows:
                       } else {
                           Text(dictationCorrect ? "Chính xác! Từ đúng là \"\(q.word)\"." : "Chưa đúng. Đáp án đúng là: \(q.word) (\(q.ipa))")
                               .font(.subheadline.bold())
-                              .foregroundColor(dictationCorrect ? AppTheme.green : .red)
+                              .foregroundColor(dictationCorrect ? pal.green : .red)
 
                           Button("Câu tiếp theo →") {
                               generateQuiz(autoSpeak: true)
@@ -3068,7 +3295,7 @@ workflows:
                           .font(.subheadline.bold())
                           .frame(maxWidth: .infinity)
                           .padding(.vertical, 10)
-                          .background(AppTheme.accent)
+                          .background(pal.accent)
                           .foregroundColor(.white)
                           .cornerRadius(10)
                       }
@@ -3076,15 +3303,16 @@ workflows:
               }
 
               private func multipleChoiceView(for q: WordItem) -> some View {
-                  VStack(spacing: 8) {
+                  let pal = store.palette
+                  return VStack(spacing: 8) {
                       ForEach(quizOptions) { opt in
                           let isSelected = selectedOptionID == opt.id
                           let isRight = opt.id == q.id
                           let bgColor: Color = {
-                              guard selectedOptionID != nil else { return AppTheme.bg }
-                              if isRight { return AppTheme.green.opacity(0.2) }
+                              guard selectedOptionID != nil else { return pal.cardSub }
+                              if isRight { return pal.green.opacity(0.2) }
                               if isSelected { return Color.red.opacity(0.2) }
-                              return AppTheme.bg
+                              return pal.cardSub
                           }()
 
                           Button {
@@ -3101,10 +3329,10 @@ workflows:
                               HStack {
                                   Text(quizMode == .meaningToWord ? opt.word : opt.vi)
                                       .font(.subheadline.bold())
-                                      .foregroundColor(AppTheme.ink)
+                                      .foregroundColor(pal.ink)
                                   Spacer()
                                   if selectedOptionID != nil && isRight {
-                                      Image(systemName: "checkmark.circle.fill").foregroundColor(AppTheme.green)
+                                      Image(systemName: "checkmark.circle.fill").foregroundColor(pal.green)
                                   } else if selectedOptionID != nil && isSelected {
                                       Image(systemName: "xmark.circle.fill").foregroundColor(.red)
                                   }
@@ -3122,7 +3350,7 @@ workflows:
                           .font(.subheadline.bold())
                           .frame(maxWidth: .infinity)
                           .padding(.vertical, 10)
-                          .background(AppTheme.accent)
+                          .background(pal.accent)
                           .foregroundColor(.white)
                           .cornerRadius(10)
                           .padding(.top, 4)
@@ -3172,8 +3400,8 @@ workflows:
               @State private var showBackupAlert = false
 
               private var appVersionText: String {
-                  let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.5.1"
-                  let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "9"
+                  let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.6.1"
+                  let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "11"
                   return "\(ver) (Build \(build))"
               }
 
@@ -3183,13 +3411,70 @@ workflows:
                   return "LexiNote_Backup_\(f.string(from: Date())).json"
               }
 
+              private var lastAutoBackupText: String {
+                  guard let d = store.lastAutoBackupDate else { return "Chưa có bản tự động" }
+                  let f = DateFormatter()
+                  f.dateFormat = "HH:mm dd/MM/yyyy"
+                  return f.string(from: d)
+              }
+
               var body: some View {
+                  let pal = store.palette
                   NavigationStack {
                       Form {
                           Section(
-                              header: Text("Sao lưu & Khôi phục (Chống mất dữ liệu 7 ngày)"),
-                              footer: Text("Khi cài lại app bằng Sideloadly, hãy chọn 'Khôi phục từ bản sao lưu' và trỏ tới file .json bạn đã lưu để giữ nguyên tiến độ học, SRS và từ tự thêm. File sao lưu không chứa API Key.")
+                              header: Text("Giao diện ứng dụng (Theme)"),
+                              footer: Text("Đồng bộ màu sắc toàn bộ Sổ tay, Mẫu câu, Quiz & Cài đặt.")
                           ) {
+                              LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                                  ForEach(LexiNoteTheme.allCases, id: \.self) { theme in
+                                      let selected = store.selectedTheme == theme
+                                      Button {
+                                          store.selectedTheme = theme
+                                      } label: {
+                                          Text(theme.title)
+                                              .font(.caption.bold())
+                                              .frame(maxWidth: .infinity)
+                                              .padding(.vertical, 10)
+                                              .background(selected ? pal.accent : pal.cardSub)
+                                              .foregroundColor(selected ? .white : pal.ink)
+                                              .cornerRadius(10)
+                                      }
+                                      .buttonStyle(.plain)
+                                  }
+                              }
+                              .padding(.vertical, 4)
+                              .listRowBackground(pal.card)
+                          }
+
+                          Section(
+                              header: Text("Sao lưu & Tự động sao lưu (7 ngày)"),
+                              footer: Text("Bản tự động lưu tại Tệp → Trên iPhone → LexiNote/LexiNote_AutoBackup.json. Trước khi xóa app cài lại, nên bấm 'Xuất bản sao lưu' lưu thêm 1 bản ra iCloud Drive.")
+                          ) {
+                              Toggle("Tự động sao lưu (.json)", isOn: $store.autoBackupEnabled)
+                                  .tint(pal.green)
+                                  .listRowBackground(pal.card)
+
+                              if store.autoBackupEnabled {
+                                  Picker("Tần suất tự động", selection: $store.autoBackupFrequency) {
+                                      ForEach(AutoBackupFrequency.allCases, id: \.self) { f in
+                                          Text(f.title).tag(f)
+                                      }
+                                  }
+                                  .listRowBackground(pal.card)
+
+                                  HStack {
+                                      Text("Sao lưu tự động gần nhất")
+                                          .font(.caption)
+                                          .foregroundColor(pal.muted)
+                                      Spacer()
+                                      Text(lastAutoBackupText)
+                                          .font(.caption.bold())
+                                          .foregroundColor(pal.ink)
+                                  }
+                                  .listRowBackground(pal.card)
+                              }
+
                               Button {
                                   if let data = store.exportBackupData() {
                                       backupDocument = BackupFileDocument(data: data)
@@ -3197,14 +3482,34 @@ workflows:
                                   }
                               } label: {
                                   Label("Xuất bản sao lưu (.json)", systemImage: "square.and.arrow.up")
-                                      .foregroundColor(AppTheme.accent)
+                                      .foregroundColor(pal.accent)
                               }
+                              .listRowBackground(pal.card)
 
                               Button {
                                   showImporter = true
                               } label: {
-                                  Label("Khôi phục từ bản sao lưu", systemImage: "square.and.arrow.down")
-                                      .foregroundColor(AppTheme.green)
+                                  Label("Khôi phục từ file sao lưu (.json)", systemImage: "square.and.arrow.down")
+                                      .foregroundColor(pal.green)
+                              }
+                              .listRowBackground(pal.card)
+
+                              if store.hasLocalAutoBackup {
+                                  Button {
+                                      switch store.restoreFromAutoBackup() {
+                                      case .success(let stats):
+                                          backupAlertTitle = "Khôi phục thành công!"
+                                          backupAlertMessage = "Đã khôi phục \(stats.mastered) từ đã thuộc, \(stats.reviews) lịch ôn SRS và \(stats.custom) từ tự thêm từ bản tự động."
+                                      case .failure(let err):
+                                          backupAlertTitle = "Lỗi khôi phục"
+                                          backupAlertMessage = err.localizedDescription
+                                      }
+                                      showBackupAlert = true
+                                  } label: {
+                                      Label("Khôi phục nhanh từ bản tự động trên máy", systemImage: "clock.arrow.circlepath")
+                                          .foregroundColor(pal.ink)
+                                  }
+                                  .listRowBackground(pal.card)
                               }
                           }
 
@@ -3213,14 +3518,18 @@ workflows:
                               footer: Text("API Key được lưu an toàn trong iOS Keychain trên máy, không đưa vào file sao lưu.")
                           ) {
                               SecureField("Dán Gemini API Key...", text: $apiKeyInput)
+                                  .listRowBackground(pal.card)
                               Button("Lưu API Key") {
                                   store.geminiAPIKey = apiKeyInput
                                   savedBanner = true
                               }
+                              .foregroundColor(pal.accent)
+                              .listRowBackground(pal.card)
                               if savedBanner {
                                   Text("Đã lưu API Key vào Keychain!")
                                       .font(.caption)
-                                      .foregroundColor(AppTheme.green)
+                                      .foregroundColor(pal.green)
+                                      .listRowBackground(pal.card)
                               }
                           }
 
@@ -3228,22 +3537,25 @@ workflows:
                               HStack {
                                   Text("Ứng dụng")
                                   Spacer()
-                                  Text("LexiNote").foregroundColor(AppTheme.muted)
-                              }
+                                  Text("LexiNote").foregroundColor(pal.muted)
+                              }.listRowBackground(pal.card)
                               HStack {
                                   Text("Phiên bản")
                                   Spacer()
-                                  Text(appVersionText).foregroundColor(AppTheme.muted)
-                              }
+                                  Text(appVersionText).foregroundColor(pal.muted)
+                              }.listRowBackground(pal.card)
                               HStack {
                                   Text("Từ đã thuộc")
                                   Spacer()
                                   Text("\(store.masteredIDs.count) / \(store.allWords.count)")
-                                      .foregroundColor(AppTheme.muted)
-                              }
+                                      .foregroundColor(pal.muted)
+                              }.listRowBackground(pal.card)
                           }
                       }
+                      .scrollContentBackground(.hidden)
+                      .background(pal.bg)
                       .navigationTitle("Cài đặt")
+                      .toolbarBackground(pal.bg, for: .navigationBar)
                       .onAppear {
                           apiKeyInput = store.geminiAPIKey
                       }
@@ -3320,21 +3632,37 @@ workflows:
           struct WordEntry: TimelineEntry {
               let date: Date
               let item: WordItem
+              let theme: LexiNoteTheme
           }
 
           struct WordProvider: TimelineProvider {
+              private let suiteName = "group.com.tuvung1000.shared"
+
               func placeholder(in context: Context) -> WordEntry {
-                  WordEntry(date: Date(), item: WordItem(id: 1, word: "Hello", ipa: "/həˈloʊ/", vi: "Xin chào", ex: "Hello, how are you?"))
+                  WordEntry(
+                      date: Date(),
+                      item: WordItem(id: 1, word: "Hello", ipa: "/həˈloʊ/", vi: "Xin chào", ex: "Hello, how are you?"),
+                      theme: loadTheme()
+                  )
               }
 
               func getSnapshot(in context: Context, completion: @escaping (WordEntry) -> Void) {
-                  completion(WordEntry(date: Date(), item: loadRandomWord()))
+                  completion(WordEntry(date: Date(), item: loadRandomWord(), theme: loadTheme()))
               }
 
               func getTimeline(in context: Context, completion: @escaping (Timeline<WordEntry>) -> Void) {
-                  let entry = WordEntry(date: Date(), item: loadRandomWord())
+                  let entry = WordEntry(date: Date(), item: loadRandomWord(), theme: loadTheme())
                   let next = Calendar.current.date(byAdding: .hour, value: 2, to: Date()) ?? Date().addingTimeInterval(7200)
                   completion(Timeline(entries: [entry], policy: .after(next)))
+              }
+
+              private func loadTheme() -> LexiNoteTheme {
+                  let defaults = UserDefaults(suiteName: suiteName)
+                  if let raw = defaults?.string(forKey: "selected_theme_v1"),
+                     let t = LexiNoteTheme(rawValue: raw) {
+                      return t
+                  }
+                  return .paper
               }
 
               private func loadRandomWord() -> WordItem {
@@ -3344,7 +3672,11 @@ workflows:
                      let decoded = try? JSONDecoder().decode([WordItem].self, from: data) {
                       words = decoded
                   }
-                  let defaults = UserDefaults(suiteName: "group.com.tuvung1000.shared")
+                  let defaults = UserDefaults(suiteName: suiteName)
+                  if let customData = defaults?.data(forKey: "custom_words_v1"),
+                     let custom = try? JSONDecoder().decode([WordItem].self, from: customData) {
+                      words += custom
+                  }
                   let mastered = Set(defaults?.array(forKey: "mastered_word_ids_v1") as? [Int] ?? [])
                   let pool = words.filter { !mastered.contains($0.id) }
                   return (pool.isEmpty ? words : pool).randomElement()
@@ -3357,60 +3689,120 @@ workflows:
               var entry: WordEntry
 
               var body: some View {
+                  let pal = entry.theme.palette
                   switch family {
+                  case .accessoryInline:
+                      Text("\(entry.item.word) — \(entry.item.vi)")
                   case .accessoryRectangular:
                       VStack(alignment: .leading, spacing: 2) {
-                          Text(entry.item.word).font(.headline).bold()
-                          Text(entry.item.ipa).font(.caption2)
-                          Text(entry.item.vi).font(.caption).lineLimit(1)
+                          HStack(spacing: 4) {
+                              Text(entry.item.word)
+                                  .font(.headline.bold())
+                                  .lineLimit(1)
+                                  .widgetAccentable()
+                              Text("• \(entry.item.grammarTag)")
+                                  .font(.caption2)
+                                  .opacity(0.8)
+                                  .lineLimit(1)
+                          }
+                          Text(entry.item.vietnamesePhonetic)
+                              .font(.caption2.bold())
+                              .opacity(0.9)
+                              .lineLimit(1)
+                          Text(entry.item.vi)
+                              .font(.caption)
+                              .lineLimit(1)
                       }
                   case .systemSmall:
-                      VStack(alignment: .leading, spacing: 4) {
+                      VStack(alignment: .leading, spacing: 5) {
                           HStack {
                               Text(entry.item.grammarTag)
                                   .font(.system(size: 10, weight: .bold))
-                                  .foregroundColor(.orange)
+                                  .padding(.horizontal, 6)
+                                  .padding(.vertical, 2)
+                                  .background(pal.accent.opacity(0.15))
+                                  .foregroundColor(pal.accent)
+                                  .cornerRadius(4)
                               Spacer()
                               if let url = URL(string: "tuvung1000://speak?id=\(entry.item.id)") {
                                   Link(destination: url) {
                                       Image(systemName: "speaker.wave.2.fill")
                                           .font(.caption)
-                                          .foregroundColor(.orange)
+                                          .foregroundColor(pal.accent)
                                   }
                               }
                           }
-                          Text(entry.item.word).font(.headline).bold().lineLimit(1)
-                          Text(entry.item.vietnamesePhonetic).font(.caption2.bold()).foregroundColor(.blue).lineLimit(1)
-                          Text(entry.item.vi).font(.caption).foregroundColor(.secondary).lineLimit(2)
+                          Text(entry.item.word)
+                              .font(.title3.bold())
+                              .foregroundColor(pal.ink)
+                              .lineLimit(1)
+                              .minimumScaleFactor(0.75)
+                          Text(entry.item.vietnamesePhonetic)
+                              .font(.caption2.bold())
+                              .foregroundColor(pal.muted)
+                              .lineLimit(1)
+                          Spacer(minLength: 0)
+                          Text(entry.item.vi)
+                              .font(.caption.bold())
+                              .foregroundColor(pal.green)
+                              .lineLimit(2)
                       }
                       .padding(2)
                   default:
                       VStack(alignment: .leading, spacing: 6) {
-                          HStack {
+                          HStack(spacing: 8) {
                               Text("#\(entry.item.id) • \(entry.item.grammarTag)")
                                   .font(.caption2.bold())
-                                  .foregroundColor(.orange)
+                                  .padding(.horizontal, 7)
+                                  .padding(.vertical, 3)
+                                  .background(pal.accent.opacity(0.15))
+                                  .foregroundColor(pal.accent)
+                                  .cornerRadius(5)
                               Spacer()
                               if let url = URL(string: "tuvung1000://speak?id=\(entry.item.id)") {
                                   Link(destination: url) {
                                       Image(systemName: "speaker.wave.2.fill")
-                                          .foregroundColor(.orange)
+                                          .font(.subheadline)
+                                          .foregroundColor(pal.accent)
                                   }
                               }
                               Button(intent: NextWordIntent()) {
                                   Image(systemName: "arrow.triangle.2.circlepath")
-                                      .foregroundColor(.secondary)
+                                      .font(.subheadline)
+                                      .foregroundColor(pal.muted)
                               }
                               .buttonStyle(.plain)
                           }
-                          Text(entry.item.word).font(.title3.bold())
-                          Text("\(entry.item.ipa)  •  \(entry.item.vietnamesePhonetic)")
-                              .font(.caption)
-                              .foregroundColor(.blue)
-                              .lineLimit(1)
+
+                          HStack(alignment: .firstTextBaseline, spacing: 8) {
+                              Text(entry.item.word)
+                                  .font(.title2.bold())
+                                  .foregroundColor(pal.ink)
+                                  .lineLimit(1)
+                              Text(entry.item.ipa)
+                                  .font(.caption.monospaced())
+                                  .foregroundColor(pal.accent)
+                                  .lineLimit(1)
+                              Spacer()
+                              Text(entry.item.vietnamesePhonetic)
+                                  .font(.caption2.bold())
+                                  .padding(.horizontal, 6)
+                                  .padding(.vertical, 2)
+                                  .background(pal.cardSub)
+                                  .foregroundColor(pal.ink)
+                                  .cornerRadius(5)
+                                  .lineLimit(1)
+                          }
+
                           Text(entry.item.vi)
                               .font(.subheadline.bold())
-                              .foregroundColor(.green)
+                              .foregroundColor(pal.green)
+                              .lineLimit(1)
+
+                          Text(entry.item.ex)
+                              .font(.caption)
+                              .italic()
+                              .foregroundColor(pal.muted)
                               .lineLimit(1)
                       }
                       .padding(4)
@@ -3426,12 +3818,12 @@ workflows:
                   StaticConfiguration(kind: kind, provider: WordProvider()) { entry in
                       TuVung1000WidgetView(entry: entry)
                           .containerBackground(for: .widget) {
-                              Color(red: 0.96, green: 0.94, blue: 0.90)
+                              entry.theme.palette.bg
                           }
                   }
                   .configurationDisplayName("LexiNote")
-                  .description("Học nhanh từ vựng tiếng Anh ngay trên màn hình chính.")
-                  .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
+                  .description("Học nhanh từ vựng tiếng Anh ngay trên màn hình chính & màn hình khoá.")
+                  .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline])
               }
           }
           EOF
