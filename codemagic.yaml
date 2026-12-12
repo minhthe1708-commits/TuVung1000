@@ -59,8 +59,8 @@ workflows:
                   PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app
                   ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
                   SWIFT_VERSION: "5.0"
-                  MARKETING_VERSION: "1.3.0"
-                  CURRENT_PROJECT_VERSION: "4"
+                  MARKETING_VERSION: "1.3.1"
+                  CURRENT_PROJECT_VERSION: "5"
               dependencies:
                 - target: TuVung1000Widget
 
@@ -87,8 +87,8 @@ workflows:
                   PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app.widget
                   SWIFT_VERSION: "5.0"
                   SKIP_INSTALL: YES
-                  MARKETING_VERSION: "1.3.0"
-                  CURRENT_PROJECT_VERSION: "4"
+                  MARKETING_VERSION: "1.3.1"
+                  CURRENT_PROJECT_VERSION: "5"
           EOF
 
           cat << 'EOF' > Shared/WordModel.swift
@@ -631,7 +631,7 @@ workflows:
                       let rms = Self.calculateRMS(buffer: buffer)
                       if rms > 0.02 {
                           DispatchQueue.main.async {
-                              guard let self, self.status == .listening else { return }
+                              guard let self, !self.isFinalized, self.status == .listening else { return }
                               self.hasDetectedSpeech = true
                               self.resetSilenceTimer()
                           }
@@ -654,23 +654,24 @@ workflows:
 
                   recognitionTask = speechRecognizer.recognitionTask(with: request) { [weak self] result, error in
                       DispatchQueue.main.async {
-                          guard let self else { return }
+                          guard let self, !self.isFinalized else { return }
                           if let result {
-                              let best = result.bestTranscription.formattedString
-                              self.recognizedText = best
-                              var candidates = [best]
-                              for trans in result.transcriptions.prefix(4) {
-                                  candidates.append(trans.formattedString)
-                              }
-                              self.latestCandidates = candidates
-                              if !best.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                              let best = result.bestTranscription.formattedString.trimmingCharacters(in: .whitespacesAndNewlines)
+                              if !best.isEmpty {
+                                  self.recognizedText = best
+                                  var candidates = [best]
+                                  for trans in result.transcriptions.prefix(4) {
+                                      let t = trans.formattedString.trimmingCharacters(in: .whitespacesAndNewlines)
+                                      if !t.isEmpty { candidates.append(t) }
+                                  }
+                                  self.latestCandidates = candidates
                                   self.hasDetectedSpeech = true
                                   self.resetSilenceTimer()
                               }
                               if result.isFinal {
                                   self.stopChecking(finalize: true)
                               }
-                          } else if error != nil, !self.isFinalized {
+                          } else if error != nil {
                               self.stopChecking(finalize: true)
                           }
                       }
@@ -692,6 +693,10 @@ workflows:
                   maxTimeoutTimer?.invalidate()
                   maxTimeoutTimer = nil
 
+                  if finalize, !isFinalized {
+                      isFinalized = true
+                  }
+
                   if audioEngine.isRunning {
                       audioEngine.stop()
                       audioEngine.inputNode.removeTap(onBus: 0)
@@ -702,8 +707,7 @@ workflows:
                   recognitionTask = nil
                   try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
 
-                  if finalize, !isFinalized {
-                      isFinalized = true
+                  if finalize {
                       evaluatePronunciation()
                   }
               }
@@ -882,7 +886,7 @@ workflows:
                       let rms = Self.calculateRMS(buffer: buffer)
                       if rms > 0.02 {
                           DispatchQueue.main.async {
-                              guard let self, self.isRecording else { return }
+                              guard let self, self.isRecording, !self.didEmitResult else { return }
                               self.resetSilenceTimer()
                           }
                       }
@@ -905,17 +909,17 @@ workflows:
 
                   recognitionTask = speechRecognizer.recognitionTask(with: request) { [weak self] result, error in
                       DispatchQueue.main.async {
-                          guard let self else { return }
+                          guard let self, self.isRecording, !self.didEmitResult else { return }
                           if let result {
-                              let text = result.bestTranscription.formattedString
-                              self.transcript = text
-                              if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                              let text = result.bestTranscription.formattedString.trimmingCharacters(in: .whitespacesAndNewlines)
+                              if !text.isEmpty {
+                                  self.transcript = text
                                   self.resetSilenceTimer()
                               }
                               if result.isFinal {
                                   self.stopListening(emitResult: true)
                               }
-                          } else if error != nil, self.isRecording {
+                          } else if error != nil {
                               self.stopListening(emitResult: true)
                           }
                       }
@@ -937,6 +941,7 @@ workflows:
                   maxTimeoutTimer?.invalidate()
                   maxTimeoutTimer = nil
 
+                  isRecording = false
                   if audioEngine.isRunning {
                       audioEngine.stop()
                       audioEngine.inputNode.removeTap(onBus: 0)
@@ -945,7 +950,6 @@ workflows:
                   recognitionRequest = nil
                   recognitionTask?.cancel()
                   recognitionTask = nil
-                  isRecording = false
                   try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
 
                   let final = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1933,17 +1937,17 @@ workflows:
                               .padding(18)
                               .background(theme.buttonBg.opacity(0.75), in: RoundedRectangle(cornerRadius: 20))
 
-                              HStack(spacing: 10) {
+                              HStack(spacing: 8) {
                                   Button {
                                       SpeechManager.shared.speakSlow(word.word)
                                   } label: {
                                       Label("Nghe chậm", systemImage: "tortoise.fill")
-                                          .font(.subheadline.bold())
+                                          .font(.footnote.bold())
                                           .lineLimit(1)
-                                          .minimumScaleFactor(0.78)
+                                          .minimumScaleFactor(0.68)
                                           .frame(maxWidth: .infinity)
                                           .padding(.vertical, 12)
-                                          .padding(.horizontal, 6)
+                                          .padding(.horizontal, 4)
                                           .background(theme.buttonBg, in: RoundedRectangle(cornerRadius: 14))
                                           .foregroundStyle(theme.primaryText)
                                   }
@@ -1952,12 +1956,12 @@ workflows:
                                       SpeechManager.shared.speak(word.word)
                                   } label: {
                                       Label("Nghe từ", systemImage: "speaker.wave.2.fill")
-                                          .font(.subheadline.bold())
+                                          .font(.footnote.bold())
                                           .lineLimit(1)
-                                          .minimumScaleFactor(0.78)
+                                          .minimumScaleFactor(0.68)
                                           .frame(maxWidth: .infinity)
                                           .padding(.vertical, 12)
-                                          .padding(.horizontal, 6)
+                                          .padding(.horizontal, 4)
                                           .background(theme.ipaColor.opacity(0.22), in: RoundedRectangle(cornerRadius: 14))
                                           .foregroundStyle(theme.ipaColor)
                                   }
@@ -1967,12 +1971,12 @@ workflows:
                                           SpeechManager.shared.speak(word.ex)
                                       } label: {
                                           Label("Ví dụ", systemImage: "text.bubble.fill")
-                                              .font(.subheadline.bold())
+                                              .font(.footnote.bold())
                                               .lineLimit(1)
-                                              .minimumScaleFactor(0.78)
+                                              .minimumScaleFactor(0.68)
                                               .frame(maxWidth: .infinity)
                                               .padding(.vertical, 12)
-                                              .padding(.horizontal, 6)
+                                              .padding(.horizontal, 4)
                                               .background(theme.buttonBg, in: RoundedRectangle(cornerRadius: 14))
                                               .foregroundStyle(theme.primaryText)
                                       }
@@ -2841,8 +2845,8 @@ workflows:
                           }
 
                           Section("Thông tin ứng dụng") {
-                              let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.3.0"
-                              let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "4"
+                              let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.3.1"
+                              let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "5"
                               HStack {
                                   Text("Ứng dụng")
                                   Spacer()
