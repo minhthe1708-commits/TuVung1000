@@ -59,8 +59,8 @@ workflows:
                   PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app
                   ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
                   SWIFT_VERSION: "5.0"
-                  MARKETING_VERSION: "1.3.1"
-                  CURRENT_PROJECT_VERSION: "5"
+                  MARKETING_VERSION: "1.4.0"
+                  CURRENT_PROJECT_VERSION: "6"
               dependencies:
                 - target: TuVung1000Widget
 
@@ -87,14 +87,242 @@ workflows:
                   PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app.widget
                   SWIFT_VERSION: "5.0"
                   SKIP_INSTALL: YES
-                  MARKETING_VERSION: "1.3.1"
-                  CURRENT_PROJECT_VERSION: "5"
+                  MARKETING_VERSION: "1.4.0"
+                  CURRENT_PROJECT_VERSION: "6"
           EOF
 
           cat << 'EOF' > Shared/WordModel.swift
           import Foundation
           import SwiftUI
           import WidgetKit
+
+          struct WordReviewState: Codable, Hashable {
+              var box: Int
+              var easeFactor: Double
+              var repetitions: Int
+              var intervalMinutes: Int
+              var nextReviewAt: TimeInterval
+
+              var statusLabel: String {
+                  let now = Date().timeIntervalSince1970
+                  if nextReviewAt <= now {
+                      return box == 0 ? "Quên • Cần ôn ngay" : "Hộp \(box) • Đến hạn ôn"
+                  }
+                  if intervalMinutes < 60 {
+                      return "Hộp \(box) • Ôn sau \(intervalMinutes) phút"
+                  } else if intervalMinutes < 1440 {
+                      return "Hộp \(box) • Ôn sau \(intervalMinutes / 60) giờ"
+                  } else {
+                      return "Hộp \(box) • Ôn sau \(intervalMinutes / 1440) ngày"
+                  }
+              }
+          }
+
+          enum VietnamesePhoneticHelper {
+              private static let overrides: [String: String] = [
+                  "hello": "hê-LÔ",
+                  "goodbye": "gút-BAI",
+                  "please": "pờ-li-z",
+                  "thank": "thanh-k",
+                  "thanks": "thanh-x",
+                  "sorry": "XO-ri",
+                  "excuse": "íc-xờ-KIU-z",
+                  "yes": "dét-x",
+                  "no": "nâu",
+                  "morning": "MO-ning",
+                  "afternoon": "áp-tờ-NUN",
+                  "evening": "ÍV-ning",
+                  "night": "nai-t",
+                  "water": "OÁ-tờ",
+                  "coffee": "CO-phi",
+                  "family": "PHE-mơ-li",
+                  "mother": "MĂ-đờ",
+                  "father": "PHA-đờ",
+                  "sister": "XÍT-xtờ",
+                  "brother": "BỜ-RA-đờ",
+                  "friend": "phờ-ren-đ",
+                  "confirm": "cần-FỚM",
+                  "order": "Ó-đờ",
+                  "price": "pờ-rai-x",
+                  "size": "xai-z",
+                  "check": "chéc-k",
+                  "wait": "uây-t",
+                  "send": "xen-đ",
+                  "ship": "síp-p",
+                  "work": "uớc-k",
+                  "office": "Ó-phít-x",
+                  "company": "CĂM-pơ-ni",
+                  "delivery": "đì-LÍ-vơ-ri",
+                  "sample": "XAM-pồ",
+                  "discount": "ĐÍT-xcao-t",
+                  "quote": "quốt-t",
+                  "quotation": "quô-TÂY-sần",
+                  "exclusive": "íc-xờ-CLU-xịp-v",
+                  "carry": "KE-ri"
+              ]
+
+              static func transcribe(ipa: String, word: String) -> String {
+                  let cleanWord = word.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+                  if let exact = overrides[cleanWord] {
+                      return exact
+                  }
+                  let raw = ipa
+                      .replacingOccurrences(of: "/", with: "")
+                      .replacingOccurrences(of: "[", with: "")
+                      .replacingOccurrences(of: "]", with: "")
+                      .trimmingCharacters(in: .whitespacesAndNewlines)
+                  guard !raw.isEmpty else { return "" }
+
+                  let words = raw.components(separatedBy: " ").filter { !$0.isEmpty }
+                  let converted = words.map { transcribeSingleIPA($0) }.filter { !$0.isEmpty }
+                  return converted.joined(separator: " ")
+              }
+
+              private static func transcribeSingleIPA(_ ipa: String) -> String {
+                  var parts: [(text: String, stressed: Bool)] = []
+                  var current = ""
+                  var nextStressed = false
+
+                  for ch in ipa {
+                      if ch == "ˈ" {
+                          if !current.isEmpty {
+                              parts.append((current, nextStressed))
+                              current = ""
+                          }
+                          nextStressed = true
+                      } else if ch == "ˌ" || ch == "." {
+                          if !current.isEmpty {
+                              parts.append((current, nextStressed))
+                              current = ""
+                          }
+                          nextStressed = false
+                      } else {
+                          current.append(ch)
+                      }
+                  }
+                  if !current.isEmpty {
+                      parts.append((current, nextStressed))
+                  }
+
+                  let totalSyllables = parts.count
+                  var rendered: [String] = []
+                  for (idx, part) in parts.enumerated() {
+                      let isLast = idx == totalSyllables - 1
+                      var syl = mapChunk(part.text, isLast: isLast)
+                      if part.stressed && totalSyllables > 1 {
+                          syl = syl.uppercased()
+                      }
+                      if !syl.isEmpty {
+                          rendered.append(syl)
+                      }
+                  }
+                  return rendered.joined(separator: "-")
+              }
+
+              private static func mapChunk(_ s: String, isLast: Bool) -> String {
+                  let rules: [(String, String)] = [
+                      ("tʃ", "ch"), ("dʒ", "gi"), ("eɪ", "ây"), ("aɪ", "ai"), ("ɔɪ", "oi"),
+                      ("aʊ", "ao"), ("oʊ", "âu"), ("əʊ", "âu"), ("ɪə", "ia"), ("eə", "e"),
+                      ("ʊə", "ua"), ("ɜːr", "ơ"), ("ɜː", "ơ"), ("ər", "ờ"), ("iː", "i"),
+                      ("uː", "u"), ("ɑː", "a"), ("ɔː", "o"), ("θ", "th"), ("ð", "đ"),
+                      ("ʃ", "s"), ("ʒ", "d"), ("ŋ", "ng"), ("æ", "e"), ("ʌ", "ă"),
+                      ("ɒ", "o"), ("ə", "ơ"), ("ɪ", "i"), ("ʊ", "u"), ("ɛ", "e"),
+                      ("e", "e"), ("j", "d"), ("w", "qu"), ("ɡ", "g"), ("g", "g"),
+                      ("f", "ph"), ("s", "x"), ("z", "d"), ("r", "r"), ("p", "p"),
+                      ("b", "b"), ("t", "t"), ("d", "đ"), ("k", "c"), ("v", "v"),
+                      ("h", "h"), ("m", "m"), ("n", "n"), ("l", "l")
+                  ]
+
+                  var out = ""
+                  var idx = s.startIndex
+                  while idx < s.endIndex {
+                      var matched = false
+                      for (pat, rep) in rules {
+                          if s[idx...].hasPrefix(pat) {
+                              out += rep
+                              idx = s.index(idx, offsetBy: pat.count)
+                              matched = true
+                              break
+                          }
+                      }
+                      if !matched {
+                          idx = s.index(after: idx)
+                      }
+                  }
+
+                  if isLast {
+                      if s.hasSuffix("s") { out += "-x" }
+                      else if s.hasSuffix("z") { out += "-z" }
+                      else if s.hasSuffix("t") { out += "-t" }
+                      else if s.hasSuffix("k") { out += "-k" }
+                      else if s.hasSuffix("p") { out += "-p" }
+                  }
+                  return out
+              }
+          }
+
+          struct LessonInfo: Identifiable, Hashable {
+              let id: Int
+              let title: String
+              let icon: String
+              let startIndex: Int
+              let count: Int
+
+              func words(from allWords: [WordItem]) -> [WordItem] {
+                  guard startIndex < allWords.count else { return [] }
+                  let end = min(startIndex + count, allWords.count)
+                  return Array(allWords[startIndex..<end])
+              }
+          }
+
+          enum LessonCatalog {
+              private static let topics: [(Range<Int>, String, String)] = [
+                  (1..<2, "Chào hỏi cơ bản", "hand.wave.fill"),
+                  (2..<4, "Thời gian & Ngày tháng", "clock.fill"),
+                  (4..<6, "Gia đình & Xưng hô", "person.2.fill"),
+                  (6..<8, "Nhà cửa & Đồ dùng", "house.fill"),
+                  (8..<11, "Đồ ăn & Sinh hoạt", "fork.knife"),
+                  (11..<16, "Hành động hằng ngày", "figure.walk"),
+                  (16..<21, "Đi lại & Chỉ đường", "map.fill"),
+                  (21..<26, "Cảm xúc & Tính chất", "face.smiling.fill"),
+                  (26..<31, "Công việc & Văn phòng", "briefcase.fill"),
+                  (31..<36, "Máy tính & Quy trình", "laptopcomputer"),
+                  (36..<41, "Liên hệ & Trao đổi", "phone.fill"),
+                  (41..<46, "Chất liệu & Sản phẩm", "cube.fill"),
+                  (46..<51, "Dịch vụ & Đánh giá", "star.fill"),
+                  (51..<56, "Thu mua & Đặt hàng", "cart.fill"),
+                  (56..<61, "Vận chuyển & Kho bãi", "shippingbox.fill"),
+                  (61..<66, "Phụ kiện công nghệ", "headphones"),
+                  (66..<71, "Trưng bày & Đóng gói", "bag.fill"),
+                  (71..<76, "Họp & Báo giá", "doc.text.fill"),
+                  (76..<96, "Động từ công việc", "bolt.fill"),
+                  (96..<101, "Tháng & Từ nối", "calendar")
+              ]
+
+              static func lessons(for allWords: [WordItem]) -> [LessonInfo] {
+                  let builtInCount = min(1000, allWords.count)
+                  let numBuiltInLessons = max(1, (builtInCount + 9) / 10)
+                  var list: [LessonInfo] = []
+                  for i in 1...numBuiltInLessons {
+                      let start = (i - 1) * 10
+                      let len = min(10, builtInCount - start)
+                      let match = topics.first { $0.0.contains(i) }
+                      let title = match?.1 ?? "Từ vựng tổng hợp"
+                      let icon = match?.2 ?? "book.fill"
+                      list.append(LessonInfo(id: i, title: title, icon: icon, startIndex: start, count: len))
+                  }
+                  if allWords.count > 1000 {
+                      list.append(LessonInfo(
+                          id: numBuiltInLessons + 1,
+                          title: "Từ bạn tự thêm",
+                          icon: "plus.circle.fill",
+                          startIndex: 1000,
+                          count: allWords.count - 1000
+                      ))
+                  }
+                  return list
+              }
+          }
 
           struct WordItem: Codable, Identifiable, Hashable {
               let id: Int
@@ -105,6 +333,10 @@ workflows:
               var isCustom: Bool?
               var pos: String?
               var exVi: String?
+
+              var vietnamesePhonetic: String {
+                  VietnamesePhoneticHelper.transcribe(ipa: ipa, word: word)
+              }
 
               var grammarTag: String {
                   if let pos, !pos.isEmpty { return pos }
@@ -260,6 +492,9 @@ workflows:
               private let geminiModelKey = "geminiModel"
               private let geminiModelMigratedKey = "geminiModelMigratedFastV2"
               private let autoSpeakTutorKey = "autoSpeakTutorReply"
+              private let srsStatesKey = "srsReviewStatesV1"
+              private let studyModeKey = "selectedStudyModeV1"
+              private let currentLessonKey = "currentLessonIndexV1"
 
               private var defaults: UserDefaults {
                   UserDefaults(suiteName: Self.appGroupID) ?? .standard
@@ -293,6 +528,101 @@ workflows:
 
               var allWords: [WordItem] {
                   builtInWords + customWords
+              }
+
+              var lessons: [LessonInfo] {
+                  LessonCatalog.lessons(for: allWords)
+              }
+
+              var selectedStudyMode: Int {
+                  get { defaults.integer(forKey: studyModeKey) }
+                  set { defaults.set(newValue, forKey: studyModeKey) }
+              }
+
+              var currentLessonIndex: Int {
+                  get {
+                      let idx = defaults.integer(forKey: currentLessonKey)
+                      return (0..<lessons.count).contains(idx) ? idx : 0
+                  }
+                  set {
+                      let clamped = max(0, min(newValue, max(0, lessons.count - 1)))
+                      defaults.set(clamped, forKey: currentLessonKey)
+                  }
+              }
+
+              var srsStates: [Int: WordReviewState] {
+                  get {
+                      guard let data = defaults.data(forKey: srsStatesKey),
+                            let decoded = try? JSONDecoder().decode([Int: WordReviewState].self, from: data) else {
+                          return [:]
+                      }
+                      return decoded
+                  }
+                  set {
+                      if let data = try? JSONEncoder().encode(newValue) {
+                          defaults.set(data, forKey: srsStatesKey)
+                      }
+                  }
+              }
+
+              func reviewState(for id: Int) -> WordReviewState? {
+                  srsStates[id]
+              }
+
+              var dueReviewWords: [WordItem] {
+                  let now = Date().timeIntervalSince1970
+                  let states = srsStates
+                  return allWords
+                      .filter { item in
+                          guard let st = states[item.id] else { return false }
+                          return st.nextReviewAt <= now
+                      }
+                      .sorted { a, b in
+                          let sa = states[a.id]!
+                          let sb = states[b.id]!
+                          if sa.box != sb.box { return sa.box < sb.box }
+                          return sa.nextReviewAt < sb.nextReviewAt
+                      }
+              }
+
+              func recordReview(id: Int, remembered: Bool) {
+                  var states = srsStates
+                  let prev = states[id] ?? WordReviewState(box: 0, easeFactor: 2.5, repetitions: 0, intervalMinutes: 0, nextReviewAt: 0)
+                  var next = prev
+                  let now = Date().timeIntervalSince1970
+
+                  if remembered {
+                      next.repetitions += 1
+                      next.box = min(5, prev.box + 1)
+                      next.easeFactor = min(2.8, prev.easeFactor + 0.05)
+                      let baseMins: Int
+                      switch next.box {
+                      case 1: baseMins = 12 * 60
+                      case 2: baseMins = 24 * 60
+                      case 3: baseMins = 3 * 24 * 60
+                      case 4: baseMins = 7 * 24 * 60
+                      default: baseMins = 14 * 24 * 60
+                      }
+                      next.intervalMinutes = next.box >= 3 ? Int(Double(baseMins) * (next.easeFactor / 2.5)) : baseMins
+                      next.nextReviewAt = now + Double(next.intervalMinutes * 60)
+
+                      var learned = learnedIDs
+                      learned.insert(id)
+                      learnedIDs = learned
+                  } else {
+                      next.box = 0
+                      next.repetitions = 0
+                      next.easeFactor = max(1.3, prev.easeFactor - 0.2)
+                      next.intervalMinutes = 5
+                      next.nextReviewAt = now + 5 * 60
+
+                      var learned = learnedIDs
+                      learned.remove(id)
+                      learnedIDs = learned
+                  }
+
+                  states[id] = next
+                  srsStates = states
               }
 
               var selectedTheme: AppTheme {
@@ -401,6 +731,41 @@ workflows:
               }
 
               @discardableResult
+              func pickNextWord(mode: Int, unlearnedOnly: Bool = false) -> WordItem {
+                  let list = allWords
+                  guard !list.isEmpty else { return currentWord }
+
+                  if mode == 0 {
+                      let allLessons = lessons
+                      let lesson = allLessons[currentLessonIndex]
+                      let start = lesson.startIndex
+                      let end = min(start + lesson.count, list.count)
+                      if currentIndex >= start && currentIndex < end - 1 {
+                          currentIndex += 1
+                      } else {
+                          currentIndex = start
+                      }
+                      WidgetCenter.shared.reloadAllTimelines()
+                      return currentWord
+                  }
+
+                  if mode == 1 {
+                      let due = dueReviewWords
+                      if let nextDue = due.first(where: { $0.id != currentWord.id }) ?? due.first {
+                          selectWord(id: nextDue.id)
+                          return currentWord
+                      }
+                      let states = srsStates
+                      if let newWord = list.first(where: { states[$0.id] == nil && $0.id != currentWord.id }) {
+                          selectWord(id: newWord.id)
+                          return currentWord
+                      }
+                  }
+
+                  return pickRandomNext(unlearnedOnly: unlearnedOnly)
+              }
+
+              @discardableResult
               func pickRandomNext(unlearnedOnly: Bool = false) -> WordItem {
                   let list = allWords
                   guard list.count > 1 else { return currentWord }
@@ -420,6 +785,15 @@ workflows:
                   return currentWord
               }
 
+              func selectLesson(_ lessonIndex: Int) {
+                  let allLessons = lessons
+                  guard !allLessons.isEmpty else { return }
+                  let clamped = max(0, min(lessonIndex, allLessons.count - 1))
+                  currentLessonIndex = clamped
+                  currentIndex = allLessons[clamped].startIndex
+                  WidgetCenter.shared.reloadAllTimelines()
+              }
+
               func selectWord(id: Int) {
                   if let idx = allWords.firstIndex(where: { $0.id == id }) {
                       currentIndex = idx
@@ -433,7 +807,10 @@ workflows:
                   learnedIDs = set
               }
 
-              func resetLearned() { learnedIDs = [] }
+              func resetLearned() {
+                  learnedIDs = []
+                  srsStates = [:]
+              }
 
               func addCustomWord(word: String, ipa: String, vi: String, ex: String) {
                   let w = word.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -646,7 +1023,7 @@ workflows:
                       return
                   }
 
-                  maxTimeoutTimer = Timer.scheduledTimer(withTimeInterval: 5.5, repeats: false) { [weak self] _ in
+                  maxTimeoutTimer = Timer.scheduledTimer(withTimeInterval: 6.5, repeats: false) { [weak self] _ in
                       Task { @MainActor in
                           self?.stopChecking(finalize: true)
                       }
@@ -729,14 +1106,16 @@ workflows:
                           bestScore = 1.0
                           break
                       }
-                      let tokens = normCand.components(separatedBy: " ").filter { !$0.isEmpty }
-                      for token in tokens {
-                          if token == target || Self.isHomophoneMatch(target: target, spoken: token) {
-                              bestScore = 1.0
-                              break
+                      if !target.contains(" ") {
+                          let tokens = normCand.components(separatedBy: " ").filter { !$0.isEmpty }
+                          for token in tokens {
+                              if token == target || Self.isHomophoneMatch(target: target, spoken: token) {
+                                  bestScore = 1.0
+                                  break
+                              }
+                              let s = Self.similarity(target, token)
+                              if s > bestScore { bestScore = s }
                           }
-                          let s = Self.similarity(target, token)
-                          if s > bestScore { bestScore = s }
                       }
                       let fullScore = Self.similarity(target, normCand)
                       if fullScore > bestScore { bestScore = fullScore }
@@ -1639,13 +2018,19 @@ workflows:
               }
 
               private func practiceWordTile(word: String, ipa: String, vi: String) -> some View {
-                  VStack(alignment: .leading, spacing: 4) {
+                  let docBoi = VietnamesePhoneticHelper.transcribe(ipa: ipa, word: word)
+                  return VStack(alignment: .leading, spacing: 4) {
                       Text(word)
                           .font(.headline.bold())
                           .foregroundStyle(theme.primaryText)
                       Text(ipa)
                           .font(.caption)
                           .foregroundStyle(theme.ipaColor)
+                      if !docBoi.isEmpty {
+                          Text("Đọc: \(docBoi)")
+                              .font(.caption2)
+                              .foregroundStyle(theme.secondaryText)
+                      }
                       Text(vi)
                           .font(.caption2)
                           .foregroundStyle(theme.meaningColor)
@@ -1673,11 +2058,15 @@ workflows:
               }
 
               private func exampleRow(word: String, ipa: String, vi: String) -> some View {
-                  HStack {
+                  let docBoi = VietnamesePhoneticHelper.transcribe(ipa: ipa, word: word)
+                  return HStack {
                       VStack(alignment: .leading, spacing: 2) {
                           HStack(spacing: 6) {
                               Text(word).font(.subheadline.bold()).foregroundStyle(theme.primaryText)
                               Text(ipa).font(.caption).foregroundStyle(theme.ipaColor)
+                          }
+                          if !docBoi.isEmpty {
+                              Text("Đọc bồi: \(docBoi)").font(.caption2).foregroundStyle(theme.secondaryText)
                           }
                           Text(vi).font(.caption2).foregroundStyle(theme.meaningColor)
                       }
@@ -1726,6 +2115,9 @@ workflows:
               @State private var learnedIDs: Set<Int> = WordStore.shared.learnedIDs
               @State private var allWords: [WordItem] = WordStore.shared.allWords
               @State private var selectedTab: Int = 0
+              @State private var studyMode: Int = WordStore.shared.selectedStudyMode
+              @State private var currentLessonIndex: Int = WordStore.shared.currentLessonIndex
+              @State private var dueCount: Int = WordStore.shared.dueReviewWords.count
 
               var body: some View {
                   TabView(selection: $selectedTab) {
@@ -1733,7 +2125,20 @@ workflows:
                           theme: selectedTheme,
                           word: $currentWord,
                           learnedIDs: $learnedIDs,
+                          allWords: allWords,
+                          studyMode: $studyMode,
+                          currentLessonIndex: $currentLessonIndex,
+                          dueCount: dueCount,
                           onNext: nextWord,
+                          onReview: handleSRSReview,
+                          onSelectLesson: { idx in
+                              WordStore.shared.selectLesson(idx)
+                              currentLessonIndex = WordStore.shared.currentLessonIndex
+                              currentWord = WordStore.shared.currentWord
+                              if WordStore.shared.autoSpeakOnNext {
+                                  SpeechManager.shared.speak(currentWord.word)
+                              }
+                          },
                           onToggleLearned: toggleCurrentLearned
                       )
                       .tabItem { Label("Học tập", systemImage: "book.fill") }
@@ -1764,9 +2169,10 @@ workflows:
                           theme: selectedTheme,
                           allWords: allWords,
                           learnedIDs: learnedIDs,
+                          dueCount: dueCount,
                           onResetLearned: {
                               WordStore.shared.resetLearned()
-                              learnedIDs = WordStore.shared.learnedIDs
+                              refreshState()
                           }
                       )
                       .tabItem { Label("Thống kê", systemImage: "chart.bar.fill") }
@@ -1802,13 +2208,23 @@ workflows:
                   allWords = WordStore.shared.allWords
                   learnedIDs = WordStore.shared.learnedIDs
                   currentWord = WordStore.shared.currentWord
+                  studyMode = WordStore.shared.selectedStudyMode
+                  currentLessonIndex = WordStore.shared.currentLessonIndex
+                  dueCount = WordStore.shared.dueReviewWords.count
               }
 
               private func nextWord() {
-                  currentWord = WordStore.shared.pickRandomNext(unlearnedOnly: WordStore.shared.widgetUnlearnedOnly)
+                  currentWord = WordStore.shared.pickNextWord(mode: studyMode, unlearnedOnly: WordStore.shared.widgetUnlearnedOnly)
+                  dueCount = WordStore.shared.dueReviewWords.count
                   if WordStore.shared.autoSpeakOnNext {
                       SpeechManager.shared.speak(currentWord.word)
                   }
+              }
+
+              private func handleSRSReview(remembered: Bool) {
+                  WordStore.shared.recordReview(id: currentWord.id, remembered: remembered)
+                  learnedIDs = WordStore.shared.learnedIDs
+                  nextWord()
               }
 
               private func toggleCurrentLearned() {
@@ -1821,20 +2237,104 @@ workflows:
               let theme: AppTheme
               @Binding var word: WordItem
               @Binding var learnedIDs: Set<Int>
+              let allWords: [WordItem]
+              @Binding var studyMode: Int
+              @Binding var currentLessonIndex: Int
+              let dueCount: Int
               let onNext: () -> Void
+              let onReview: (Bool) -> Void
+              let onSelectLesson: (Int) -> Void
               let onToggleLearned: () -> Void
 
               @StateObject private var checker = PronunciationChecker()
               @State private var showMouthTips = false
               @State private var showPhonicsGuide = false
+              @State private var showLessonPicker = false
 
               var isLearned: Bool { learnedIDs.contains(word.id) }
+
+              private var activeLesson: LessonInfo? {
+                  let list = LessonCatalog.lessons(for: allWords)
+                  guard (0..<list.count).contains(currentLessonIndex) else { return list.first }
+                  return list[currentLessonIndex]
+              }
+
+              private var positionInLesson: Int {
+                  guard let lesson = activeLesson else { return 1 }
+                  let idx = allWords.firstIndex(where: { $0.id == word.id }) ?? lesson.startIndex
+                  return max(1, min(lesson.count, idx - lesson.startIndex + 1))
+              }
 
               var body: some View {
                   ZStack {
                       theme.cardBackground.ignoresSafeArea()
                       ScrollView {
-                          VStack(spacing: 14) {
+                          VStack(spacing: 12) {
+                              Picker("Chế độ học", selection: $studyMode) {
+                                  Text("Theo bài").tag(0)
+                                  Text("Ôn SRS (\(dueCount))").tag(1)
+                                  Text("Ngẫu nhiên").tag(2)
+                              }
+                              .pickerStyle(.segmented)
+                              .onChange(of: studyMode) { _, newVal in
+                                  WordStore.shared.selectedStudyMode = newVal
+                                  if newVal == 0 {
+                                      onSelectLesson(currentLessonIndex)
+                                  } else {
+                                      onNext()
+                                  }
+                              }
+
+                              if studyMode == 0, let lesson = activeLesson {
+                                  HStack(spacing: 8) {
+                                      Button {
+                                          if currentLessonIndex > 0 { onSelectLesson(currentLessonIndex - 1) }
+                                      } label: {
+                                          Image(systemName: "chevron.left")
+                                              .font(.caption.bold())
+                                              .padding(8)
+                                              .background(theme.buttonBg, in: Circle())
+                                      }
+                                      .disabled(currentLessonIndex == 0)
+
+                                      Button {
+                                          showLessonPicker = true
+                                      } label: {
+                                          HStack(spacing: 6) {
+                                              Image(systemName: lesson.icon)
+                                                  .foregroundStyle(theme.ipaColor)
+                                              VStack(alignment: .leading, spacing: 1) {
+                                                  Text("Bài \(lesson.id): \(lesson.title)")
+                                                      .font(.caption.bold())
+                                                      .foregroundStyle(theme.primaryText)
+                                                      .lineLimit(1)
+                                                  Text("Từ \(positionInLesson)/\(lesson.count) • Chạm để chọn bài")
+                                                      .font(.caption2)
+                                                      .foregroundStyle(theme.secondaryText)
+                                              }
+                                              Spacer()
+                                              Image(systemName: "list.bullet")
+                                                  .font(.caption)
+                                                  .foregroundStyle(theme.ipaColor)
+                                          }
+                                      }
+                                      .buttonStyle(.plain)
+
+                                      Button {
+                                          let total = LessonCatalog.lessons(for: allWords).count
+                                          if currentLessonIndex < total - 1 { onSelectLesson(currentLessonIndex + 1) }
+                                      } label: {
+                                          Image(systemName: "chevron.right")
+                                              .font(.caption.bold())
+                                              .padding(8)
+                                              .background(theme.buttonBg, in: Circle())
+                                      }
+                                  }
+                                  .padding(.horizontal, 10)
+                                  .padding(.vertical, 8)
+                                  .background(theme.buttonBg.opacity(0.7), in: RoundedRectangle(cornerRadius: 14))
+                              }
+
                               Button {
                                   showPhonicsGuide = true
                               } label: {
@@ -1859,8 +2359,8 @@ workflows:
                               }
                               .buttonStyle(.plain)
 
-                              VStack(alignment: .leading, spacing: 12) {
-                                  HStack {
+                              VStack(alignment: .leading, spacing: 10) {
+                                  HStack(spacing: 6) {
                                       Text("#\(word.id)")
                                           .font(.caption.monospacedDigit().bold())
                                           .padding(.horizontal, 8)
@@ -1875,14 +2375,24 @@ workflows:
                                           .background(theme.ipaColor.opacity(0.18), in: Capsule())
                                           .foregroundStyle(theme.ipaColor)
 
+                                      if let srs = WordStore.shared.reviewState(for: word.id) {
+                                          Text(srs.statusLabel)
+                                              .font(.caption2.bold())
+                                              .padding(.horizontal, 8)
+                                              .padding(.vertical, 4)
+                                              .background(theme.meaningColor.opacity(0.14), in: Capsule())
+                                              .foregroundStyle(theme.meaningColor)
+                                              .lineLimit(1)
+                                      }
+
                                       Spacer()
 
                                       Button {
                                           onToggleLearned()
                                       } label: {
-                                          Label(isLearned ? "Đã thuộc" : "Đánh dấu thuộc", systemImage: isLearned ? "checkmark.circle.fill" : "circle")
+                                          Label(isLearned ? "Đã thuộc" : "Thuộc", systemImage: isLearned ? "checkmark.circle.fill" : "circle")
                                               .font(.caption.bold())
-                                              .padding(.horizontal, 10)
+                                              .padding(.horizontal, 9)
                                               .padding(.vertical, 5)
                                               .background(isLearned ? theme.meaningColor.opacity(0.2) : theme.buttonBg, in: Capsule())
                                               .foregroundStyle(isLearned ? theme.meaningColor : theme.secondaryText)
@@ -1896,9 +2406,19 @@ workflows:
                                       .frame(maxWidth: .infinity, alignment: .leading)
 
                                   if !word.ipa.isEmpty {
-                                      Text(word.ipa)
-                                          .font(.title3.weight(.medium))
-                                          .foregroundStyle(theme.ipaColor)
+                                      HStack(spacing: 10) {
+                                          Text(word.ipa)
+                                              .font(.title3.weight(.medium))
+                                              .foregroundStyle(theme.ipaColor)
+                                          if !word.vietnamesePhonetic.isEmpty {
+                                              Text("Đọc bồi: \"\(word.vietnamesePhonetic)\"")
+                                                  .font(.caption.bold())
+                                                  .padding(.horizontal, 8)
+                                                  .padding(.vertical, 3)
+                                                  .background(theme.buttonBg, in: Capsule())
+                                                  .foregroundStyle(theme.secondaryText)
+                                          }
+                                      }
                                   }
 
                                   Text(word.vi)
@@ -1934,7 +2454,7 @@ workflows:
                                   .font(.caption.bold())
                                   .foregroundStyle(theme.ipaColor)
                               }
-                              .padding(18)
+                              .padding(16)
                               .background(theme.buttonBg.opacity(0.75), in: RoundedRectangle(cornerRadius: 20))
 
                               HStack(spacing: 8) {
@@ -1997,12 +2517,42 @@ workflows:
                                               .fontWeight(.bold)
                                       }
                                       .frame(maxWidth: .infinity)
-                                      .padding(.vertical, 14)
+                                      .padding(.vertical, 13)
                                       .background(checker.status == .listening ? Color.red.opacity(0.85) : theme.meaningColor.opacity(0.22), in: RoundedRectangle(cornerRadius: 14))
                                       .foregroundStyle(checker.status == .listening ? .white : theme.meaningColor)
                                   }
 
                                   pronunciationResultCard
+                              }
+
+                              HStack(spacing: 10) {
+                                  Button {
+                                      checker.stopChecking(finalize: false)
+                                      onReview(false)
+                                  } label: {
+                                      Label("Quên / Ôn sớm", systemImage: "arrow.counterclockwise")
+                                          .font(.subheadline.bold())
+                                          .lineLimit(1)
+                                          .minimumScaleFactor(0.75)
+                                          .frame(maxWidth: .infinity)
+                                          .padding(.vertical, 13)
+                                          .background(Color.orange.opacity(0.18), in: RoundedRectangle(cornerRadius: 14))
+                                          .foregroundStyle(.orange)
+                                  }
+
+                                  Button {
+                                      checker.stopChecking(finalize: false)
+                                      onReview(true)
+                                  } label: {
+                                      Label("Đã nhớ", systemImage: "checkmark.seal.fill")
+                                          .font(.subheadline.bold())
+                                          .lineLimit(1)
+                                          .minimumScaleFactor(0.75)
+                                          .frame(maxWidth: .infinity)
+                                          .padding(.vertical, 13)
+                                          .background(theme.meaningColor.opacity(0.22), in: RoundedRectangle(cornerRadius: 14))
+                                          .foregroundStyle(theme.meaningColor)
+                                  }
                               }
 
                               Button {
@@ -2012,7 +2562,7 @@ workflows:
                                   Label("Đổi từ tiếp theo", systemImage: "arrow.right.circle.fill")
                                       .font(.headline)
                                       .frame(maxWidth: .infinity)
-                                      .padding(.vertical, 15)
+                                      .padding(.vertical, 14)
                                       .background(theme.ipaColor, in: RoundedRectangle(cornerRadius: 16))
                                       .foregroundStyle(theme == .warmPaper ? .white : .black)
                               }
@@ -2022,6 +2572,18 @@ workflows:
                   }
                   .sheet(isPresented: $showPhonicsGuide) {
                       PhonicsGuideView(theme: theme)
+                  }
+                  .sheet(isPresented: $showLessonPicker) {
+                      LessonPickerSheet(
+                          theme: theme,
+                          allWords: allWords,
+                          learnedIDs: learnedIDs,
+                          currentLessonIndex: currentLessonIndex,
+                          onSelect: { idx in
+                              onSelectLesson(idx)
+                              showLessonPicker = false
+                          }
+                      )
                   }
               }
 
@@ -2053,6 +2615,55 @@ workflows:
                   .frame(maxWidth: .infinity, alignment: .leading)
                   .padding(12)
                   .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: 12))
+              }
+          }
+
+          struct LessonPickerSheet: View {
+              let theme: AppTheme
+              let allWords: [WordItem]
+              let learnedIDs: Set<Int>
+              let currentLessonIndex: Int
+              let onSelect: (Int) -> Void
+              @Environment(\.dismiss) private var dismiss
+
+              var body: some View {
+                  let lessons = LessonCatalog.lessons(for: allWords)
+                  NavigationStack {
+                      List(Array(lessons.enumerated()), id: \.element.id) { idx, lesson in
+                          let words = lesson.words(from: allWords)
+                          let done = words.filter { learnedIDs.contains($0.id) }.count
+                          Button {
+                              onSelect(idx)
+                          } label: {
+                              HStack(spacing: 12) {
+                                  Image(systemName: lesson.icon)
+                                      .foregroundStyle(theme.ipaColor)
+                                      .frame(width: 26)
+                                  VStack(alignment: .leading, spacing: 2) {
+                                      Text("Bài \(lesson.id): \(lesson.title)")
+                                          .font(.subheadline.bold())
+                                          .foregroundStyle(theme.primaryText)
+                                      Text("Từ #\(lesson.startIndex + 1)–#\(lesson.startIndex + lesson.count) • Thuộc \(done)/\(lesson.count)")
+                                          .font(.caption2)
+                                          .foregroundStyle(theme.secondaryText)
+                                  }
+                                  Spacer()
+                                  if idx == currentLessonIndex {
+                                      Image(systemName: "checkmark.circle.fill")
+                                          .foregroundStyle(theme.meaningColor)
+                                  }
+                              }
+                          }
+                      }
+                      .navigationTitle("Chọn bài học (10 từ/bài)")
+                      .navigationBarTitleDisplayMode(.inline)
+                      .toolbar {
+                          ToolbarItem(placement: .topBarTrailing) {
+                              Button("Đóng") { dismiss() }
+                          }
+                      }
+                  }
+                  .preferredColorScheme(theme.colorScheme)
               }
           }
 
@@ -2435,26 +3046,81 @@ workflows:
               let category: String
               let en: String
               let ipa: String
+              let docBoi: String
               let vi: String
           }
 
           struct PhrasebookView: View {
               let theme: AppTheme
+              @StateObject private var checker = PronunciationChecker()
               @State private var selectedCat = "Chào hỏi"
-              private let categories = ["Chào hỏi", "Thu mua", "Hỏi giá", "Văn phòng"]
+              @State private var activeSentence = ""
+
+              private let categories = [
+                  "Chào hỏi",
+                  "Gia đình & Hằng ngày",
+                  "Đồ ăn & Quán xá",
+                  "Hỏi đường & Mua sắm",
+                  "Công việc & Văn phòng",
+                  "Thu mua & NCC"
+              ]
 
               private let phrases: [PhraseItem] = [
-                  PhraseItem(category: "Chào hỏi", en: "Nice to meet you.", ipa: "/naɪs tuː miːt juː/", vi: "Rất vui được gặp bạn."),
-                  PhraseItem(category: "Chào hỏi", en: "Could you speak slowly, please?", ipa: "/kʊd juː spiːk ˈsloʊli pliːz/", vi: "Bạn nói chậm lại một chút được không?"),
-                  PhraseItem(category: "Chào hỏi", en: "Excuse me, can you help me?", ipa: "/ɪkˈskjuːz miː kæn juː help miː/", vi: "Xin lỗi, bạn giúp tôi một chút được không?"),
-                  PhraseItem(category: "Thu mua", en: "Please send me the quotation.", ipa: "/pliːz send miː ðə kwoʊˈteɪʃən/", vi: "Vui lòng gửi cho tôi bảng báo giá."),
-                  PhraseItem(category: "Thu mua", en: "What is the lead time?", ipa: "/wʌt ɪz ðə liːd taɪm/", vi: "Thời gian giao hàng mất bao lâu?"),
-                  PhraseItem(category: "Thu mua", en: "What is the minimum order quantity?", ipa: "/wʌt ɪz ðə ˈmɪnɪməm ˈɔːrdər ˈkwɑːntəti/", vi: "Số lượng đặt hàng tối thiểu là bao nhiêu?"),
-                  PhraseItem(category: "Thu mua", en: "Can we get a sample first?", ipa: "/kæn wiː ɡet ə ˈsæmpəl fɜːrst/", vi: "Chúng tôi có thể nhận hàng mẫu trước không?"),
-                  PhraseItem(category: "Hỏi giá", en: "How much is this?", ipa: "/haʊ mʌtʃ ɪz ðɪs/", vi: "Cái này giá bao nhiêu?"),
-                  PhraseItem(category: "Hỏi giá", en: "Is there any discount for bulk order?", ipa: "/ɪz ðer ˈeni ˈdɪskaʊnt fɔːr bʌlk ˈɔːrdər/", vi: "Đặt số lượng lớn có được giảm giá không?"),
-                  PhraseItem(category: "Văn phòng", en: "I will check and update you.", ipa: "/aɪ wɪl tʃek ænd ˈʌpdeɪt juː/", vi: "Tôi sẽ kiểm tra và báo lại bạn."),
-                  PhraseItem(category: "Văn phòng", en: "Please confirm by email.", ipa: "/pliːz kənˈfɜːrm baɪ ˈiːmeɪl/", vi: "Vui lòng xác nhận qua email.")
+                  // Chào hỏi (8)
+                  PhraseItem(category: "Chào hỏi", en: "Hello, nice to meet you.", ipa: "/həˈloʊ naɪs tuː miːt juː/", docBoi: "Hê-LÔ nai-x tu mít diu", vi: "Xin chào, rất vui được gặp bạn."),
+                  PhraseItem(category: "Chào hỏi", en: "How are you today?", ipa: "/haʊ ɑːr juː təˈdeɪ/", docBoi: "Hao a diu tờ-ĐÂY", vi: "Hôm nay bạn có khỏe không?"),
+                  PhraseItem(category: "Chào hỏi", en: "I am fine, thank you.", ipa: "/aɪ æm faɪn θæŋk juː/", docBoi: "Ai em phai-n thanh-k diu", vi: "Tôi khỏe, cảm ơn bạn."),
+                  PhraseItem(category: "Chào hỏi", en: "Could you speak slowly, please?", ipa: "/kʊd juː spiːk ˈsloʊli pliːz/", docBoi: "Cút diu xờ-píc XỜ-LÂU-li pờ-li-z", vi: "Bạn nói chậm lại một chút được không?"),
+                  PhraseItem(category: "Chào hỏi", en: "Sorry, I do not understand.", ipa: "/ˈsɑːri aɪ duː nɑːt ˌʌndərˈstænd/", docBoi: "XO-ri ai đu nót ăn-đờ-XỜ-TEN-đ", vi: "Xin lỗi, tôi chưa hiểu."),
+                  PhraseItem(category: "Chào hỏi", en: "Excuse me, can you help me?", ipa: "/ɪkˈskjuːz miː kæn juː help miː/", docBoi: "Íc-xờ-KIU-z mi ken diu hép-p mi", vi: "Xin lỗi, bạn giúp tôi một chút được không?"),
+                  PhraseItem(category: "Chào hỏi", en: "My name is The.", ipa: "/maɪ neɪm ɪz the/", docBoi: "Mai nêm i-z Thế", vi: "Tên tôi là Thế."),
+                  PhraseItem(category: "Chào hỏi", en: "See you tomorrow.", ipa: "/siː juː təˈmɑːroʊ/", docBoi: "Xi diu tờ-MO-râu", vi: "Hẹn gặp lại bạn ngày mai."),
+
+                  // Gia đình & Hằng ngày (7)
+                  PhraseItem(category: "Gia đình & Hằng ngày", en: "I live with my family.", ipa: "/aɪ lɪv wɪð maɪ ˈfæməli/", docBoi: "Ai líp-v uýt-đ mai PHE-mơ-li", vi: "Tôi sống cùng gia đình."),
+                  PhraseItem(category: "Gia đình & Hằng ngày", en: "What time is it now?", ipa: "/wʌt taɪm ɪz ɪt naʊ/", docBoi: "Oắt tham i-z ít nao", vi: "Bây giờ là mấy giờ rồi?"),
+                  PhraseItem(category: "Gia đình & Hằng ngày", en: "I go to work at eight.", ipa: "/aɪ ɡoʊ tuː wɜːrk æt eɪt/", docBoi: "Ai gâu tu uớc-k ét ây-t", vi: "Tôi đi làm lúc 8 giờ."),
+                  PhraseItem(category: "Gia đình & Hằng ngày", en: "I am a bit tired today.", ipa: "/aɪ æm ə bɪt ˈtaɪərd təˈdeɪ/", docBoi: "Ai em ờ bít TAI-ợt tờ-ĐÂY", vi: "Hôm nay tôi hơi mệt một chút."),
+                  PhraseItem(category: "Gia đình & Hằng ngày", en: "Have a good weekend.", ipa: "/hæv ə ɡʊd ˈwiːkend/", docBoi: "Hép-v ờ gút UÝCH-ken-đ", vi: "Chúc bạn cuối tuần vui vẻ."),
+                  PhraseItem(category: "Gia đình & Hằng ngày", en: "Call me when you are free.", ipa: "/kɔːl miː wen juː ɑːr friː/", docBoi: "Con mi quen diu a phờ-ri", vi: "Gọi cho tôi khi bạn rảnh nhé."),
+                  PhraseItem(category: "Gia đình & Hằng ngày", en: "Take care of yourself.", ipa: "/teɪk ker ʌv jɔːrˈself/", docBoi: "Thếch-k ke ợp-v do-XÉO-ph", vi: "Giữ gìn sức khỏe nhé."),
+
+                  // Đồ ăn & Quán xá (7)
+                  PhraseItem(category: "Đồ ăn & Quán xá", en: "Can I see the menu, please?", ipa: "/kæn aɪ siː ðə ˈmenjuː pliːz/", docBoi: "Ken ai xi đờ MEN-niu pờ-li-z", vi: "Cho tôi xem thực đơn được không?"),
+                  PhraseItem(category: "Đồ ăn & Quán xá", en: "I would like a cup of coffee.", ipa: "/aɪ wʊd laɪk ə kʌp ʌv ˈkɔːfi/", docBoi: "Ai út lai-k ờ cắp ợp-v CO-phi", vi: "Tôi muốn gọi một ly cà phê."),
+                  PhraseItem(category: "Đồ ăn & Quán xá", en: "Two bottles of water, please.", ipa: "/tuː ˈbɑːtəlz ʌv ˈwɔːtər pliːz/", docBoi: "Tu BO-tồ-z ợp-v OÁ-tờ pờ-li-z", vi: "Cho tôi hai chai nước lọc nhé."),
+                  PhraseItem(category: "Đồ ăn & Quán xá", en: "This food is very delicious.", ipa: "/ðɪs fuːd ɪz ˈveri dɪˈlɪʃəs/", docBoi: "Đít-x phút-đ i-z VE-ri đì-LÍ-sợt-x", vi: "Món ăn này rất ngon."),
+                  PhraseItem(category: "Đồ ăn & Quán xá", en: "No sugar and less ice, please.", ipa: "/noʊ ˈʃʊɡər ænd les aɪs pliːz/", docBoi: "Nâu SU-gờ en lét-x ai-x pờ-li-z", vi: "Không đường và ít đá nhé."),
+                  PhraseItem(category: "Đồ ăn & Quán xá", en: "Can I pay by card?", ipa: "/kæn aɪ peɪ baɪ kɑːrd/", docBoi: "Ken ai pây bai cát-đ", vi: "Tôi thanh toán bằng thẻ được không?"),
+                  PhraseItem(category: "Đồ ăn & Quán xá", en: "Check the bill, please.", ipa: "/tʃek ðə bɪl pliːz/", docBoi: "Chéc-k đờ biu pờ-li-z", vi: "Vui lòng tính tiền giúp tôi."),
+
+                  // Hỏi đường & Mua sắm (7)
+                  PhraseItem(category: "Hỏi đường & Mua sắm", en: "Where is the restroom?", ipa: "/wer ɪz ðə ˈrestruːm/", docBoi: "Que i-z đờ RÉT-x-rum", vi: "Nhà vệ sinh ở đâu vậy?"),
+                  PhraseItem(category: "Hỏi đường & Mua sắm", en: "Go straight and turn left.", ipa: "/ɡoʊ streɪt ænd tɜːrn left/", docBoi: "Gâu xờ-trây-t en tơn lép-t", vi: "Đi thẳng rồi rẽ trái."),
+                  PhraseItem(category: "Hỏi đường & Mua sắm", en: "How much is this item?", ipa: "/haʊ mʌtʃ ɪz ðɪs ˈaɪtəm/", docBoi: "Hao mắt-ch i-z đít-x AI-tầm", vi: "Món này giá bao nhiêu?"),
+                  PhraseItem(category: "Hỏi đường & Mua sắm", en: "It is a little expensive.", ipa: "/ɪt ɪz ə ˈlɪtəl ɪkˈspensɪv/", docBoi: "Ít i-z ờ LÍ-tồ íc-xờ-PEN-xịp-v", vi: "Cái này hơi đắt một chút."),
+                  PhraseItem(category: "Hỏi đường & Mua sắm", en: "Do you have another color?", ipa: "/duː juː hæv əˈnʌðər ˈkʌlər/", docBoi: "Đu diu hép-v ờ-NĂ-đờ CĂ-lờ", vi: "Bạn có màu khác không?"),
+                  PhraseItem(category: "Hỏi đường & Mua sắm", en: "I am just looking around.", ipa: "/aɪ æm dʒʌst ˈlʊkɪŋ əˈraʊnd/", docBoi: "Ai em dắt-xt LÚC-king ờ-RAO-đ", vi: "Tôi chỉ xem qua thôi."),
+                  PhraseItem(category: "Hỏi đường & Mua sắm", en: "I will take this one.", ipa: "/aɪ wɪl teɪk ðɪs wʌn/", docBoi: "Ai uyn thếch-k đít-x oăn", vi: "Tôi sẽ lấy cái này."),
+
+                  // Công việc & Văn phòng (7)
+                  PhraseItem(category: "Công việc & Văn phòng", en: "I will check and update you.", ipa: "/aɪ wɪl tʃek ænd ˈʌpdeɪt juː/", docBoi: "Ai uyn chéc-k en ẮP-đây-t diu", vi: "Tôi sẽ kiểm tra và báo lại bạn."),
+                  PhraseItem(category: "Công việc & Văn phòng", en: "Please confirm by email.", ipa: "/pliːz kənˈfɜːrm baɪ ˈiːmeɪl/", docBoi: "Pờ-li-z cần-FỚM bai I-mêu", vi: "Vui lòng xác nhận qua email."),
+                  PhraseItem(category: "Công việc & Văn phòng", en: "Are you ready for the meeting?", ipa: "/ɑːr juː ˈredi fɔːr ðə ˈmiːtɪŋ/", docBoi: "A diu RE-đi pho đờ MI-ting", vi: "Bạn sẵn sàng cho cuộc họp chưa?"),
+                  PhraseItem(category: "Công việc & Văn phòng", en: "Please send me the file.", ipa: "/pliːz send miː ðə faɪl/", docBoi: "Pờ-li-z xen-đ mi đờ phai-ồ", vi: "Vui lòng gửi cho tôi file tài liệu."),
+                  PhraseItem(category: "Công việc & Văn phòng", en: "Let me double check that.", ipa: "/let miː ˈdʌbəl tʃek ðæt/", docBoi: "Lét mi ĐĂ-bồ chéc-k đát-t", vi: "Để tôi kiểm tra lại lần nữa."),
+                  PhraseItem(category: "Công việc & Văn phòng", en: "This task is urgent.", ipa: "/ðɪs tæsk ɪz ˈɜːrdʒənt/", docBoi: "Đít-x tát-x-k i-z Ơ-giần-t", vi: "Việc này đang gấp."),
+                  PhraseItem(category: "Công việc & Văn phòng", en: "Thank you for your support.", ipa: "/θæŋk juː fɔːr jɔːr səˈpɔːrt/", docBoi: "Thanh-k diu pho do xờ-PÓT-t", vi: "Cảm ơn bạn đã hỗ trợ."),
+
+                  // Thu mua & NCC (8)
+                  PhraseItem(category: "Thu mua & NCC", en: "Please send me the quotation.", ipa: "/pliːz send miː ðə kwoʊˈteɪʃən/", docBoi: "Pờ-li-z xen-đ mi đờ quô-TÂY-sần", vi: "Vui lòng gửi cho tôi bảng báo giá."),
+                  PhraseItem(category: "Thu mua & NCC", en: "What is the unit price?", ipa: "/wʌt ɪz ðə ˈjuːnɪt praɪs/", docBoi: "Oắt i-z đờ DIU-nịt pờ-rai-x", vi: "Đơn giá là bao nhiêu?"),
+                  PhraseItem(category: "Thu mua & NCC", en: "What is the lead time?", ipa: "/wʌt ɪz ðə liːd taɪm/", docBoi: "Oắt i-z đờ lít-đ tham", vi: "Thời gian giao hàng mất bao lâu?"),
+                  PhraseItem(category: "Thu mua & NCC", en: "What is the minimum order quantity?", ipa: "/wʌt ɪz ðə ˈmɪnɪməm ˈɔːrdər ˈkwɑːntəti/", docBoi: "Oắt i-z đờ MI-ni-mầm Ó-đờ QUON-tơ-ti", vi: "Số lượng đặt tối thiểu (MOQ) là bao nhiêu?"),
+                  PhraseItem(category: "Thu mua & NCC", en: "Can we get a sample first?", ipa: "/kæn wiː ɡet ə ˈsæmpəl fɜːrst/", docBoi: "Ken uy gét ờ XAM-pồ phớt-xt", vi: "Chúng tôi nhận hàng mẫu trước được không?"),
+                  PhraseItem(category: "Thu mua & NCC", en: "Is there any discount for bulk order?", ipa: "/ɪz ðer ˈeni ˈdɪskaʊnt fɔːr bʌlk ˈɔːrdər/", docBoi: "I-z đe EN-ni ĐÍT-xcao-t pho bắc-k Ó-đờ", vi: "Đặt số lượng lớn có giảm giá không?"),
+                  PhraseItem(category: "Thu mua & NCC", en: "When can you ship the goods?", ipa: "/wen kæn juː ʃɪp ðə ɡʊdz/", docBoi: "Quen ken diu síp-p đờ gút-z", vi: "Khi nào bạn giao hàng được?"),
+                  PhraseItem(category: "Thu mua & NCC", en: "Please pack the items carefully.", ipa: "/pliːz pæk ðə ˈaɪtəmz ˈkerfəli/", docBoi: "Pờ-li-z péc-k đờ AI-tầm-z KE-phờ-li", vi: "Vui lòng đóng gói hàng cẩn thận nhé.")
               ]
 
               var body: some View {
@@ -2473,33 +3139,95 @@ workflows:
                           .padding(.horizontal)
                       }
 
+                      if checker.status != .idle {
+                          sentenceFeedbackBanner
+                              .padding(.horizontal)
+                      }
+
                       ScrollView {
                           VStack(spacing: 10) {
                               ForEach(phrases.filter { $0.category == selectedCat }) { item in
-                                  HStack {
-                                      VStack(alignment: .leading, spacing: 4) {
-                                          Text(item.en).font(.subheadline.bold()).foregroundStyle(theme.primaryText)
-                                          Text(item.ipa).font(.caption).foregroundStyle(theme.ipaColor)
-                                          Text(item.vi).font(.caption).foregroundStyle(theme.meaningColor)
-                                      }
-                                      Spacer()
-                                      HStack(spacing: 10) {
-                                          Button { SpeechManager.shared.speakSlow(item.en) } label: {
-                                              Image(systemName: "tortoise.fill")
+                                  VStack(alignment: .leading, spacing: 5) {
+                                      Text(item.en)
+                                          .font(.subheadline.bold())
+                                          .foregroundStyle(theme.primaryText)
+                                      Text(item.ipa)
+                                          .font(.caption)
+                                          .foregroundStyle(theme.ipaColor)
+                                      Text("Đọc bồi: \"\(item.docBoi)\"")
+                                          .font(.caption2.bold())
+                                          .foregroundStyle(theme.secondaryText)
+                                      HStack {
+                                          Text(item.vi)
+                                              .font(.caption)
+                                              .foregroundStyle(theme.meaningColor)
+                                          Spacer()
+                                          HStack(spacing: 12) {
+                                              Button { SpeechManager.shared.speakSlow(item.en) } label: {
+                                                  Image(systemName: "tortoise.fill")
+                                              }
+                                              Button { SpeechManager.shared.speak(item.en) } label: {
+                                                  Image(systemName: "speaker.wave.2.fill")
+                                              }
+                                              Button {
+                                                  activeSentence = item.en
+                                                  checker.startChecking(targetWord: item.en)
+                                              } label: {
+                                                  Image(systemName: "mic.fill")
+                                              }
                                           }
-                                          Button { SpeechManager.shared.speak(item.en) } label: {
-                                              Image(systemName: "speaker.wave.2.fill")
-                                          }
+                                          .foregroundStyle(theme.ipaColor)
                                       }
-                                      .foregroundStyle(theme.ipaColor)
                                   }
                                   .padding(12)
                                   .background(theme.buttonBg, in: RoundedRectangle(cornerRadius: 14))
                               }
                           }
                           .padding(.horizontal)
+                          .padding(.bottom, 16)
                       }
                   }
+                  .onDisappear {
+                      checker.stopChecking(finalize: false)
+                  }
+              }
+
+              @ViewBuilder
+              private var sentenceFeedbackBanner: some View {
+                  let (bgColor, title, detail): (Color, String, String) = {
+                      switch checker.status {
+                      case .idle:
+                          return (.clear, "", "")
+                      case .listening:
+                          return (.orange, "Đang nghe câu: \"\(activeSentence)\"", "Đọc xong tự động chấm")
+                      case .correct:
+                          return (.green, "CHUẨN (\(Int(checker.similarityScore * 100))%)", "Máy nghe: \"\(checker.recognizedText)\"")
+                      case .close:
+                          return (.orange, "GẦN ĐÚNG (\(Int(checker.similarityScore * 100))%)", "Máy nghe: \"\(checker.recognizedText)\"")
+                      case .incorrect:
+                          return (.red, "CHƯA CHUẨN (\(Int(checker.similarityScore * 100))%)", "Máy nghe: \"\(checker.recognizedText)\" -> Nghe chậm và thử lại.")
+                      case .error(let msg):
+                          return (.gray, "Lưu ý", msg)
+                      }
+                  }()
+
+                  HStack {
+                      VStack(alignment: .leading, spacing: 2) {
+                          Text(title).font(.caption.bold()).foregroundStyle(.white).lineLimit(1)
+                          Text(detail).font(.caption2).foregroundStyle(.white.opacity(0.95)).lineLimit(2)
+                      }
+                      Spacer()
+                      if checker.status == .listening {
+                          Button("Dừng") { checker.stopChecking(finalize: true) }
+                              .font(.caption.bold())
+                              .padding(.horizontal, 10)
+                              .padding(.vertical, 4)
+                              .background(.white.opacity(0.25), in: Capsule())
+                              .foregroundStyle(.white)
+                      }
+                  }
+                  .padding(10)
+                  .background(bgColor.opacity(0.92), in: RoundedRectangle(cornerRadius: 12))
               }
           }
 
@@ -2664,11 +3392,16 @@ workflows:
               let theme: AppTheme
               let allWords: [WordItem]
               let learnedIDs: Set<Int>
+              let dueCount: Int
               let onResetLearned: () -> Void
 
+              @State private var quizMode = 0 // 0: Nghe->Nghĩa, 1: Nghĩa->Từ, 2: Từ->Nghĩa
               @State private var quizOptions: [WordItem] = []
               @State private var quizTarget: WordItem?
               @State private var quizMessage = ""
+              @State private var answeredCurrent = false
+              @State private var quizCorrectCount = 0
+              @State private var quizTotalCount = 0
 
               var progress: Double {
                   guard !allWords.isEmpty else { return 0 }
@@ -2687,48 +3420,133 @@ workflows:
                                           .foregroundStyle(theme.primaryText)
                                       ProgressView(value: progress)
                                           .tint(theme.meaningColor)
-                                      Text("Hoàn thành \(Int(progress * 100))%")
-                                          .font(.subheadline)
-                                          .foregroundStyle(theme.secondaryText)
+                                      HStack {
+                                          Text("Hoàn thành \(Int(progress * 100))%")
+                                          Spacer()
+                                          Text("Cần ôn SRS: \(dueCount) từ")
+                                              .foregroundStyle(dueCount > 0 ? .orange : theme.meaningColor)
+                                      }
+                                      .font(.caption.bold())
+                                      .foregroundStyle(theme.secondaryText)
                                   }
                                   .padding()
                                   .background(theme.buttonBg, in: RoundedRectangle(cornerRadius: 16))
 
-                                  VStack(alignment: .leading, spacing: 10) {
+                                  VStack(alignment: .leading, spacing: 12) {
                                       HStack {
-                                          Text("Kiểm tra nhanh (Quiz)")
+                                          Text("Quiz kiểm tra nhanh")
                                               .font(.headline)
                                               .foregroundStyle(theme.primaryText)
                                           Spacer()
-                                          Button("Câu mới") { startQuiz() }
-                                              .font(.caption.bold())
+                                          if quizTotalCount > 0 {
+                                              Text("Đúng \(quizCorrectCount)/\(quizTotalCount)")
+                                                  .font(.caption.bold())
+                                                  .foregroundStyle(theme.meaningColor)
+                                          }
                                       }
+
+                                      Picker("Kiểu quiz", selection: $quizMode) {
+                                          Text("Nghe → Nghĩa").tag(0)
+                                          Text("Nghĩa → Từ").tag(1)
+                                          Text("Từ → Nghĩa").tag(2)
+                                      }
+                                      .pickerStyle(.segmented)
+                                      .onChange(of: quizMode) { _, _ in
+                                          startQuiz()
+                                      }
+
                                       if let target = quizTarget {
-                                          HStack {
-                                              Text(target.word)
-                                                  .font(.title2.bold())
-                                                  .foregroundStyle(theme.ipaColor)
-                                              Button { SpeechManager.shared.speak(target.word) } label: {
-                                                  Image(systemName: "speaker.wave.2.fill").foregroundStyle(theme.ipaColor)
+                                          if quizMode == 0 {
+                                              HStack(spacing: 10) {
+                                                  Button {
+                                                      SpeechManager.shared.speak(target.word)
+                                                  } label: {
+                                                      Label("Nghe từ", systemImage: "speaker.wave.2.fill")
+                                                          .font(.subheadline.bold())
+                                                          .padding(.horizontal, 14)
+                                                          .padding(.vertical, 10)
+                                                          .background(theme.ipaColor.opacity(0.22), in: Capsule())
+                                                          .foregroundStyle(theme.ipaColor)
+                                                  }
+                                                  Button {
+                                                      SpeechManager.shared.speakSlow(target.word)
+                                                  } label: {
+                                                      Label("Nghe chậm", systemImage: "tortoise.fill")
+                                                          .font(.subheadline.bold())
+                                                          .padding(.horizontal, 12)
+                                                          .padding(.vertical, 10)
+                                                          .background(theme.cardBackground.opacity(0.75), in: Capsule())
+                                                          .foregroundStyle(theme.primaryText)
+                                                  }
+                                              }
+                                          } else if quizMode == 1 {
+                                              Text(target.vi)
+                                                  .font(.title3.bold())
+                                                  .foregroundStyle(theme.meaningColor)
+                                          } else {
+                                              HStack {
+                                                  VStack(alignment: .leading, spacing: 2) {
+                                                      Text(target.word)
+                                                          .font(.title2.bold())
+                                                          .foregroundStyle(theme.ipaColor)
+                                                      if !target.ipa.isEmpty {
+                                                          Text(target.ipa)
+                                                              .font(.caption)
+                                                              .foregroundStyle(theme.secondaryText)
+                                                      }
+                                                  }
+                                                  Spacer()
+                                                  Button { SpeechManager.shared.speak(target.word) } label: {
+                                                      Image(systemName: "speaker.wave.2.fill").foregroundStyle(theme.ipaColor)
+                                                  }
                                               }
                                           }
+
                                           ForEach(quizOptions) { opt in
                                               Button {
+                                                  guard !answeredCurrent else { return }
+                                                  answeredCurrent = true
+                                                  quizTotalCount += 1
                                                   if opt.id == target.id {
-                                                      quizMessage = "✅ Chính xác! \(target.word) = \(target.vi)"
+                                                      quizCorrectCount += 1
+                                                      quizMessage = "✅ Chính xác! \(target.word) (\(target.ipa)) = \(target.vi)"
                                                   } else {
-                                                      quizMessage = "❌ Chưa đúng. Đáp án là: \(target.vi)"
+                                                      quizMessage = "❌ Chưa đúng. Đáp án là: \(target.word) = \(target.vi)"
                                                   }
+                                                  SpeechManager.shared.speak(target.word)
                                               } label: {
-                                                  Text(opt.vi)
-                                                      .frame(maxWidth: .infinity, alignment: .leading)
-                                                      .padding(10)
-                                                      .background(theme.cardBackground.opacity(0.75), in: RoundedRectangle(cornerRadius: 10))
-                                                      .foregroundStyle(theme.primaryText)
+                                                  HStack {
+                                                      Text(quizMode == 1 ? opt.word : opt.vi)
+                                                          .font(.subheadline.weight(.semibold))
+                                                      Spacer()
+                                                      if quizMode == 1 && answeredCurrent {
+                                                          Text(opt.ipa)
+                                                              .font(.caption2)
+                                                              .foregroundStyle(theme.ipaColor)
+                                                      }
+                                                  }
+                                                  .frame(maxWidth: .infinity, alignment: .leading)
+                                                  .padding(11)
+                                                  .background(theme.cardBackground.opacity(0.75), in: RoundedRectangle(cornerRadius: 10))
+                                                  .foregroundStyle(theme.primaryText)
                                               }
                                           }
+
                                           if !quizMessage.isEmpty {
-                                              Text(quizMessage).font(.caption.bold()).foregroundStyle(theme.meaningColor)
+                                              Text(quizMessage)
+                                                  .font(.caption.bold())
+                                                  .foregroundStyle(quizMessage.hasPrefix("✅") ? theme.meaningColor : .red)
+                                          }
+
+                                          Button {
+                                              startQuiz()
+                                          } label: {
+                                              Label("Câu tiếp theo", systemImage: "arrow.right.circle.fill")
+                                                  .font(.subheadline.bold())
+                                                  .frame(maxWidth: .infinity)
+                                                  .padding(.vertical, 10)
+                                                  .background(theme.ipaColor, in: RoundedRectangle(cornerRadius: 12))
+                                                  .foregroundStyle(theme == .warmPaper ? .white : .black)
                                           }
                                       }
                                   }
@@ -2738,7 +3556,7 @@ workflows:
                                   Button(role: .destructive) {
                                       onResetLearned()
                                   } label: {
-                                      Text("Đặt lại tiến độ đã thuộc")
+                                      Text("Đặt lại toàn bộ tiến độ & lịch ôn SRS")
                                           .frame(maxWidth: .infinity)
                                           .padding()
                                           .background(Color.red.opacity(0.14), in: RoundedRectangle(cornerRadius: 14))
@@ -2760,6 +3578,10 @@ workflows:
                   quizOptions = Array(shuffled.prefix(4))
                   quizTarget = quizOptions.randomElement()
                   quizMessage = ""
+                  answeredCurrent = false
+                  if quizMode == 0, let target = quizTarget {
+                      SpeechManager.shared.speak(target.word)
+                  }
               }
           }
 
@@ -2845,8 +3667,8 @@ workflows:
                           }
 
                           Section("Thông tin ứng dụng") {
-                              let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.3.1"
-                              let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "5"
+                              let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.4.0"
+                              let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "6"
                               HStack {
                                   Text("Ứng dụng")
                                   Spacer()
