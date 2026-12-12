@@ -321,6 +321,9 @@ workflows:
               private let morningHourKey = "morningReminderHour"
               private let eveningHourKey = "eveningReminderHour"
 
+              private let geminiAPIKeyKey = "geminiAPIKey"
+              private let geminiModelKey = "geminiModelName"
+
               private var defaults: UserDefaults {
                   UserDefaults(suiteName: Self.appGroupID) ?? .standard
               }
@@ -473,6 +476,22 @@ workflows:
                       defaults.object(forKey: eveningHourKey) == nil ? 21 : defaults.integer(forKey: eveningHourKey)
                   }
                   set { defaults.set(newValue, forKey: eveningHourKey) }
+              }
+
+              var geminiAPIKey: String {
+                  get { defaults.string(forKey: geminiAPIKeyKey) ?? "" }
+                  set { defaults.set(newValue.trimmingCharacters(in: .whitespacesAndNewlines), forKey: geminiAPIKeyKey) }
+              }
+
+              var geminiModel: String {
+                  get {
+                      let saved = defaults.string(forKey: geminiModelKey) ?? ""
+                      return saved.isEmpty ? "gemini-flash-latest" : saved
+                  }
+                  set {
+                      let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
+                      defaults.set(trimmed.isEmpty ? "gemini-flash-latest" : trimmed, forKey: geminiModelKey)
+                  }
               }
 
               private func todayString(from date: Date = Date()) -> String {
@@ -652,6 +671,12 @@ workflows:
           import Speech
           import Combine
 
+          enum PronunciationStatus {
+              case correct
+              case close
+              case incorrect
+          }
+
           final class SpeechManager: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
               static let shared = SpeechManager()
               private let synthesizer = AVSpeechSynthesizer()
@@ -761,27 +786,62 @@ workflows:
               @Published var isRecording = false
               @Published var recognizedText = ""
               @Published var feedbackMessage = ""
-              @Published var isPassed: Bool? = nil
+              @Published var status: PronunciationStatus? = nil
+
+              var needsMouthTips: Bool {
+                  status == .close || status == .incorrect
+              }
 
               private let speechRecognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
               private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
               private var recognitionTask: SFSpeechRecognitionTask?
               private let audioEngine = AVAudioEngine()
+
               private var currentTarget = ""
+              private var latestCandidates: [String] = []
+              private var silenceTimer: Timer?
+              private var noSpeechTimer: Timer?
+              private var finalizeWorkItem: DispatchWorkItem?
+              private var hasDetectedSpeech = false
+              private var hasEvaluated = false
+
+              private let homophones: [String: Set<String>] = [
+                  "two": ["to", "too"], "to": ["two", "too"], "too": ["two", "to"],
+                  "buy": ["by", "bye"], "by": ["buy", "bye"],
+                  "for": ["four"], "four": ["for"],
+                  "one": ["won"], "won": ["one"],
+                  "see": ["sea"], "sea": ["see"],
+                  "right": ["write"], "write": ["right"],
+                  "wait": ["weight"], "weight": ["wait"],
+                  "meet": ["meat"], "meat": ["meet"],
+                  "week": ["weak"], "weak": ["week"],
+                  "hour": ["our"], "our": ["hour"],
+                  "know": ["no"], "no": ["know"],
+                  "new": ["knew"], "knew": ["new"],
+                  "here": ["hear"], "hear": ["here"],
+                  "there": ["their"], "their": ["there"],
+                  "mail": ["male"], "male": ["mail"],
+                  "piece": ["peace"], "peace": ["piece"],
+                  "sale": ["sail"], "sail": ["sale"],
+                  "check": ["cheque"], "cheque": ["check"]
+              ]
 
               func toggleRecording(targetWord: String) {
                   if isRecording {
-                      stopRecording()
+                      finishAndEvaluate()
                   } else {
                       requestPermissionsAndStart(targetWord: targetWord)
                   }
               }
 
               func reset() {
-                  stopRecording()
+                  cleanupRecording()
                   recognizedText = ""
+                  latestCandidates = []
                   feedbackMessage = ""
-                  isPassed = nil
+                  status = nil
+                  hasDetectedSpeech = false
+                  hasEvaluated = false
               }
 
               private func requestPermissionsAndStart(targetWord: String) {
@@ -790,14 +850,14 @@ workflows:
                       DispatchQueue.main.async {
                           guard authStatus == .authorized else {
                               self.feedbackMessage = "Vui lòng bật quyền Nhận diện giọng nói trong Cài đặt iPhone."
-                              self.isPassed = false
+                              self.status = .incorrect
                               return
                           }
                           AVAudioSession.sharedInstance().requestRecordPermission { granted in
                               DispatchQueue.main.async {
                                   guard granted else {
                                       self.feedbackMessage = "Vui lòng bật quyền Micro trong Cài đặt iPhone."
-                                      self.isPassed = false
+                                      self.status = .incorrect
                                       return
                                   }
                                   self.startRecording(targetWord: targetWord)
@@ -809,16 +869,19 @@ workflows:
 
               private func startRecording(targetWord: String) {
                   SpeechManager.shared.stop()
-                  stopRecording()
+                  cleanupRecording()
 
                   currentTarget = targetWord
                   recognizedText = ""
-                  feedbackMessage = "Đang nghe... Hãy đọc từ \"\(targetWord)\""
-                  isPassed = nil
+                  latestCandidates = []
+                  hasDetectedSpeech = false
+                  hasEvaluated = false
+                  feedbackMessage = "Đang nghe... (ngừng đọc sẽ tự dừng)"
+                  status = nil
 
                   guard let recognizer = speechRecognizer, recognizer.isAvailable else {
                       feedbackMessage = "Bộ nhận diện giọng nói tạm thời chưa sẵn sàng."
-                      isPassed = false
+                      status = .incorrect
                       return
                   }
 
@@ -835,39 +898,107 @@ workflows:
                       let inputNode = audioEngine.inputNode
                       let recordingFormat = inputNode.outputFormat(forBus: 0)
                       inputNode.removeTap(onBus: 0)
-                      inputNode.installTap(onBus: 0, bufferSize: 1024, format: recordingFormat) { buffer, _ in
+                      inputNode.installTap(onBus: 0, bufferSize: 1024, format: recordingFormat) { [weak self] buffer, _ in
                           request.append(buffer)
+                          let rms = Self.calculateRMS(buffer: buffer)
+                          if rms > 0.02 {
+                              DispatchQueue.main.async {
+                                  self?.handleSpeechActivity()
+                              }
+                          }
                       }
 
                       audioEngine.prepare()
                       try audioEngine.start()
                       isRecording = true
 
+                      noSpeechTimer = Timer.scheduledTimer(withTimeInterval: 5.5, repeats: false) { [weak self] _ in
+                          DispatchQueue.main.async {
+                              guard let self, self.isRecording, !self.hasDetectedSpeech else { return }
+                              self.finishAndEvaluate()
+                          }
+                      }
+
                       recognitionTask = recognizer.recognitionTask(with: request) { [weak self] result, error in
                           guard let self else { return }
                           DispatchQueue.main.async {
                               if let result {
                                   let spoken = result.bestTranscription.formattedString
-                                  self.recognizedText = spoken
-                                  if result.isFinal {
-                                      self.evaluate(spoken: spoken)
-                                      self.stopRecording()
+                                  let candidates = result.transcriptions.map(\.formattedString)
+                                  if !spoken.isEmpty && spoken != self.recognizedText {
+                                      self.recognizedText = spoken
+                                      self.latestCandidates = candidates
+                                      self.handleSpeechActivity()
+                                  } else if !candidates.isEmpty {
+                                      self.latestCandidates = candidates
+                                  }
+                                  if result.isFinal && !self.hasEvaluated {
+                                      self.hasEvaluated = true
+                                      self.cleanupRecording()
+                                      self.evaluate(candidates: self.latestCandidates, primary: self.recognizedText)
                                   }
                               }
-                              if error != nil && self.isRecording {
-                                  self.evaluate(spoken: self.recognizedText)
-                                  self.stopRecording()
+                              if error != nil && self.isRecording && !self.hasEvaluated {
+                                  self.finishAndEvaluate()
                               }
                           }
                       }
                   } catch {
                       feedbackMessage = "Không thể mở micro: \(error.localizedDescription)"
-                      isPassed = false
-                      stopRecording()
+                      status = .incorrect
+                      cleanupRecording()
                   }
               }
 
-              func stopRecording() {
+              private func handleSpeechActivity() {
+                  guard isRecording else { return }
+                  hasDetectedSpeech = true
+                  noSpeechTimer?.invalidate()
+                  noSpeechTimer = nil
+                  silenceTimer?.invalidate()
+                  silenceTimer = Timer.scheduledTimer(withTimeInterval: 1.35, repeats: false) { [weak self] _ in
+                      DispatchQueue.main.async {
+                          guard let self, self.isRecording else { return }
+                          self.finishAndEvaluate()
+                      }
+                  }
+              }
+
+              private func finishAndEvaluate() {
+                  guard !hasEvaluated else { return }
+                  silenceTimer?.invalidate()
+                  silenceTimer = nil
+                  noSpeechTimer?.invalidate()
+                  noSpeechTimer = nil
+
+                  if audioEngine.isRunning {
+                      audioEngine.stop()
+                      audioEngine.inputNode.removeTap(onBus: 0)
+                  }
+                  recognitionRequest?.endAudio()
+                  isRecording = false
+                  SpeechManager.shared.markSessionDirty()
+
+                  let work = DispatchWorkItem { [weak self] in
+                      guard let self, !self.hasEvaluated else { return }
+                      self.hasEvaluated = true
+                      self.recognitionTask?.cancel()
+                      self.recognitionTask = nil
+                      self.recognitionRequest = nil
+                      self.evaluate(candidates: self.latestCandidates, primary: self.recognizedText)
+                  }
+                  finalizeWorkItem = work
+                  DispatchQueue.main.asyncAfter(deadline: .now() + 0.22, execute: work)
+              }
+
+              private func cleanupRecording() {
+                  silenceTimer?.invalidate()
+                  silenceTimer = nil
+                  noSpeechTimer?.invalidate()
+                  noSpeechTimer = nil
+                  finalizeWorkItem?.cancel()
+                  finalizeWorkItem = nil
+
                   if audioEngine.isRunning {
                       audioEngine.stop()
                       audioEngine.inputNode.removeTap(onBus: 0)
@@ -880,30 +1011,59 @@ workflows:
                   if isRecording {
                       isRecording = false
                       SpeechManager.shared.markSessionDirty()
-                      if isPassed == nil {
-                          evaluate(spoken: recognizedText)
-                      }
                   }
               }
 
-              private func evaluate(spoken: String) {
-                  let cleanSpoken = normalize(spoken)
+              private func evaluate(candidates: [String], primary: String) {
+                  let allHeard = ([primary] + candidates).filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
                   let cleanTarget = normalize(currentTarget)
+                  let displayHeard = primary.isEmpty ? (allHeard.first ?? "") : primary
 
-                  guard !cleanSpoken.isEmpty else {
-                      feedbackMessage = "Chưa nghe rõ, bạn thử bấm lại và đọc to hơn nhé."
-                      isPassed = false
+                  guard !allHeard.isEmpty, !cleanTarget.isEmpty else {
+                      feedbackMessage = "Chưa nghe rõ, bạn thử bấm Luyện đọc và đọc to hơn nhé."
+                      status = .incorrect
                       return
                   }
 
-                  let tokens = cleanSpoken.split(separator: " ").map(String.init)
-                  if cleanSpoken == cleanTarget || tokens.contains(cleanTarget) {
-                      feedbackMessage = "Chuẩn rồi! Bạn phát âm rất tốt."
-                      isPassed = true
-                      WordStore.shared.recordStudyActivity()
+                  let targetTokens = cleanTarget.split(separator: " ").map(String.init)
+                  let targetHomophones = homophones[cleanTarget] ?? []
+
+                  for raw in allHeard {
+                      let clean = normalize(raw)
+                      let tokens = clean.split(separator: " ").map(String.init)
+                      if clean == cleanTarget {
+                          feedbackMessage = "Chuẩn rồi! Bạn phát âm rất tốt."
+                          status = .correct
+                          WordStore.shared.recordStudyActivity()
+                          return
+                      }
+                      if targetTokens.count == 1 {
+                          if tokens.contains(cleanTarget) || tokens.contains(where: { targetHomophones.contains($0) }) {
+                              feedbackMessage = "Chuẩn rồi! Bạn phát âm rất tốt."
+                              status = .correct
+                              WordStore.shared.recordStudyActivity()
+                              return
+                          }
+                      }
+                  }
+
+                  var bestSimilarity = 0.0
+                  for raw in allHeard {
+                      let clean = normalize(raw)
+                      bestSimilarity = max(bestSimilarity, similarity(clean, cleanTarget))
+                      if targetTokens.count == 1 {
+                          for token in clean.split(separator: " ").map(String.init) {
+                              bestSimilarity = max(bestSimilarity, similarity(token, cleanTarget))
+                          }
+                      }
+                  }
+
+                  if bestSimilarity >= 0.62 {
+                      feedbackMessage = "Gần đúng (máy nghe thành \"\(displayHeard)\"). Chú ý âm cuối & khẩu hình IPA nhé!"
+                      status = .close
                   } else {
-                      feedbackMessage = "Máy nghe thành \"\(spoken)\". Xem gợi ý khẩu hình bên dưới rồi thử lại nhé!"
-                      isPassed = false
+                      feedbackMessage = "Chưa chuẩn (máy nghe thành \"\(displayHeard)\"). Xem khẩu hình IPA rồi nghe chậm thử lại nhé!"
+                      status = .incorrect
                   }
               }
 
@@ -912,6 +1072,218 @@ workflows:
                       .components(separatedBy: CharacterSet.alphanumerics.inverted)
                       .filter { !$0.isEmpty }
                       .joined(separator: " ")
+              }
+
+              private func similarity(_ a: String, _ b: String) -> Double {
+                  let maxLen = max(a.count, b.count)
+                  guard maxLen > 0 else { return 0 }
+                  let dist = levenshtein(a, b)
+                  return 1.0 - (Double(dist) / Double(maxLen))
+              }
+
+              private func levenshtein(_ a: String, _ b: String) -> Int {
+                  let aChars = Array(a)
+                  let bChars = Array(b)
+                  if aChars.isEmpty { return bChars.count }
+                  if bChars.isEmpty { return aChars.count }
+
+                  var dp = Array(0...bChars.count)
+                  for i in 1...aChars.count {
+                      var prev = dp[0]
+                      dp[0] = i
+                      for j in 1...bChars.count {
+                          let temp = dp[j]
+                          if aChars[i - 1] == bChars[j - 1] {
+                              dp[j] = prev
+                          } else {
+                              dp[j] = min(prev, dp[j], dp[j - 1]) + 1
+                          }
+                          prev = temp
+                      }
+                  }
+                  return dp[bChars.count]
+              }
+
+              nonisolated private static func calculateRMS(buffer: AVAudioPCMBuffer) -> Float {
+                  guard let channelData = buffer.floatChannelData?[0] else { return 0 }
+                  let frameLength = Int(buffer.frameLength)
+                  guard frameLength > 0 else { return 0 }
+                  var sum: Float = 0
+                  for i in 0..<frameLength {
+                      let sample = channelData[i]
+                      sum += sample * sample
+                  }
+                  return sqrt(sum / Float(frameLength))
+              }
+          }
+
+          @MainActor
+          final class VoiceInputManager: ObservableObject {
+              @Published var isListening = false
+              @Published var liveText = ""
+              @Published var errorMessage = ""
+
+              private let speechRecognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
+              private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
+              private var recognitionTask: SFSpeechRecognitionTask?
+              private let audioEngine = AVAudioEngine()
+              private var silenceTimer: Timer?
+              private var noSpeechTimer: Timer?
+              private var hasDetectedSpeech = false
+              private var onComplete: ((String) -> Void)?
+
+              func toggleListening(onComplete: @escaping (String) -> Void) {
+                  if isListening {
+                      finishListening()
+                  } else {
+                      startWithPermissions(onComplete: onComplete)
+                  }
+              }
+
+              func stop() {
+                  silenceTimer?.invalidate()
+                  silenceTimer = nil
+                  noSpeechTimer?.invalidate()
+                  noSpeechTimer = nil
+                  if audioEngine.isRunning {
+                      audioEngine.stop()
+                      audioEngine.inputNode.removeTap(onBus: 0)
+                  }
+                  recognitionRequest?.endAudio()
+                  recognitionRequest = nil
+                  recognitionTask?.cancel()
+                  recognitionTask = nil
+                  if isListening {
+                      isListening = false
+                      SpeechManager.shared.markSessionDirty()
+                  }
+              }
+
+              private func startWithPermissions(onComplete: @escaping (String) -> Void) {
+                  SFSpeechRecognizer.requestAuthorization { [weak self] authStatus in
+                      guard let self else { return }
+                      DispatchQueue.main.async {
+                          guard authStatus == .authorized else {
+                              self.errorMessage = "Vui lòng bật quyền Nhận diện giọng nói trong Cài đặt."
+                              return
+                          }
+                          AVAudioSession.sharedInstance().requestRecordPermission { granted in
+                              DispatchQueue.main.async {
+                                  guard granted else {
+                                      self.errorMessage = "Vui lòng bật quyền Micro trong Cài đặt."
+                                      return
+                                  }
+                                  self.beginListening(onComplete: onComplete)
+                              }
+                          }
+                      }
+                  }
+              }
+
+              private func beginListening(onComplete: @escaping (String) -> Void) {
+                  SpeechManager.shared.stop()
+                  stop()
+
+                  self.onComplete = onComplete
+                  self.liveText = ""
+                  self.errorMessage = ""
+                  self.hasDetectedSpeech = false
+
+                  guard let recognizer = speechRecognizer, recognizer.isAvailable else {
+                      errorMessage = "Nhận diện giọng nói tạm chưa sẵn sàng."
+                      return
+                  }
+
+                  do {
+                      let session = AVAudioSession.sharedInstance()
+                      SpeechManager.shared.markSessionDirty()
+                      try session.setCategory(.playAndRecord, mode: .measurement, options: [.duckOthers, .defaultToSpeaker])
+                      try session.setActive(true, options: .notifyOthersOnDeactivation)
+
+                      let request = SFSpeechAudioBufferRecognitionRequest()
+                      request.shouldReportPartialResults = true
+                      self.recognitionRequest = request
+
+                      let inputNode = audioEngine.inputNode
+                      let format = inputNode.outputFormat(forBus: 0)
+                      inputNode.removeTap(onBus: 0)
+                      inputNode.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
+                          request.append(buffer)
+                          let rms = Self.calculateRMS(buffer: buffer)
+                          if rms > 0.02 {
+                              DispatchQueue.main.async {
+                                  self?.bumpSilenceTimer()
+                              }
+                          }
+                      }
+
+                      audioEngine.prepare()
+                      try audioEngine.start()
+                      isListening = true
+
+                      noSpeechTimer = Timer.scheduledTimer(withTimeInterval: 6.0, repeats: false) { [weak self] _ in
+                          DispatchQueue.main.async {
+                              guard let self, self.isListening, !self.hasDetectedSpeech else { return }
+                              self.finishListening()
+                          }
+                      }
+
+                      recognitionTask = recognizer.recognitionTask(with: request) { [weak self] result, error in
+                          guard let self else { return }
+                          DispatchQueue.main.async {
+                              if let result {
+                                  let spoken = result.bestTranscription.formattedString
+                                  if !spoken.isEmpty && spoken != self.liveText {
+                                      self.liveText = spoken
+                                      self.bumpSilenceTimer()
+                                  }
+                                  if result.isFinal && self.isListening {
+                                      self.finishListening()
+                                  }
+                              }
+                              if error != nil && self.isListening {
+                                  self.finishListening()
+                              }
+                          }
+                      }
+                  } catch {
+                      errorMessage = "Không mở được micro: \(error.localizedDescription)"
+                      stop()
+                  }
+              }
+
+              private func bumpSilenceTimer() {
+                  guard isListening else { return }
+                  hasDetectedSpeech = true
+                  noSpeechTimer?.invalidate()
+                  noSpeechTimer = nil
+                  silenceTimer?.invalidate()
+                  silenceTimer = Timer.scheduledTimer(withTimeInterval: 1.6, repeats: false) { [weak self] _ in
+                      DispatchQueue.main.async {
+                          self?.finishListening()
+                      }
+                  }
+              }
+
+              private func finishListening() {
+                  let text = liveText.trimmingCharacters(in: .whitespacesAndNewlines)
+                  stop()
+                  if !text.isEmpty {
+                      onComplete?(text)
+                  }
+                  onComplete = nil
+              }
+
+              nonisolated private static func calculateRMS(buffer: AVAudioPCMBuffer) -> Float {
+                  guard let channelData = buffer.floatChannelData?[0] else { return 0 }
+                  let frameLength = Int(buffer.frameLength)
+                  guard frameLength > 0 else { return 0 }
+                  var sum: Float = 0
+                  for i in 0..<frameLength {
+                      let sample = channelData[i]
+                      sum += sample * sample
+                  }
+                  return sqrt(sum / Float(frameLength))
               }
           }
           EOF
@@ -971,6 +1343,175 @@ workflows:
           }
           EOF
 
+          cat << 'EOF' > TuVung1000App/GeminiService.swift
+          import Foundation
+
+          enum ConversationScenario: String, CaseIterable, Identifiable {
+              case daily
+              case purchasing
+              case office
+              case shopping
+
+              var id: String { rawValue }
+
+              var title: String {
+                  switch self {
+                  case .daily: return "Hằng ngày"
+                  case .purchasing: return "Thu mua / NCC"
+                  case .office: return "Văn phòng"
+                  case .shopping: return "Mua sắm / Ăn uống"
+                  }
+              }
+
+              var starterEnglish: String {
+                  switch self {
+                  case .daily: return "Hi! How is your day going today?"
+                  case .purchasing: return "Hello! Thanks for contacting us. Which accessory item do you need a quote for?"
+                  case .office: return "Good morning! Do you have a minute to check the schedule?"
+                  case .shopping: return "Welcome! What would you like to order today?"
+                  }
+              }
+
+              var starterVietnamese: String {
+                  switch self {
+                  case .daily: return "Chào bạn! Hôm nay của bạn thế nào?"
+                  case .purchasing: return "Xin chào! Cảm ơn bạn đã liên hệ. Bạn cần báo giá mã phụ kiện nào?"
+                  case .office: return "Chào buổi sáng! Bạn có rảnh một chút để xem lại lịch trình không?"
+                  case .shopping: return "Chào mừng bạn! Hôm nay bạn muốn gọi món hay mua gì ạ?"
+                  }
+              }
+
+              var promptRole: String {
+                  switch self {
+                  case .daily: return "a friendly friend having simple everyday small talk"
+                  case .purchasing: return "an accessory supplier discussing price quotation, MOQ, lead time, and sample orders"
+                  case .office: return "a supportive colleague discussing daily office tasks, emails, and meetings"
+                  case .shopping: return "a polite shop or restaurant staff helping a customer"
+                  }
+              }
+          }
+
+          struct ChatTurn: Identifiable {
+              let id = UUID()
+              let isUser: Bool
+              let englishText: String
+              var vietnameseText: String = ""
+              var coachFeedback: String = ""
+          }
+
+          struct GeminiCoachOutput: Codable {
+              let reply: String
+              let reply_vi: String
+              let feedback: String
+          }
+
+          final class GeminiService {
+              static let shared = GeminiService()
+
+              func sendConversationTurn(
+                  scenario: ConversationScenario,
+                  history: [ChatTurn],
+                  userMessage: String
+              ) async throws -> GeminiCoachOutput {
+                  let apiKey = WordStore.shared.geminiAPIKey
+                  guard !apiKey.isEmpty else {
+                      throw NSError(
+                          domain: "GeminiService",
+                          code: 401,
+                          userInfo: [NSLocalizedDescriptionKey: "Chưa có Gemini API Key. Hãy vào tab Cài đặt để dán key miễn phí nhé."]
+                      )
+                  }
+
+                  let model = WordStore.shared.geminiModel
+                  guard let url = URL(string: "https://generativelanguage.googleapis.com/v1beta/models/\(model):generateContent") else {
+                      throw NSError(domain: "GeminiService", code: 400, userInfo: [NSLocalizedDescriptionKey: "Tên model Gemini không hợp lệ."])
+                  }
+
+                  let systemPrompt = """
+                  You are \(scenario.promptRole), helping a Vietnamese beginner practice English conversation.
+                  Rules:
+                  1. Reply naturally in simple, clear English (1-2 short sentences) to keep the conversation going.
+                  2. Translate your English reply into natural Vietnamese in "reply_vi".
+                  3. In "feedback", briefly evaluate the user's last English message in Vietnamese: if it is good, praise them briefly; if it has grammar/wording mistakes or sounds unnatural, gently show a better English sentence they can say.
+                  4. Always return valid JSON with exact keys: "reply", "reply_vi", "feedback".
+                  """
+
+                  var contents: [[String: Any]] = []
+                  let recentTurns = history.suffix(8)
+                  for turn in recentTurns {
+                      let role = turn.isUser ? "user" : "model"
+                      contents.append([
+                          "role": role,
+                          "parts": [["text": turn.englishText]]
+                      ])
+                  }
+                  contents.append([
+                      "role": "user",
+                      "parts": [["text": userMessage]]
+                  ])
+
+                  let payload: [String: Any] = [
+                      "system_instruction": [
+                          "parts": [["text": systemPrompt]]
+                      ],
+                      "contents": contents,
+                      "generationConfig": [
+                          "temperature": 0.7,
+                          "responseMimeType": "application/json"
+                      ]
+                  ]
+
+                  var request = URLRequest(url: url)
+                  request.httpMethod = "POST"
+                  request.timeoutInterval = 25
+                  request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                  request.setValue(apiKey, forHTTPHeaderField: "x-goog-api-key")
+                  request.httpBody = try JSONSerialization.data(withJSONObject: payload)
+
+                  let (data, response) = try await URLSession.shared.data(for: request)
+                  guard let http = response as? HTTPURLResponse else {
+                      throw NSError(domain: "GeminiService", code: -1, userInfo: [NSLocalizedDescriptionKey: "Không nhận được phản hồi mạng."])
+                  }
+
+                  guard (200...299).contains(http.statusCode) else {
+                      if http.statusCode == 400 || http.statusCode == 401 || http.statusCode == 403 {
+                          throw NSError(domain: "GeminiService", code: http.statusCode, userInfo: [NSLocalizedDescriptionKey: "API Key chưa đúng hoặc không có quyền (mã \(http.statusCode)). Kiểm tra lại trong Cài đặt."])
+                      } else if http.statusCode == 429 {
+                          throw NSError(domain: "GeminiService", code: 429, userInfo: [NSLocalizedDescriptionKey: "Đã chạm giới hạn lượt gọi miễn phí, bạn đợi một lát rồi thử lại nhé."])
+                      } else {
+                          let raw = String(data: data, encoding: .utf8) ?? ""
+                          throw NSError(domain: "GeminiService", code: http.statusCode, userInfo: [NSLocalizedDescriptionKey: "Lỗi kết nối AI (\(http.statusCode)): \(raw.prefix(120))"])
+                      }
+                  }
+
+                  guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                        let candidates = json["candidates"] as? [[String: Any]],
+                        let first = candidates.first,
+                        let content = first["content"] as? [String: Any],
+                        let parts = content["parts"] as? [[String: Any]],
+                        let text = parts.first?["text"] as? String else {
+                      throw NSError(domain: "GeminiService", code: -2, userInfo: [NSLocalizedDescriptionKey: "AI trả về dữ liệu trống, thử gửi lại nhé."])
+                  }
+
+                  let cleaned = text
+                      .replacingOccurrences(of: "```json", with: "")
+                      .replacingOccurrences(of: "```", with: "")
+                      .trimmingCharacters(in: .whitespacesAndNewlines)
+
+                  if let jsonData = cleaned.data(using: .utf8),
+                     let parsed = try? JSONDecoder().decode(GeminiCoachOutput.self, from: jsonData) {
+                      return parsed
+                  }
+
+                  return GeminiCoachOutput(
+                      reply: cleaned,
+                      reply_vi: "",
+                      feedback: ""
+                  )
+              }
+          }
+          EOF
+
           cat << 'EOF' > TuVung1000App/ContentView.swift
           import SwiftUI
 
@@ -1009,6 +1550,16 @@ workflows:
                       }
                       .tag(0)
 
+                      CommunicationTabView(
+                          theme: $theme,
+                          speechRate: $speechRate,
+                          speech: speech
+                      )
+                      .tabItem {
+                          Label("Giao tiếp", systemImage: "bubble.left.and.bubble.right.fill")
+                      }
+                      .tag(1)
+
                       NotebookTabView(
                           currentWord: $currentWord,
                           learnedIDs: $learnedIDs,
@@ -1023,13 +1574,7 @@ workflows:
                       .tabItem {
                           Label("Sổ tay", systemImage: "book.fill")
                       }
-                      .tag(1)
-
-                      GrammarTabView(theme: $theme, speechRate: $speechRate, speech: speech)
-                          .tabItem {
-                              Label("Ngữ pháp", systemImage: "text.book.closed.fill")
-                          }
-                          .tag(2)
+                      .tag(2)
 
                       StatsTabView(learnedIDs: $learnedIDs, starredIDs: $starredIDs, streakCount: $streakCount, theme: $theme)
                           .tabItem {
@@ -1098,6 +1643,15 @@ workflows:
                   return Double(learnedIDs.count) / Double(total)
               }
 
+              private var feedbackAccentColor: Color {
+                  switch checker.status {
+                  case .correct: return theme.accentGreen
+                  case .close: return .orange
+                  case .incorrect: return .red
+                  case nil: return theme.cardBorder
+                  }
+              }
+
               var body: some View {
                   NavigationStack {
                       ZStack {
@@ -1105,7 +1659,6 @@ workflows:
 
                           ScrollView(showsIndicators: false) {
                               VStack(spacing: 15) {
-                                  // Header progress ring + Streak card
                                   HStack(spacing: 12) {
                                       ZStack {
                                           Circle()
@@ -1158,7 +1711,6 @@ workflows:
                                           .strokeBorder(theme.cardBorder, lineWidth: 1)
                                   )
 
-                                  // Main Vocabulary Card
                                   VStack(alignment: .leading, spacing: 14) {
                                       HStack(alignment: .top) {
                                           VStack(alignment: .leading, spacing: 6) {
@@ -1224,7 +1776,6 @@ workflows:
                                           }
                                       }
 
-                                      // Waveform bar + Shadowing 3x
                                       HStack(spacing: 8) {
                                           Button {
                                               speech.speak(currentWord.word, rate: speechRate)
@@ -1341,8 +1892,8 @@ workflows:
                                           checker.toggleRecording(targetWord: currentWord.word)
                                       } label: {
                                           Label(
-                                              checker.isRecording ? "Dừng nghe" : "Luyện đọc",
-                                              systemImage: checker.isRecording ? "stop.circle.fill" : "mic.fill"
+                                              checker.isRecording ? "Đang nghe..." : "Luyện đọc",
+                                              systemImage: checker.isRecording ? "waveform.circle.fill" : "mic.fill"
                                           )
                                           .font(.subheadline.weight(.bold))
                                           .foregroundStyle(.white)
@@ -1354,27 +1905,42 @@ workflows:
                                   }
 
                                   if !checker.feedbackMessage.isEmpty {
-                                      HStack(spacing: 8) {
-                                          if let passed = checker.isPassed {
-                                              Image(systemName: passed ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
-                                                  .foregroundStyle(passed ? theme.accentGreen : theme.accentPeach)
-                                          } else {
+                                      HStack(spacing: 10) {
+                                          switch checker.status {
+                                          case .correct:
+                                              Image(systemName: "checkmark.seal.fill")
+                                                  .foregroundStyle(theme.accentGreen)
+                                          case .close:
+                                              Image(systemName: "exclamationmark.circle.fill")
+                                                  .foregroundStyle(.orange)
+                                          case .incorrect:
+                                              Image(systemName: "xmark.octagon.fill")
+                                                  .foregroundStyle(.red)
+                                          case nil:
                                               ProgressView().controlSize(.small)
                                           }
-                                          Text(checker.feedbackMessage)
-                                              .font(.subheadline)
-                                              .foregroundStyle(theme.primaryText)
+
+                                          VStack(alignment: .leading, spacing: 3) {
+                                              if let status = checker.status {
+                                                  Text(status == .correct ? "CHUẨN" : (status == .close ? "GẦN ĐÚNG" : "CHƯA CHUẨN"))
+                                                      .font(.caption2.weight(.heavy))
+                                                      .foregroundStyle(feedbackAccentColor)
+                                              }
+                                              Text(checker.feedbackMessage)
+                                                  .font(.subheadline)
+                                                  .foregroundStyle(theme.primaryText)
+                                          }
                                       }
                                       .padding(14)
                                       .frame(maxWidth: .infinity, alignment: .leading)
                                       .background(theme.cardBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                                       .overlay(
                                           RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                              .strokeBorder(theme.cardBorder, lineWidth: 1)
+                                              .strokeBorder(feedbackAccentColor.opacity(0.65), lineWidth: 1.2)
                                       )
                                   }
 
-                                  if showMouthTips || checker.isPassed == false {
+                                  if showMouthTips || checker.needsMouthTips {
                                       VStack(alignment: .leading, spacing: 5) {
                                           Label("Gợi ý khẩu hình đọc IPA:", systemImage: "mouth.fill")
                                               .font(.caption.weight(.bold))
@@ -1485,6 +2051,438 @@ workflows:
                       .sheet(isPresented: $showQuiz, onDismiss: onSync) {
                           QuizView(theme: theme, speechRate: speechRate)
                       }
+                  }
+              }
+          }
+
+          struct CommunicationTabView: View {
+              @Binding var theme: AppTheme
+              @Binding var speechRate: Float
+              @ObservedObject var speech: SpeechManager
+
+              @State private var mode: Int = 0
+
+              var body: some View {
+                  NavigationStack {
+                      VStack(spacing: 0) {
+                          Picker("Chế độ", selection: $mode) {
+                              Text("Gia sư AI").tag(0)
+                              Text("Mẫu câu").tag(1)
+                              Text("Ngữ pháp").tag(2)
+                          }
+                          .pickerStyle(.segmented)
+                          .padding(.horizontal)
+                          .padding(.vertical, 8)
+                          .background(theme.screenBackground)
+
+                          if mode == 0 {
+                              AIChatCoachView(theme: $theme, speechRate: $speechRate, speech: speech)
+                          } else if mode == 1 {
+                              PhrasebookView(theme: $theme, speechRate: $speechRate, speech: speech)
+                          } else {
+                              GrammarListContentView(theme: $theme, speechRate: $speechRate, speech: speech)
+                          }
+                      }
+                      .background(theme.screenBackground)
+                      .navigationTitle("Giao tiếp")
+                      .navigationBarTitleDisplayMode(.inline)
+                  }
+              }
+          }
+
+          struct AIChatCoachView: View {
+              @Binding var theme: AppTheme
+              @Binding var speechRate: Float
+              @ObservedObject var speech: SpeechManager
+
+              @StateObject private var voiceInput = VoiceInputManager()
+              @State private var scenario: ConversationScenario = .daily
+              @State private var turns: [ChatTurn] = [
+                  ChatTurn(
+                      isUser: false,
+                      englishText: ConversationScenario.daily.starterEnglish,
+                      vietnameseText: ConversationScenario.daily.starterVietnamese
+                  )
+              ]
+              @State private var draftText: String = ""
+              @State private var isSending: Bool = false
+              @State private var errorText: String = ""
+
+              var body: some View {
+                  VStack(spacing: 0) {
+                      ScrollView(.horizontal, showsIndicators: false) {
+                          HStack(spacing: 8) {
+                              ForEach(ConversationScenario.allCases) { item in
+                                  Button {
+                                      scenario = item
+                                      resetConversation(with: item)
+                                  } label: {
+                                      Text(item.title)
+                                          .font(.caption.weight(.bold))
+                                          .foregroundStyle(scenario == item ? .white : theme.primaryText)
+                                          .padding(.horizontal, 12)
+                                          .padding(.vertical, 7)
+                                          .background(scenario == item ? theme.accentGreen : theme.cardBackground, in: Capsule())
+                                          .overlay(Capsule().strokeBorder(theme.cardBorder, lineWidth: 0.8))
+                                  }
+                                  .buttonStyle(.plain)
+                              }
+                          }
+                          .padding(.horizontal)
+                          .padding(.vertical, 6)
+                      }
+
+                      if WordStore.shared.geminiAPIKey.isEmpty {
+                          HStack(spacing: 8) {
+                              Image(systemName: "key.fill")
+                                  .foregroundStyle(theme.accentPeach)
+                              Text("Chưa có Gemini API Key. Hãy vào tab Cài đặt → Trợ lý AI để dán key miễn phí.")
+                                  .font(.caption)
+                                  .foregroundStyle(theme.primaryText)
+                          }
+                          .padding(10)
+                          .frame(maxWidth: .infinity, alignment: .leading)
+                          .background(theme.accentPeach.opacity(0.16), in: RoundedRectangle(cornerRadius: 12))
+                          .padding(.horizontal)
+                          .padding(.bottom, 4)
+                      }
+
+                      ScrollViewReader { proxy in
+                          ScrollView {
+                              LazyVStack(spacing: 12) {
+                                  ForEach(turns) { turn in
+                                      VStack(alignment: turn.isUser ? .trailing : .leading, spacing: 6) {
+                                          VStack(alignment: .leading, spacing: 6) {
+                                              HStack(alignment: .top, spacing: 8) {
+                                                  Text(turn.englishText)
+                                                      .font(.subheadline.weight(.medium))
+                                                      .foregroundStyle(turn.isUser ? .white : theme.primaryText)
+                                                  if !turn.isUser {
+                                                      Spacer(minLength: 4)
+                                                      Button {
+                                                          speech.speak(turn.englishText, rate: speechRate)
+                                                      } label: {
+                                                          Image(systemName: "speaker.wave.2.fill")
+                                                              .font(.caption)
+                                                              .foregroundStyle(theme.accentGreen)
+                                                              .padding(6)
+                                                              .background(theme.accentGreen.opacity(0.14), in: Circle())
+                                                      }
+                                                      .buttonStyle(.plain)
+                                                  }
+                                              }
+
+                                              if !turn.vietnameseText.isEmpty {
+                                                  Text(turn.vietnameseText)
+                                                      .font(.caption)
+                                                      .foregroundStyle(theme.secondaryText)
+                                              }
+                                          }
+                                          .padding(12)
+                                          .background(
+                                              turn.isUser ? theme.accentGreen : theme.cardBackground,
+                                              in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                          )
+                                          .overlay(
+                                              RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                                  .strokeBorder(turn.isUser ? Color.clear : theme.cardBorder, lineWidth: 1)
+                                          )
+                                          .frame(maxWidth: 300, alignment: turn.isUser ? .trailing : .leading)
+
+                                          if !turn.coachFeedback.isEmpty {
+                                              HStack(alignment: .top, spacing: 6) {
+                                                  Image(systemName: "lightbulb.fill")
+                                                      .font(.caption)
+                                                      .foregroundStyle(theme.accentPeach)
+                                                  Text(turn.coachFeedback)
+                                                      .font(.caption)
+                                                      .foregroundStyle(theme.primaryText)
+                                              }
+                                              .padding(10)
+                                              .background(theme.accentPeach.opacity(0.13), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                              .frame(maxWidth: 300, alignment: .leading)
+                                          }
+                                      }
+                                      .frame(maxWidth: .infinity, alignment: turn.isUser ? .trailing : .leading)
+                                      .id(turn.id)
+                                  }
+
+                                  if isSending {
+                                      HStack(spacing: 8) {
+                                          ProgressView().controlSize(.small)
+                                          Text("Gia sư AI đang phản hồi...")
+                                              .font(.caption)
+                                              .foregroundStyle(theme.secondaryText)
+                                      }
+                                      .frame(maxWidth: .infinity, alignment: .leading)
+                                  }
+                              }
+                              .padding()
+                          }
+                          .onChange(of: turns.count) { _, _ in
+                              if let last = turns.last {
+                                  withAnimation {
+                                      proxy.scrollTo(last.id, anchor: .bottom)
+                                  }
+                              }
+                          }
+                      }
+
+                      if !errorText.isEmpty {
+                          Text(errorText)
+                              .font(.caption)
+                              .foregroundStyle(.red)
+                              .padding(.horizontal)
+                              .padding(.bottom, 4)
+                      }
+                      if !voiceInput.errorMessage.isEmpty {
+                          Text(voiceInput.errorMessage)
+                              .font(.caption)
+                              .foregroundStyle(.red)
+                              .padding(.horizontal)
+                              .padding(.bottom, 4)
+                      }
+
+                      HStack(spacing: 8) {
+                          Button {
+                              voiceInput.toggleListening { spoken in
+                                  draftText = spoken
+                                  sendMessage()
+                              }
+                          } label: {
+                              Image(systemName: voiceInput.isListening ? "waveform.circle.fill" : "mic.fill")
+                                  .font(.title3)
+                                  .foregroundStyle(.white)
+                                  .frame(width: 42, height: 42)
+                                  .background(voiceInput.isListening ? Color.red : theme.accentPeach, in: Circle())
+                          }
+                          .buttonStyle(.plain)
+
+                          TextField(
+                              voiceInput.isListening ? (voiceInput.liveText.isEmpty ? "Đang nghe bạn nói..." : voiceInput.liveText) : "Nhập hoặc bấm mic nói tiếng Anh...",
+                              text: $draftText
+                          )
+                          .padding(.horizontal, 12)
+                          .padding(.vertical, 10)
+                          .background(theme.cardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                          .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(theme.cardBorder, lineWidth: 1))
+
+                          Button {
+                              sendMessage()
+                          } label: {
+                              Image(systemName: "arrow.up.circle.fill")
+                                  .font(.system(size: 36))
+                                  .foregroundStyle(draftText.trimmingCharacters(in: .whitespaces).isEmpty || isSending ? theme.secondaryText.opacity(0.4) : theme.accentGreen)
+                          }
+                          .disabled(draftText.trimmingCharacters(in: .whitespaces).isEmpty || isSending)
+                      }
+                      .padding(.horizontal)
+                      .padding(.vertical, 10)
+                      .background(theme.screenBackground)
+                  }
+              }
+
+              private func resetConversation(with item: ConversationScenario) {
+                  voiceInput.stop()
+                  speech.stop()
+                  errorText = ""
+                  turns = [
+                      ChatTurn(isUser: false, englishText: item.starterEnglish, vietnameseText: item.starterVietnamese)
+                  ]
+              }
+
+              private func sendMessage() {
+                  let text = draftText.trimmingCharacters(in: .whitespacesAndNewlines)
+                  guard !text.isEmpty, !isSending else { return }
+
+                  draftText = ""
+                  errorText = ""
+                  let historySnapshot = turns
+                  turns.append(ChatTurn(isUser: true, englishText: text))
+                  isSending = true
+
+                  Task {
+                      do {
+                          let result = try await GeminiService.shared.sendConversationTurn(
+                              scenario: scenario,
+                              history: historySnapshot,
+                              userMessage: text
+                          )
+                          await MainActor.run {
+                              turns.append(
+                                  ChatTurn(
+                                      isUser: false,
+                                      englishText: result.reply,
+                                      vietnameseText: result.reply_vi,
+                                      coachFeedback: result.feedback
+                                  )
+                              )
+                              isSending = false
+                              WordStore.shared.recordStudyActivity()
+                              speech.speak(result.reply, rate: speechRate)
+                          }
+                      } catch {
+                          await MainActor.run {
+                              errorText = error.localizedDescription
+                              isSending = false
+                          }
+                      }
+                  }
+              }
+          }
+
+          struct PhraseItem: Identifiable {
+              let id = UUID()
+              let category: String
+              let en: String
+              let ipa: String
+              let vi: String
+          }
+
+          struct PhrasebookView: View {
+              @Binding var theme: AppTheme
+              @Binding var speechRate: Float
+              @ObservedObject var speech: SpeechManager
+
+              @StateObject private var phraseChecker = PronunciationChecker()
+              @State private var selectedCategory: String = "Tất cả"
+              @State private var activePhraseID: UUID? = nil
+
+              private let categories = ["Tất cả", "Xã giao", "Thu mua / NCC", "Văn phòng", "Mua sắm"]
+
+              private let phrases: [PhraseItem] = [
+                  PhraseItem(category: "Xã giao", en: "Nice to meet you!", ipa: "/naɪs tə miːt juː/", vi: "Rất vui được gặp bạn!"),
+                  PhraseItem(category: "Xã giao", en: "How have you been?", ipa: "/haʊ hæv juː biːn/", vi: "Dạo này bạn khỏe không?"),
+                  PhraseItem(category: "Xã giao", en: "Could you speak a bit slower, please?", ipa: "/kʊd juː spiːk ə bɪt ˈsloʊər pliːz/", vi: "Bạn nói chậm lại một chút được không?"),
+                  PhraseItem(category: "Xã giao", en: "Thank you for your help.", ipa: "/θæŋk juː fɔːr jʊr help/", vi: "Cảm ơn bạn đã giúp đỡ."),
+
+                  PhraseItem(category: "Thu mua / NCC", en: "Could you send us your best quotation?", ipa: "/kʊd juː send ʌs jʊr best kwoʊˈteɪʃən/", vi: "Bạn gửi giúp chúng tôi báo giá tốt nhất được không?"),
+                  PhraseItem(category: "Thu mua / NCC", en: "What is the minimum order quantity?", ipa: "/wʌt ɪz ðə ˈmɪnɪməm ˈɔːrdər ˈkwɑːntəti/", vi: "Số lượng đặt hàng tối thiểu (MOQ) là bao nhiêu?"),
+                  PhraseItem(category: "Thu mua / NCC", en: "How long is the delivery lead time?", ipa: "/haʊ lɔːŋ ɪz ðə dɪˈlɪvəri liːd taɪm/", vi: "Thời gian giao hàng mất bao lâu?"),
+                  PhraseItem(category: "Thu mua / NCC", en: "Can you send a sample before we order?", ipa: "/kæn juː send ə ˈsæmpəl bɪˈfɔːr wiː ˈɔːrdər/", vi: "Bạn có thể gửi hàng mẫu trước khi đặt không?"),
+                  PhraseItem(category: "Thu mua / NCC", en: "Please confirm the unit price and shipping cost.", ipa: "/pliːz kənˈfɜːrm ðə ˈjuːnɪt praɪs/", vi: "Vui lòng xác nhận đơn giá và phí vận chuyển."),
+
+                  PhraseItem(category: "Văn phòng", en: "I will check and get back to you soon.", ipa: "/aɪ wɪl tʃek ænd ɡet bæk tə juː suːn/", vi: "Tôi sẽ kiểm tra và phản hồi bạn sớm."),
+                  PhraseItem(category: "Văn phòng", en: "Let's schedule a quick meeting tomorrow.", ipa: "/lets ˈskedʒuːl ə kwɪk ˈmiːtɪŋ təˈmɑːroʊ/", vi: "Hãy hẹn một cuộc họp nhanh vào ngày mai nhé."),
+                  PhraseItem(category: "Văn phòng", en: "Sorry for the late reply.", ipa: "/ˈsɑːri fɔːr ðə leɪt rɪˈplaɪ/", vi: "Xin lỗi vì phản hồi muộn."),
+                  PhraseItem(category: "Văn phòng", en: "Please find the attached file.", ipa: "/pliːz faɪnd ði əˈtætʃt faɪl/", vi: "Vui lòng xem tệp đính kèm."),
+
+                  PhraseItem(category: "Mua sắm", en: "How much does this cost?", ipa: "/haʊ mʌtʃ dʌz ðɪs kɑːst/", vi: "Cái này giá bao nhiêu vậy?"),
+                  PhraseItem(category: "Mua sắm", en: "Can I pay by card?", ipa: "/kæn aɪ peɪ baɪ kɑːrd/", vi: "Tôi thanh toán bằng thẻ được không?"),
+                  PhraseItem(category: "Mua sắm", en: "Do you have a smaller size?", ipa: "/duː juː hæv ə ˈsmɔːlər saɪz/", vi: "Bạn có cỡ nhỏ hơn không?")
+              ]
+
+              var filteredPhrases: [PhraseItem] {
+                  selectedCategory == "Tất cả" ? phrases : phrases.filter { $0.category == selectedCategory }
+              }
+
+              var body: some View {
+                  ScrollView(showsIndicators: false) {
+                      VStack(spacing: 12) {
+                          ScrollView(.horizontal, showsIndicators: false) {
+                              HStack(spacing: 8) {
+                                  ForEach(categories, id: \.self) { cat in
+                                      Button {
+                                          selectedCategory = cat
+                                      } label: {
+                                          Text(cat)
+                                              .font(.caption.weight(.bold))
+                                              .foregroundStyle(selectedCategory == cat ? .white : theme.primaryText)
+                                              .padding(.horizontal, 12)
+                                              .padding(.vertical, 7)
+                                              .background(selectedCategory == cat ? theme.accentGreen : theme.cardBackground, in: Capsule())
+                                              .overlay(Capsule().strokeBorder(theme.cardBorder, lineWidth: 0.8))
+                                      }
+                                      .buttonStyle(.plain)
+                                  }
+                              }
+                          }
+
+                          ForEach(filteredPhrases) { item in
+                              VStack(alignment: .leading, spacing: 8) {
+                                  Text(item.category)
+                                      .font(.caption2.weight(.bold))
+                                      .foregroundStyle(theme.accentGreen)
+                                      .padding(.horizontal, 8)
+                                      .padding(.vertical, 3)
+                                      .background(theme.accentGreen.opacity(0.14), in: Capsule())
+
+                                  Text(item.en)
+                                      .font(.headline.weight(.bold))
+                                      .foregroundStyle(theme.primaryText)
+
+                                  Text(item.ipa)
+                                      .font(.caption.monospaced())
+                                      .foregroundStyle(theme.ipaColor)
+
+                                  Text(item.vi)
+                                      .font(.subheadline.weight(.medium))
+                                      .foregroundStyle(theme.meaningColor)
+
+                                  HStack(spacing: 8) {
+                                      Button {
+                                          speech.speak(item.en, rate: speechRate)
+                                      } label: {
+                                          Label("Nghe", systemImage: "speaker.wave.2.fill")
+                                              .font(.caption.weight(.bold))
+                                              .foregroundStyle(.white)
+                                              .padding(.horizontal, 12)
+                                              .padding(.vertical, 8)
+                                              .background(theme.accentGreen, in: Capsule())
+                                      }
+                                      .buttonStyle(.plain)
+
+                                      Button {
+                                          speech.speakLoop(item.en, times: 3, rate: speechRate)
+                                      } label: {
+                                          Label("Lặp 3x", systemImage: "repeat")
+                                              .font(.caption.weight(.bold))
+                                              .foregroundStyle(theme.ipaColor)
+                                              .padding(.horizontal, 12)
+                                              .padding(.vertical, 8)
+                                              .background(theme.ipaPillBg, in: Capsule())
+                                      }
+                                      .buttonStyle(.plain)
+
+                                      Button {
+                                          activePhraseID = item.id
+                                          phraseChecker.toggleRecording(targetWord: item.en)
+                                      } label: {
+                                          Label(
+                                              (activePhraseID == item.id && phraseChecker.isRecording) ? "Đang nghe..." : "Luyện đọc",
+                                              systemImage: (activePhraseID == item.id && phraseChecker.isRecording) ? "waveform.circle.fill" : "mic.fill"
+                                          )
+                                          .font(.caption.weight(.bold))
+                                          .foregroundStyle(.white)
+                                          .padding(.horizontal, 12)
+                                          .padding(.vertical, 8)
+                                          .background((activePhraseID == item.id && phraseChecker.isRecording) ? Color.red : theme.accentPeach, in: Capsule())
+                                      }
+                                      .buttonStyle(.plain)
+                                  }
+
+                                  if activePhraseID == item.id && !phraseChecker.feedbackMessage.isEmpty {
+                                      Text(phraseChecker.feedbackMessage)
+                                          .font(.caption.weight(.semibold))
+                                          .foregroundStyle(
+                                              phraseChecker.status == .correct ? theme.accentGreen :
+                                              (phraseChecker.status == .close ? .orange : theme.primaryText)
+                                          )
+                                          .padding(10)
+                                          .frame(maxWidth: .infinity, alignment: .leading)
+                                          .background(theme.innerCardBackground, in: RoundedRectangle(cornerRadius: 10))
+                                  }
+                              }
+                              .padding(16)
+                              .frame(maxWidth: .infinity, alignment: .leading)
+                              .background(theme.cardBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                              .overlay(
+                                  RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                      .strokeBorder(theme.cardBorder, lineWidth: 1)
+                              )
+                          }
+                      }
+                      .padding()
                   }
               }
           }
@@ -1792,7 +2790,7 @@ workflows:
               let meaning: String
           }
 
-          struct GrammarTabView: View {
+          struct GrammarListContentView: View {
               @Binding var theme: AppTheme
               @Binding var speechRate: Float
               @ObservedObject var speech: SpeechManager
@@ -1857,70 +2855,63 @@ workflows:
               ]
 
               var body: some View {
-                  NavigationStack {
-                      ZStack {
-                          theme.screenBackground.ignoresSafeArea()
-                          ScrollView(showsIndicators: false) {
-                              VStack(spacing: 14) {
-                                  ForEach(rules) { rule in
-                                      VStack(alignment: .leading, spacing: 8) {
-                                          Text(rule.title)
-                                              .font(.headline.weight(.bold))
-                                              .foregroundStyle(theme.primaryText)
+                  ScrollView(showsIndicators: false) {
+                      VStack(spacing: 14) {
+                          ForEach(rules) { rule in
+                              VStack(alignment: .leading, spacing: 8) {
+                                  Text(rule.title)
+                                      .font(.headline.weight(.bold))
+                                      .foregroundStyle(theme.primaryText)
 
-                                          Text(rule.formula)
-                                              .font(.caption.weight(.bold).monospaced())
-                                              .foregroundStyle(theme.ipaColor)
-                                              .padding(.horizontal, 10)
-                                              .padding(.vertical, 5)
-                                              .background(theme.ipaPillBg, in: Capsule())
+                                  Text(rule.formula)
+                                      .font(.caption.weight(.bold).monospaced())
+                                      .foregroundStyle(theme.ipaColor)
+                                      .padding(.horizontal, 10)
+                                      .padding(.vertical, 5)
+                                      .background(theme.ipaPillBg, in: Capsule())
 
-                                          Text(rule.usage)
+                                  Text(rule.usage)
+                                      .font(.caption)
+                                      .foregroundStyle(theme.secondaryText)
+
+                                  HStack(spacing: 10) {
+                                      VStack(alignment: .leading, spacing: 2) {
+                                          Text("“\(rule.example)”")
+                                              .font(.subheadline.weight(.semibold))
+                                              .foregroundStyle(theme.meaningColor)
+                                          Text(rule.meaning)
                                               .font(.caption)
                                               .foregroundStyle(theme.secondaryText)
-
-                                          HStack(spacing: 10) {
-                                              VStack(alignment: .leading, spacing: 2) {
-                                                  Text("“\(rule.example)”")
-                                                      .font(.subheadline.weight(.semibold))
-                                                      .foregroundStyle(theme.meaningColor)
-                                                  Text(rule.meaning)
-                                                      .font(.caption)
-                                                      .foregroundStyle(theme.secondaryText)
-                                              }
-                                              Spacer()
-                                              Button {
-                                                  speech.speak(rule.example, rate: speechRate)
-                                              } label: {
-                                                  Image(systemName: "speaker.wave.2.fill")
-                                                      .font(.subheadline)
-                                                      .foregroundStyle(.white)
-                                                      .padding(9)
-                                                      .background(theme.accentGreen, in: Circle())
-                                              }
-                                              .buttonStyle(.plain)
-                                          }
-                                          .padding(10)
-                                          .background(theme.innerCardBackground, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                                          .overlay(
-                                              RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                                  .strokeBorder(theme.cardBorder, lineWidth: 0.8)
-                                          )
                                       }
-                                      .padding(16)
-                                      .frame(maxWidth: .infinity, alignment: .leading)
-                                      .background(theme.cardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                                      .overlay(
-                                          RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                              .strokeBorder(theme.cardBorder, lineWidth: 1)
-                                      )
+                                      Spacer()
+                                      Button {
+                                          speech.speak(rule.example, rate: speechRate)
+                                      } label: {
+                                          Image(systemName: "speaker.wave.2.fill")
+                                              .font(.subheadline)
+                                              .foregroundStyle(.white)
+                                              .padding(9)
+                                              .background(theme.accentGreen, in: Circle())
+                                      }
+                                      .buttonStyle(.plain)
                                   }
+                                  .padding(10)
+                                  .background(theme.innerCardBackground, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                  .overlay(
+                                      RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                          .strokeBorder(theme.cardBorder, lineWidth: 0.8)
+                                  )
                               }
-                              .padding()
+                              .padding(16)
+                              .frame(maxWidth: .infinity, alignment: .leading)
+                              .background(theme.cardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                              .overlay(
+                                  RoundedRectangle(cornerRadius: 20, style: .continuous)
+                                      .strokeBorder(theme.cardBorder, lineWidth: 1)
+                              )
                           }
                       }
-                      .navigationTitle("Ngữ pháp cơ bản")
-                      .navigationBarTitleDisplayMode(.inline)
+                      .padding()
                   }
               }
           }
@@ -2057,6 +3048,9 @@ workflows:
               @State private var reminderEnabled: Bool = WordStore.shared.reminderEnabled
               @State private var morningHour: Int = WordStore.shared.morningReminderHour
               @State private var eveningHour: Int = WordStore.shared.eveningReminderHour
+              @State private var geminiKey: String = WordStore.shared.geminiAPIKey
+              @State private var geminiModel: String = WordStore.shared.geminiModel
+              @State private var keySavedNotice: Bool = false
               @State private var customWords: [WordItem] = WordStore.shared.customWords
 
               private let store = WordStore.shared
@@ -2064,6 +3058,31 @@ workflows:
               var body: some View {
                   NavigationStack {
                       Form {
+                          Section {
+                              SecureField("Dán Gemini API Key (AIza...)", text: $geminiKey)
+                                  .textInputAutocapitalization(.never)
+                                  .autocorrectionDisabled()
+                              Picker("Model AI", selection: $geminiModel) {
+                                  Text("Gemini Flash Latest (Khuyên dùng)").tag("gemini-flash-latest")
+                                  Text("Gemini 3.8 Flash").tag("gemini-3.8-flash")
+                                  Text("Gemini 2.5 Flash").tag("gemini-2.5-flash")
+                              }
+                              Button("Lưu cấu hình AI") {
+                                  store.geminiAPIKey = geminiKey
+                                  store.geminiModel = geminiModel
+                                  keySavedNotice = true
+                              }
+                              if keySavedNotice {
+                                  Text("Đã lưu API Key trên iPhone.")
+                                      .font(.caption)
+                                      .foregroundStyle(.green)
+                              }
+                          } header: {
+                              Text("Trợ lý giao tiếp AI (Gemini)")
+                          } footer: {
+                              Text("Lấy key miễn phí tại aistudio.google.com. Key chỉ lưu cục bộ trên máy bạn.")
+                          }
+
                           Section("Giao diện (Theme)") {
                               ForEach(AppTheme.allCases) { item in
                                   Button {
