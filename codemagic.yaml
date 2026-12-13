@@ -61,8 +61,8 @@ workflows:
                 path: TuVung1000App/Info.plist
                 properties:
                   CFBundleDisplayName: "LexiNote"
-                  CFBundleShortVersionString: "2.2.1"
-                  CFBundleVersion: "39"
+                  CFBundleShortVersionString: "2.2.2"
+                  CFBundleVersion: "40"
                   UILaunchScreen: {}
                   UIFileSharingEnabled: true
                   LSSupportsOpeningDocumentsInPlace: true
@@ -81,8 +81,8 @@ workflows:
                   PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app
                   ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
                   SWIFT_VERSION: "5.0"
-                  MARKETING_VERSION: "2.2.1"
-                  CURRENT_PROJECT_VERSION: "39"
+                  MARKETING_VERSION: "2.2.2"
+                  CURRENT_PROJECT_VERSION: "40"
               dependencies:
                 - target: TuVung1000Widget
 
@@ -97,8 +97,8 @@ workflows:
                 path: TuVung1000Widget/Info.plist
                 properties:
                   CFBundleDisplayName: "LexiNote Widget"
-                  CFBundleShortVersionString: "2.2.1"
-                  CFBundleVersion: "39"
+                  CFBundleShortVersionString: "2.2.2"
+                  CFBundleVersion: "40"
                   NSExtension:
                     NSExtensionPointIdentifier: com.apple.widgetkit-extension
               entitlements:
@@ -111,8 +111,8 @@ workflows:
                   PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app.widget
                   SWIFT_VERSION: "5.0"
                   SKIP_INSTALL: YES
-                  MARKETING_VERSION: "2.2.1"
-                  CURRENT_PROJECT_VERSION: "39"
+                  MARKETING_VERSION: "2.2.2"
+                  CURRENT_PROJECT_VERSION: "40"
           LEXINOTE_SRC_EOF
 
           cat << 'LEXINOTE_SRC_EOF' > TuVung1000App/TuVung1000App.swift
@@ -2957,11 +2957,16 @@ workflows:
                           let fb = (obj["feedback_vi"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                           let tip = (obj["tip_vi"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
 
-                          if !missing.isEmpty {
+                          var finalMissing = missing
+                          if finalMissing.isEmpty,
+                             target.split(separator: " ").count == 1,
+                             let acoustic = self.checkAcousticEndingBurst(for: target),
+                             !acoustic.hasBurst {
+                              finalMissing = acoustic.missingChar
                               score = min(score, 68)
                           }
 
-                          self.missingEnding = missing.isEmpty ? nil : missing
+                          self.missingEnding = finalMissing.isEmpty ? nil : finalMissing
                           self.aiPhoneticHeard = heard.isEmpty ? nil : heard
                           self.aiTipVi = tip.isEmpty ? nil : tip
                           self.aiJudged = true
@@ -3027,6 +3032,79 @@ workflows:
                   try? session.setActive(true)
               }
 
+              /// On-device acoustic check for unvoiced stop/fricative endings (/t/, /k/, /p/, /s/, /f/, /sh/, /ch/).
+              /// Works 100% offline without any API key or Visa card.
+              private func checkAcousticEndingBurst(for targetWord: String) -> (hasBurst: Bool, missingChar: String)? {
+                  let lower = targetWord.lowercased().trimmingCharacters(in: .punctuationCharacters)
+                  guard lower.count >= 2 else { return nil }
+                  let unvoicedEndings: [(suffix: String, label: String)] = [
+                      ("ch", "ch"), ("sh", "sh"), ("th", "th"), ("ck", "k"),
+                      ("t", "t"), ("k", "k"), ("p", "p"), ("s", "s"), ("f", "f"), ("x", "x")
+                  ]
+                  var matchedLabel: String? = nil
+                  for item in unvoicedEndings {
+                      if lower.hasSuffix(item.suffix) {
+                          // Skip silent final 'e' cases handled separately; here word literally ends with consonant
+                          matchedLabel = item.label
+                          break
+                      }
+                  }
+                  guard let endingLabel = matchedLabel else { return nil }
+                  // Need at least 0.25s of 16kHz PCM16 audio
+                  guard recordedPCM16.count >= 4000 else { return nil }
+
+                  // Trim leading/trailing silence above ~ -38 dBFS (threshold ~400)
+                  var startIdx = 0
+                  while startIdx < recordedPCM16.count && abs(Int(recordedPCM16[startIdx])) < 400 {
+                      startIdx += 1
+                  }
+                  var endIdx = recordedPCM16.count - 1
+                  while endIdx > startIdx && abs(Int(recordedPCM16[endIdx])) < 350 {
+                      endIdx -= 1
+                  }
+                  let activeLen = endIdx - startIdx + 1
+                  guard activeLen >= 2400 else { return nil }
+
+                  // Measure peak RMS in the main body of the word
+                  let tailWindow = min(2880, activeLen / 2) // last ~180ms
+                  let tailStart = endIdx - tailWindow + 1
+                  var bodyMaxSq: Double = 1.0
+                  for i in startIdx..<tailStart {
+                      let v = Double(recordedPCM16[i])
+                      if v * v > bodyMaxSq { bodyMaxSq = v * v }
+                  }
+                  let bodyPeak = sqrt(bodyMaxSq)
+
+                  // Scan 10ms (160-sample) frames in the trailing 180ms for high-frequency consonant burst/frication
+                  let frameSize = 160
+                  var detectedHighFreqBurst = false
+                  var idx = tailStart
+                  while idx + frameSize <= endIdx + 1 {
+                      var sumSq: Double = 0
+                      var crossings = 0
+                      var prev = recordedPCM16[idx]
+                      for j in idx..<(idx + frameSize) {
+                          let s = recordedPCM16[j]
+                          let sd = Double(s)
+                          sumSq += sd * sd
+                          if (s >= 0 && prev < 0) || (s < 0 && prev >= 0) {
+                              crossings += 1
+                          }
+                          prev = s
+                      }
+                      let rms = sqrt(sumSq / Double(frameSize))
+                      let zcr = Double(crossings) / Double(frameSize - 1)
+                      // Unvoiced /t, k, p, s, sh, ch, f/ has high ZCR (>= 0.20) and noticeable energy
+                      if zcr >= 0.20 && rms >= max(160.0, bodyPeak * 0.032) {
+                          detectedHighFreqBurst = true
+                          break
+                      }
+                      idx += frameSize / 2
+                  }
+
+                  return (detectedHighFreqBurst, endingLabel)
+              }
+
               private func evaluatePronunciation() {
                   missingEnding = nil
                   wordDiffs = []
@@ -3050,6 +3128,16 @@ workflows:
                       let isHomophone = (spokenTokens.count == 1) && (Self.homophones[targetWord]?.contains(spokenWord) ?? false)
 
                       if spokenNorm == targetWord || isHomophone {
+                          if let acoustic = checkAcousticEndingBurst(for: targetWord), !acoustic.hasBurst {
+                              missingEnding = acoustic.missingChar
+                              matchScore = 0.66
+                              engineBadge = "Phân tích Sóng âm"
+                              aiJudged = true
+                              aiTipVi = "Máy chưa thấy tiếng bật/xì ở cuối từ '\(targetWord)'. Đặt đầu lưỡi/môi đúng vị trí rồi bật nhẹ âm '-\(acoustic.missingChar)' ở cuối nhé."
+                              feedbackMessage = "Nghi ngờ nuốt âm cuối '-\(acoustic.missingChar)'! Hãy bật rõ âm cuối nhé."
+                              PronunciationFeedbackPlayer.shared.play(.warning)
+                              return
+                          }
                           if minSegmentConfidence > 0 && minSegmentConfidence < 0.55 {
                               let confPct = Int(minSegmentConfidence * 100)
                               matchScore = Double(max(0.68, minSegmentConfidence))
@@ -6880,7 +6968,19 @@ workflows:
                   let pal = store.palette
                   NavigationStack {
                       List {
-                          Section("v2.2.1 (Build 39) — Mới nhất") {
+                          Section("v2.2.2 (Build 40) — Mới nhất") {
+                              VStack(alignment: .leading, spacing: 6) {
+                                  Text("• Thêm bộ Phân tích Sóng âm Cục bộ (100% Offline, không cần thẻ Visa hay Key trả phí): đo tần số cao & độ bật âm cuối /t/, /k/, /p/, /s/, /sh/, /ch/ trực tiếp trên iPhone.")
+                                  Text("• Kết hợp kiểm tra chéo cùng Gemini AI (miễn phí, không cần thẻ) để bắt lỗi nuốt âm cuối như 'night' → 'nigh' chính xác hơn.")
+                                  Text("• Vẫn giữ sẵn tùy chọn Azure Pronunciation Assessment trong Cài đặt nếu bạn có Key sau này.")
+                              }
+                              .font(.caption)
+                              .foregroundColor(pal.ink)
+                              .padding(.vertical, 2)
+                          }
+                          .listRowBackground(pal.card)
+
+                          Section("v2.2.1 (Build 39)") {
                               VStack(alignment: .leading, spacing: 6) {
                                   Text("• Tích hợp Azure Pronunciation Assessment (REST API) chấm chuẩn từng âm vị (phoneme) và bắt lỗi nuốt âm cuối cực gắt.")
                                   Text("• Hiển thị điểm từng âm vị (/n/, /aɪ/, /t/...) theo màu Xanh/Cam/Đỏ ngay dưới từ đang luyện.")
