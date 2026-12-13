@@ -288,6 +288,82 @@ final class StudyReminderManager: ObservableObject {
     }
 }
 
+struct LiveWaveformView: View {
+    let levels: [Float]
+    let color: Color
+
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(Array(levels.enumerated()), id: \.offset) { _, lvl in
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(color)
+                    .frame(width: 4, height: max(4, CGFloat(lvl) * 26))
+            }
+        }
+        .frame(height: 28)
+        .animation(.easeOut(duration: 0.08), value: levels)
+    }
+}
+
+struct PronunciationResultDetailsView: View {
+    @ObservedObject var checker: PronunciationChecker
+    let target: String
+    let pal: ThemePalette
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let missing = checker.missingEnding, !missing.isEmpty {
+                let lower = target.trimmingCharacters(in: .whitespacesAndNewlines)
+                let stem = lower.lowercased().hasSuffix(missing.lowercased())
+                    ? String(lower.dropLast(missing.count))
+                    : lower
+                HStack(spacing: 0) {
+                    Text(stem)
+                        .foregroundColor(pal.green)
+                    Text(missing)
+                        .foregroundColor(.red)
+                        .underline()
+                }
+                .font(.subheadline.bold())
+            }
+
+            if !checker.wordDiffs.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 5) {
+                        ForEach(checker.wordDiffs) { diff in
+                            Text(diff.word)
+                                .font(.caption2.bold())
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 3)
+                                .background((diff.matched ? pal.green : Color.red).opacity(0.15))
+                                .foregroundColor(diff.matched ? pal.green : .red)
+                                .cornerRadius(6)
+                        }
+                    }
+                }
+            }
+
+            if checker.hasRecordedAudio {
+                Button {
+                    checker.playLastRecording()
+                } label: {
+                    Label(
+                        checker.isPlayingRecording ? "Đang phát giọng bạn..." : "Nghe lại giọng mình",
+                        systemImage: checker.isPlayingRecording ? "stop.circle.fill" : "play.circle.fill"
+                    )
+                    .font(.caption.bold())
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(pal.accent.opacity(0.14))
+                    .foregroundColor(pal.accent)
+                    .cornerRadius(8)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+}
+
 struct ContentView: View {
     @StateObject private var store = WordStore()
     @StateObject private var reminderManager = StudyReminderManager()
@@ -750,19 +826,25 @@ struct StudyTabView: View {
     }
 
     private var micButton: some View {
-        Button {
-            checker.startRecording(targetWord: store.currentWord.word)
-        } label: {
-            Label(
-                checker.isRecording ? "Đang nghe... (Chạm để chấm)" : "Luyện đọc từ này",
-                systemImage: checker.isRecording ? "stop.circle.fill" : "mic.fill"
-            )
-            .font(.subheadline.bold())
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
-            .background(checker.isRecording ? Color.red.opacity(0.16) : pal.green.opacity(0.15))
-            .foregroundColor(checker.isRecording ? .red : pal.green)
-            .cornerRadius(12)
+        VStack(spacing: 8) {
+            Button {
+                checker.startRecording(targetWord: store.currentWord.word)
+            } label: {
+                Label(
+                    checker.isRecording ? "Đang nghe... (Chạm để chấm)" : "Luyện đọc từ này",
+                    systemImage: checker.isRecording ? "stop.circle.fill" : "mic.fill"
+                )
+                .font(.subheadline.bold())
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .background(checker.isRecording ? Color.red.opacity(0.16) : pal.green.opacity(0.15))
+                .foregroundColor(checker.isRecording ? .red : pal.green)
+                .cornerRadius(12)
+            }
+
+            if checker.isRecording {
+                LiveWaveformView(levels: checker.audioLevels, color: .red)
+            }
         }
     }
 
@@ -770,13 +852,14 @@ struct StudyTabView: View {
         let score = checker.matchScore ?? 0
         let pct = Int(score * 100)
         let color: Color = score >= 0.85 ? pal.green : (score >= 0.55 ? .orange : .red)
-        return VStack(alignment: .leading, spacing: 4) {
+        return VStack(alignment: .leading, spacing: 6) {
             Text(score >= 0.85 ? "TUYỆT VỜI (\(pct)%)" : (score >= 0.55 ? "GẦN ĐÚNG (\(pct)%)" : "THỬ LẠI (\(pct)%)"))
                 .font(.caption.bold())
                 .foregroundColor(color)
             Text(checker.feedbackMessage)
                 .font(.subheadline)
                 .foregroundColor(pal.ink)
+            PronunciationResultDetailsView(checker: checker, target: store.currentWord.word, pal: pal)
         }
         .padding(11)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -3383,7 +3466,31 @@ struct ReleaseNotesSheet: View {
         let pal = store.palette
         NavigationStack {
             List {
-                Section("v2.1.6 (Build 34) — Mới nhất") {
+                Section("v2.1.8 (Build 36) — Mới nhất") {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("• Bắt lỗi âm cuối chặt hơn: từ đơn chỉ đạt Chuẩn xác khi khớp hoàn toàn và đủ độ rõ (confidence), tự phát hiện & tô đỏ âm cuối bị thiếu (-s, -ed, -t, -d, -k, -p...).")
+                        Text("• 3 âm thanh + rung phản hồi riêng biệt cho Đọc chuẩn, Thiếu âm cuối/Gần đúng và Đọc sai (tắt/bật được trong Cài đặt).")
+                        Text("• Sóng âm trực tiếp (Live Waveform) nhảy theo giọng nói khi đang đọc.")
+                        Text("• Nút 'Nghe lại giọng mình' để đối chiếu trực tiếp với giọng mẫu.")
+                    }
+                    .font(.caption)
+                    .foregroundColor(pal.muted)
+                    .padding(.vertical, 4)
+                    .listRowBackground(pal.card)
+                }
+
+                Section("v2.1.7 (Build 35)") {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("• Sửa lỗi lưu từ vào SRS: bấm '+ Lưu vào SRS' từ Gia sư AI nay đưa thẳng từ vào hàng đợi ôn tập SRS (kể cả các từ AI bạn đã lưu trước đó).")
+                        Text("• Giọng đọc tiếng Việt mượt & tự nhiên hơn: giữ nguyên cao độ chuẩn (1.0), bỏ ngắt quãng chuyển giọng giữa câu và tự động ưu tiên giọng tiếng Việt Nâng cao (Enhanced) nếu có trên máy.")
+                    }
+                    .font(.caption)
+                    .foregroundColor(pal.muted)
+                    .padding(.vertical, 4)
+                    .listRowBackground(pal.card)
+                }
+
+                Section("v2.1.6 (Build 34)") {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("• Đọc song ngữ EN–VI thông minh: tự tách từ tiếng Anh xen trong câu tiếng Việt để đọc đúng giọng bản xứ nối tiếp liền mạch.")
                         Text("• Thêm nhịp nghỉ tự nhiên giữa các câu và tinh chỉnh nhẹ cao độ giọng đọc cho tự nhiên hơn.")
@@ -4136,6 +4243,9 @@ struct CoachPronunciationSheet: View {
                         }
                         .buttonStyle(.plain)
 
+                        if checker.isRecording {
+                            LiveWaveformView(levels: checker.audioLevels, color: .red)
+                        }
                         if !checker.recognizedText.isEmpty {
                             Text("Máy nghe được: \"\(checker.recognizedText)\"")
                                 .font(.caption)
@@ -4144,7 +4254,8 @@ struct CoachPronunciationSheet: View {
                         if !checker.feedbackMessage.isEmpty {
                             Text(checker.feedbackMessage)
                                 .font(.subheadline.bold())
-                                .foregroundColor((checker.matchScore ?? 0) >= 0.7 ? pal.green : .orange)
+                                .foregroundColor((checker.matchScore ?? 0) >= 0.85 ? pal.green : ((checker.matchScore ?? 0) >= 0.55 ? .orange : .red))
+                            PronunciationResultDetailsView(checker: checker, target: current.word, pal: pal)
                         }
                     }
                     .padding(18)
@@ -5298,8 +5409,8 @@ struct SettingsView: View {
     @State private var showResetDone = false
 
     private var appVersionText: String {
-        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.6"
-        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "34"
+        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.8"
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "36"
         return "\(ver) (Build \(build))"
     }
 
@@ -5347,7 +5458,7 @@ struct SettingsView: View {
 
                 Section(
                     header: Text("Giọng đọc & Tốc độ AI"),
-                    footer: Text("Tiếng Việt mặc định đọc nhanh tự nhiên hơn (0.55x). Bạn có thể tải thêm giọng đọc Nâng cao trong Cài đặt iPhone → Trợ năng → Nội dung được đọc → Giọng nói.")
+                    footer: Text("App tự ưu tiên giọng tiếng Việt Nâng cao nếu máy đã tải. Để nghe tự nhiên nhất như người bản xứ, vào Cài đặt iPhone → Trợ năng → Nội dung được đọc → Giọng nói → Tiếng Việt → tải Linh (Nâng cao).")
                 ) {
                     let viVoices = SpeechSpeaker.availableVoices(forPrefix: "vi")
                     Picker("Giọng tiếng Việt", selection: $speaker.vietnameseVoiceIdentifier) {
@@ -5409,6 +5520,10 @@ struct SettingsView: View {
 
                     Toggle("Tự chỉnh tốc độ Anh theo trình độ (A0→B2+)", isOn: $speaker.adaptiveEnglishRate)
                         .tint(pal.green)
+                        .listRowBackground(pal.card)
+
+                    Toggle("Âm thanh chấm phát âm (Đúng / Nhắc / Sai)", isOn: $speaker.soundEffectsEnabled)
+                        .tint(pal.accent)
                         .listRowBackground(pal.card)
                 }
 

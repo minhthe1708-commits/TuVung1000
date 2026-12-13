@@ -1097,6 +1097,21 @@ class WordStore: ObservableObject {
         if let ts: Double = readValue(forKey: lastAutoBackupKey) {
             lastAutoBackupDate = Date(timeIntervalSince1970: ts)
         }
+        var addedMissingSRS = false
+        for w in allWords where (w.isCustom ?? false) && wordReviews[w.id] == nil && !masteredIDs.contains(w.id) {
+            wordReviews[w.id] = WordReviewState(
+                wordID: w.id,
+                box: 0,
+                nextReviewAt: Date(),
+                correctCount: 0,
+                lapseCount: 0,
+                lastReviewedAt: nil
+            )
+            addedMissingSRS = true
+        }
+        if addedMissingSRS {
+            saveReviews()
+        }
     }
 
     private func todayKey() -> String {
@@ -1245,7 +1260,7 @@ class WordStore: ObservableObject {
         return allWords.contains { $0.word.lowercased() == key }
     }
 
-    func addCustomWord(word: String, ipa: String, vi: String, ex: String, pos: String) {
+    func addCustomWord(word: String, ipa: String, vi: String, ex: String, pos: String, enrollInSRS: Bool = true) {
         let nextID = max(1001, (allWords.map(\.id).max() ?? 1000) + 1)
         let cleanIPA = ipa.trimmingCharacters(in: .whitespacesAndNewlines)
         let formattedIPA = cleanIPA.isEmpty ? "/.../" : (cleanIPA.hasPrefix("/") ? cleanIPA : "/\(cleanIPA)/")
@@ -1260,6 +1275,17 @@ class WordStore: ObservableObject {
         )
         allWords.append(item)
         saveCustomWords()
+        if enrollInSRS {
+            wordReviews[item.id] = WordReviewState(
+                wordID: item.id,
+                box: 0,
+                nextReviewAt: Date(),
+                correctCount: 0,
+                lapseCount: 0,
+                lastReviewedAt: nil
+            )
+            saveReviews()
+        }
         currentWord = item
         performAutoBackupIfNeeded(force: false)
         WidgetCenter.shared.reloadAllTimelines()

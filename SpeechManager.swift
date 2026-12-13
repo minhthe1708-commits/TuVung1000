@@ -1,6 +1,7 @@
 import Foundation
 import AVFoundation
 import Speech
+import UIKit
 
 final class SpeechSpeaker: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
     static let shared = SpeechSpeaker()
@@ -9,7 +10,7 @@ final class SpeechSpeaker: NSObject, ObservableObject, AVSpeechSynthesizerDelega
 
     static let normalRate: Float = 0.48
     static let slowRate: Float = 0.32
-    static let defaultVietnameseRate: Float = 0.55
+    static let defaultVietnameseRate: Float = 0.53
 
     private var pendingUtteranceCount: Int = 0
     private var completionHandler: (() -> Void)? = nil
@@ -31,6 +32,9 @@ final class SpeechSpeaker: NSObject, ObservableObject, AVSpeechSynthesizerDelega
     }
     @Published var preferredEnglishRegion: String {
         didSet { UserDefaults.standard.set(preferredEnglishRegion, forKey: "lexinote_en_region") }
+    }
+    @Published var soundEffectsEnabled: Bool {
+        didSet { UserDefaults.standard.set(soundEffectsEnabled, forKey: "lexinote_sound_fx") }
     }
     @Published var levelRateOffset: Float = 0.0
 
@@ -55,6 +59,11 @@ final class SpeechSpeaker: NSObject, ObservableObject, AVSpeechSynthesizerDelega
             self.adaptiveEnglishRate = true
         }
         self.preferredEnglishRegion = UserDefaults.standard.string(forKey: "lexinote_en_region") ?? "en-US"
+        if UserDefaults.standard.object(forKey: "lexinote_sound_fx") != nil {
+            self.soundEffectsEnabled = UserDefaults.standard.bool(forKey: "lexinote_sound_fx")
+        } else {
+            self.soundEffectsEnabled = true
+        }
         super.init()
         synthesizer.delegate = self
     }
@@ -89,7 +98,7 @@ final class SpeechSpeaker: NSObject, ObservableObject, AVSpeechSynthesizerDelega
     private func resolveVoice(for language: String) -> AVSpeechSynthesisVoice? {
         if language.lowercased().hasPrefix("vi") {
             let customVi = vietnameseVoiceIdentifier.isEmpty ? nil : AVSpeechSynthesisVoice(identifier: vietnameseVoiceIdentifier)
-            return customVi ?? AVSpeechSynthesisVoice(language: language) ?? AVSpeechSynthesisVoice(language: "vi-VN")
+            return customVi ?? SpeechSpeaker.availableVoices(forPrefix: "vi").first ?? AVSpeechSynthesisVoice(language: language) ?? AVSpeechSynthesisVoice(language: "vi-VN")
         } else {
             let customEn = englishVoiceIdentifier.isEmpty ? nil : AVSpeechSynthesisVoice(identifier: englishVoiceIdentifier)
             let regionLang = preferredEnglishRegion.isEmpty ? "en-US" : preferredEnglishRegion
@@ -166,28 +175,23 @@ final class SpeechSpeaker: NSObject, ObservableObject, AVSpeechSynthesizerDelega
 
         for (sIdx, sentence) in sentences.enumerated() {
             let isLastSentence = (sIdx == sentences.count - 1)
+            let u = AVSpeechUtterance(string: sentence)
             if isViPrimary {
-                let segs = splitBilingualSegments(sentence)
-                for (segIdx, seg) in segs.enumerated() {
-                    let u = AVSpeechUtterance(string: seg.text)
-                    u.voice = resolveVoice(for: seg.isEnglish ? "en-US" : "vi-VN")
-                    u.rate = seg.isEnglish ? effectiveEnglishRate(requestedRate: rate) : ((rate == SpeechSpeaker.normalRate) ? vietnameseRate : rate)
-                    u.pitchMultiplier = 1.03
-                    if segIdx == segs.count - 1 && !isLastSentence {
-                        u.postUtteranceDelay = 0.18
-                    }
-                    utterances.append(u)
+                u.voice = resolveVoice(for: "vi-VN")
+                u.rate = (rate == SpeechSpeaker.normalRate) ? vietnameseRate : rate
+                u.pitchMultiplier = 1.0
+                if !isLastSentence {
+                    u.postUtteranceDelay = 0.08
                 }
             } else {
-                let u = AVSpeechUtterance(string: sentence)
                 u.voice = resolveVoice(for: language)
                 u.rate = effectiveEnglishRate(requestedRate: rate)
-                u.pitchMultiplier = 1.03
+                u.pitchMultiplier = 1.02
                 if !isLastSentence {
-                    u.postUtteranceDelay = 0.18
+                    u.postUtteranceDelay = 0.14
                 }
-                utterances.append(u)
             }
+            utterances.append(u)
         }
 
         guard !utterances.isEmpty else {
@@ -233,11 +237,103 @@ final class SpeechSpeaker: NSObject, ObservableObject, AVSpeechSynthesizerDelega
     }
 }
 
-final class PronunciationChecker: ObservableObject {
+enum PronunciationSoundType {
+    case success
+    case warning
+    case error
+}
+
+final class PronunciationFeedbackPlayer {
+    static let shared = PronunciationFeedbackPlayer()
+    private var player: AVAudioPlayer?
+
+    func play(_ type: PronunciationSoundType) {
+        let gen = UINotificationFeedbackGenerator()
+        switch type {
+        case .success: gen.notificationOccurred(.success)
+        case .warning: gen.notificationOccurred(.warning)
+        case .error: gen.notificationOccurred(.error)
+        }
+
+        guard SpeechSpeaker.shared.soundEffectsEnabled else { return }
+
+        let notes: [(freq: Double, dur: Double)]
+        switch type {
+        case .success:
+            notes = [(523.25, 0.10), (659.25, 0.14)] // C5 -> E5 sáng rõ
+        case .warning:
+            notes = [(440.00, 0.10), (392.00, 0.13)] // A4 -> G4 nhắc nhẹ
+        case .error:
+            notes = [(329.63, 0.11), (261.63, 0.15)] // E4 -> C4 trầm nhẹ
+        }
+        guard let wav = buildWavData(notes: notes) else { return }
+        do {
+            let p = try AVAudioPlayer(data: wav)
+            p.volume = 0.65
+            p.prepareToPlay()
+            p.play()
+            self.player = p
+        } catch {}
+    }
+
+    private func buildWavData(notes: [(freq: Double, dur: Double)]) -> Data? {
+        let sampleRate = 22050
+        var samples: [Int16] = []
+        for (freq, dur) in notes {
+            let count = Int(Double(sampleRate) * dur)
+            for i in 0..<count {
+                let t = Double(i) / Double(sampleRate)
+                let env = min(1.0, Double(i) / 180.0) * min(1.0, Double(count - i) / 360.0)
+                let val = sin(2.0 * Double.pi * freq * t) * env * 0.45
+                samples.append(Int16(max(-32767, min(32767, val * 32767.0))))
+            }
+        }
+        let dataSize = samples.count * 2
+        var data = Data()
+        func appendUInt32(_ v: UInt32) {
+            var le = v.littleEndian
+            data.append(Data(bytes: &le, count: 4))
+        }
+        func appendUInt16(_ v: UInt16) {
+            var le = v.littleEndian
+            data.append(Data(bytes: &le, count: 2))
+        }
+        data.append("RIFF".data(using: .ascii)!)
+        appendUInt32(UInt32(36 + dataSize))
+        data.append("WAVE".data(using: .ascii)!)
+        data.append("fmt ".data(using: .ascii)!)
+        appendUInt32(16)
+        appendUInt16(1) // PCM
+        appendUInt16(1) // Mono
+        appendUInt32(UInt32(sampleRate))
+        appendUInt32(UInt32(sampleRate * 2))
+        appendUInt16(2)
+        appendUInt16(16)
+        data.append("data".data(using: .ascii)!)
+        appendUInt32(UInt32(dataSize))
+        samples.withUnsafeBufferPointer { ptr in
+            data.append(UnsafeBufferPointer(start: UnsafeRawPointer(ptr.baseAddress!).assumingMemoryBound(to: UInt8.self), count: dataSize))
+        }
+        return data
+    }
+}
+
+struct SpokenWordDiff: Identifiable {
+    let id = UUID()
+    let word: String
+    let matched: Bool
+}
+
+final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDelegate {
     @Published var isRecording: Bool = false
     @Published var recognizedText: String = ""
     @Published var feedbackMessage: String = ""
     @Published var matchScore: Double? = nil
+    @Published var audioLevels: [Float] = Array(repeating: 0.1, count: 16)
+    @Published var hasRecordedAudio: Bool = false
+    @Published var isPlayingRecording: Bool = false
+    @Published var missingEnding: String? = nil
+    @Published var wordDiffs: [SpokenWordDiff] = []
 
     private let audioEngine = AVAudioEngine()
     private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
@@ -245,6 +341,14 @@ final class PronunciationChecker: ObservableObject {
     private let speechRecognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
     private var currentTarget: String = ""
     private var isFinalized: Bool = false
+    private var minSegmentConfidence: Float = 1.0
+    private var recordingFile: AVAudioFile? = nil
+    private var playbackPlayer: AVAudioPlayer? = nil
+    private var lastLevelUpdate: TimeInterval = 0
+
+    private var recordingURL: URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("lexinote_last_rec.caf")
+    }
 
     deinit {
         if audioEngine.isRunning {
@@ -253,6 +357,8 @@ final class PronunciationChecker: ObservableObject {
         }
         recognitionRequest?.endAudio()
         recognitionTask?.cancel()
+        recordingFile = nil
+        playbackPlayer?.stop()
     }
 
     private static let homophones: [String: Set<String>] = [
@@ -286,11 +392,17 @@ final class PronunciationChecker: ObservableObject {
             return
         }
 
+        stopPlayback()
         SpeechSpeaker.shared.stop()
         currentTarget = targetWord
         recognizedText = ""
         feedbackMessage = ""
         matchScore = nil
+        missingEnding = nil
+        wordDiffs = []
+        hasRecordedAudio = false
+        minSegmentConfidence = 1.0
+        audioLevels = Array(repeating: 0.1, count: 16)
         isFinalized = false
 
         SFSpeechRecognizer.requestAuthorization { authStatus in
@@ -319,6 +431,7 @@ final class PronunciationChecker: ObservableObject {
     private func beginAudioSession() {
         recognitionTask?.cancel()
         recognitionTask = nil
+        try? FileManager.default.removeItem(at: recordingURL)
 
         let session = AVAudioSession.sharedInstance()
         do {
@@ -335,9 +448,23 @@ final class PronunciationChecker: ObservableObject {
 
         let inputNode = audioEngine.inputNode
         let format = inputNode.outputFormat(forBus: 0)
+        recordingFile = try? AVAudioFile(forWriting: recordingURL, settings: format.settings)
+
         inputNode.removeTap(onBus: 0)
-        inputNode.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
+        inputNode.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
             request.append(buffer)
+            try? self?.recordingFile?.write(from: buffer)
+
+            let now = Date().timeIntervalSinceReferenceDate
+            guard let self = self, now - self.lastLevelUpdate >= 0.07 else { return }
+            self.lastLevelUpdate = now
+            let level = self.computeRMSLevel(buffer: buffer)
+            DispatchQueue.main.async {
+                guard self.isRecording else { return }
+                var next = Array(self.audioLevels.dropFirst())
+                next.append(level)
+                self.audioLevels = next
+            }
         }
 
         audioEngine.prepare()
@@ -345,6 +472,7 @@ final class PronunciationChecker: ObservableObject {
             try audioEngine.start()
             isRecording = true
         } catch {
+            recordingFile = nil
             feedbackMessage = "Lỗi khởi động ghi âm."
             restoreSpeakerSession()
             return
@@ -358,6 +486,10 @@ final class PronunciationChecker: ObservableObject {
                     if !text.isEmpty {
                         self.recognizedText = text
                     }
+                    let confs = result.bestTranscription.segments.map(\.confidence).filter { $0 > 0 }
+                    if let minC = confs.min() {
+                        self.minSegmentConfidence = minC
+                    }
                     if result.isFinal {
                         self.stopAndEvaluate()
                     }
@@ -368,20 +500,71 @@ final class PronunciationChecker: ObservableObject {
         }
     }
 
+    private func computeRMSLevel(buffer: AVAudioPCMBuffer) -> Float {
+        guard let channelData = buffer.floatChannelData else { return 0.1 }
+        let frameLength = Int(buffer.frameLength)
+        guard frameLength > 0 else { return 0.1 }
+        let samples = channelData[0]
+        var sum: Float = 0
+        for i in 0..<frameLength {
+            let s = samples[i]
+            sum += s * s
+        }
+        let rms = sqrt(sum / Float(frameLength))
+        let scaled = min(1.0, max(0.08, rms * 11.0))
+        return scaled
+    }
+
     func stopAndEvaluate() {
-        guard isRecording || !isFinalized else { return }
+        guard !isFinalized else { return }
         isFinalized = true
         if audioEngine.isRunning {
             audioEngine.stop()
             audioEngine.inputNode.removeTap(onBus: 0)
         }
+        recordingFile = nil
         recognitionRequest?.endAudio()
         recognitionRequest = nil
         recognitionTask?.cancel()
         recognitionTask = nil
         isRecording = false
+        audioLevels = Array(repeating: 0.1, count: 16)
+        hasRecordedAudio = FileManager.default.fileExists(atPath: recordingURL.path)
         restoreSpeakerSession()
         evaluatePronunciation()
+    }
+
+    func playLastRecording() {
+        if isPlayingRecording {
+            stopPlayback()
+            return
+        }
+        guard FileManager.default.fileExists(atPath: recordingURL.path) else { return }
+        SpeechSpeaker.shared.stop()
+        restoreSpeakerSession()
+        do {
+            let p = try AVAudioPlayer(contentsOf: recordingURL)
+            p.delegate = self
+            p.volume = 1.0
+            p.prepareToPlay()
+            p.play()
+            playbackPlayer = p
+            isPlayingRecording = true
+        } catch {
+            isPlayingRecording = false
+        }
+    }
+
+    func stopPlayback() {
+        playbackPlayer?.stop()
+        playbackPlayer = nil
+        isPlayingRecording = false
+    }
+
+    func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        DispatchQueue.main.async {
+            self.isPlayingRecording = false
+        }
     }
 
     private func restoreSpeakerSession() {
@@ -392,55 +575,101 @@ final class PronunciationChecker: ObservableObject {
     }
 
     private func evaluatePronunciation() {
+        missingEnding = nil
+        wordDiffs = []
+
         let targetNorm = normalize(currentTarget)
         let spokenNorm = normalize(recognizedText)
         guard !spokenNorm.isEmpty else {
             matchScore = 0
             feedbackMessage = "Chưa nghe rõ giọng bạn (hoặc mạng đang yếu). Hãy bấm thử lại nhé!"
+            PronunciationFeedbackPlayer.shared.play(.error)
             return
         }
 
         let targetTokens = targetNorm.split(separator: " ").map(String.init)
         let spokenTokens = spokenNorm.split(separator: " ").map(String.init)
-        if targetTokens.count == 1, spokenTokens.count == 1,
-           let alts = Self.homophones[targetTokens[0]], alts.contains(spokenTokens[0]) {
-            matchScore = 1.0
-            feedbackMessage = "Chuẩn âm! (Máy nghe thành từ đồng âm \"\(recognizedText)\")."
-            return
-        }
 
-        if targetTokens.count > 1 {
-            let matchedCount = targetTokens.filter { spokenTokens.contains($0) }.count
-            let ratio = Double(matchedCount) / Double(max(1, targetTokens.count))
-            let charSim = similarity(targetNorm, spokenNorm)
-            let finalScore = max(ratio, charSim)
-            matchScore = finalScore
-            if finalScore >= 0.85 {
-                feedbackMessage = "Tuyệt vời! Bạn đọc cả câu rất tự nhiên (\(Int(finalScore * 100))%)."
-            } else if finalScore >= 0.55 {
-                let missing = targetTokens.filter { !spokenTokens.contains($0) }.prefix(3).joined(separator: ", ")
-                feedbackMessage = "Khá tốt (\(Int(finalScore * 100))%)! Chú ý rõ hơn các từ: \(missing)."
+        // Single-word strict evaluation
+        if targetTokens.count == 1 {
+            let targetWord = targetTokens[0]
+            let spokenWord = spokenTokens.first ?? ""
+            let isHomophone = (spokenTokens.count == 1) && (Self.homophones[targetWord]?.contains(spokenWord) ?? false)
+
+            if spokenNorm == targetWord || isHomophone {
+                if minSegmentConfidence > 0 && minSegmentConfidence < 0.55 {
+                    let confPct = Int(minSegmentConfidence * 100)
+                    matchScore = Double(max(0.68, minSegmentConfidence))
+                    feedbackMessage = "Nghe hơi mờ (độ rõ \(confPct)%). Hãy đọc dứt khoát và bật rõ âm cuối nhé!"
+                    PronunciationFeedbackPlayer.shared.play(.warning)
+                } else {
+                    matchScore = 1.0
+                    feedbackMessage = isHomophone
+                        ? "Chuẩn âm! (Máy nghe thành từ đồng âm "\(recognizedText)")."
+                        : "Chuẩn xác! Phát âm rất rõ ràng."
+                    PronunciationFeedbackPlayer.shared.play(.success)
+                }
+                return
+            }
+
+            // Detect dropped ending sounds (-s, -es, -ed, -t, -d, -k, -p, -z, -f, -v)
+            let rawSim = similarity(targetWord, spokenWord)
+            if targetWord.hasPrefix(spokenWord), targetWord.count > spokenWord.count, (targetWord.count - spokenWord.count) <= 2 {
+                let dropped = String(targetWord.dropFirst(spokenWord.count))
+                missingEnding = dropped
+                matchScore = min(0.74, max(0.55, rawSim - 0.16))
+                feedbackMessage = "Thiếu âm cuối '-\(dropped)'! Máy nghe thành "\(recognizedText)". Hãy bật rõ âm cuối nhé."
+                PronunciationFeedbackPlayer.shared.play(.warning)
+                return
+            }
+
+            if let lastTarget = targetWord.last,
+               spokenWord.last != lastTarget,
+               "tdkpszfve".contains(lastTarget),
+               rawSim >= 0.65 {
+                missingEnding = String(lastTarget)
+                matchScore = min(0.74, rawSim - 0.12)
+                feedbackMessage = "Chú ý âm cuối '-\(lastTarget)'! Máy nghe thành "\(recognizedText)"."
+                PronunciationFeedbackPlayer.shared.play(.warning)
+                return
+            }
+
+            // Cap score below 0.85 whenever spoken != target
+            let capped = min(0.82, rawSim)
+            matchScore = capped
+            if capped >= 0.55 {
+                feedbackMessage = "Gần đúng! Máy nghe: "\(recognizedText)". Bấm Nghe chậm rồi đọc lại nhé."
+                PronunciationFeedbackPlayer.shared.play(.warning)
             } else {
-                feedbackMessage = "Máy nghe được: \"\(recognizedText)\". Bấm 'Nghe chậm' rồi đọc theo từng cụm nhé."
+                feedbackMessage = "Chưa khớp (Máy nghe: "\(recognizedText)"). Thử nghe chậm (0.32x) và đọc lại nhé!"
+                PronunciationFeedbackPlayer.shared.play(.error)
             }
             return
         }
 
-        let score = similarity(targetNorm, spokenNorm)
-        matchScore = score
-        if score >= 0.85 {
-            feedbackMessage = "Chuẩn xác! Phát âm rất rõ ràng."
-        } else if score >= 0.55 {
-            var hint = "Hãy bật rõ âm cuối thêm chút nhé."
-            if targetNorm.count > spokenNorm.count,
-               let lastTarget = targetNorm.last,
-               spokenNorm.last != lastTarget,
-               "tdkpszfv".contains(lastTarget) {
-                hint = "Gợi ý: Chú ý bật rõ âm cuối '\(lastTarget)'."
-            }
-            feedbackMessage = "Khá ổn! Máy nghe: \"\(recognizedText)\". \(hint)"
+        // Multi-word evaluation with word-by-word diff
+        let diffs = targetTokens.map { tok in
+            SpokenWordDiff(word: tok, matched: spokenTokens.contains(tok))
+        }
+        wordDiffs = diffs
+        let matchedCount = diffs.filter(\.matched).count
+        let ratio = Double(matchedCount) / Double(max(1, targetTokens.count))
+        let charSim = similarity(targetNorm, spokenNorm)
+        let finalScore = (0.72 * ratio) + (0.28 * charSim)
+        matchScore = finalScore
+
+        if finalScore >= 0.85 && matchedCount == targetTokens.count {
+            feedbackMessage = "Tuyệt vời! Bạn đọc cả câu rất chuẩn (\(Int(finalScore * 100))%)."
+            PronunciationFeedbackPlayer.shared.play(.success)
+        } else if finalScore >= 0.55 {
+            let missing = diffs.filter { !$0.matched }.prefix(3).map(\.word).joined(separator: ", ")
+            feedbackMessage = missing.isEmpty
+                ? "Khá tốt (\(Int(finalScore * 100))%)! Hãy đọc rõ thêm chút nữa nhé."
+                : "Khá tốt (\(Int(finalScore * 100))%)! Chú ý các từ: \(missing)."
+            PronunciationFeedbackPlayer.shared.play(.warning)
         } else {
-            feedbackMessage = "Máy nghe: \"\(recognizedText)\". Thử nghe chậm (0.32x) và đọc lại nhé!"
+            feedbackMessage = "Máy nghe được: "\(recognizedText)". Bấm 'Nghe chậm' rồi đọc theo từng cụm nhé."
+            PronunciationFeedbackPlayer.shared.play(.error)
         }
     }
 
