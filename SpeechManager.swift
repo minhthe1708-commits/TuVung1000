@@ -14,6 +14,7 @@ final class SpeechSpeaker: NSObject, ObservableObject, AVSpeechSynthesizerDelega
 
     private var pendingUtteranceCount: Int = 0
     private var completionHandler: (() -> Void)? = nil
+    private var speakToken = UUID()
 
     @Published var englishVoiceIdentifier: String {
         didSet { UserDefaults.standard.set(englishVoiceIdentifier, forKey: "lexinote_en_voice_id") }
@@ -38,9 +39,6 @@ final class SpeechSpeaker: NSObject, ObservableObject, AVSpeechSynthesizerDelega
     }
     @Published var aiPronunciationJudgeEnabled: Bool {
         didSet { UserDefaults.standard.set(aiPronunciationJudgeEnabled, forKey: "lexinote_ai_pronunciation") }
-    }
-    @Published var azurePronunciationEnabled: Bool {
-        didSet { UserDefaults.standard.set(azurePronunciationEnabled, forKey: "lexinote_azure_pronunciation") }
     }
     @Published var levelRateOffset: Float = 0.0
 
@@ -73,12 +71,7 @@ final class SpeechSpeaker: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         if UserDefaults.standard.object(forKey: "lexinote_ai_pronunciation") != nil {
             self.aiPronunciationJudgeEnabled = UserDefaults.standard.bool(forKey: "lexinote_ai_pronunciation")
         } else {
-            self.aiPronunciationJudgeEnabled = true
-        }
-        if UserDefaults.standard.object(forKey: "lexinote_azure_pronunciation") != nil {
-            self.azurePronunciationEnabled = UserDefaults.standard.bool(forKey: "lexinote_azure_pronunciation")
-        } else {
-            self.azurePronunciationEnabled = true
+            self.aiPronunciationJudgeEnabled = false
         }
         super.init()
         synthesizer.delegate = self
@@ -174,6 +167,7 @@ final class SpeechSpeaker: NSObject, ObservableObject, AVSpeechSynthesizerDelega
             return
         }
 
+        speakToken = UUID()
         completionHandler = nil
         pendingUtteranceCount = 0
         if synthesizer.isSpeaking {
@@ -223,17 +217,24 @@ final class SpeechSpeaker: NSObject, ObservableObject, AVSpeechSynthesizerDelega
     }
 
     func stop() {
+        speakToken = UUID()
         completionHandler = nil
         pendingUtteranceCount = 0
         synthesizer.stopSpeaking(at: .immediate)
     }
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
-        DispatchQueue.main.async { self.isSpeaking = true }
+        let token = speakToken
+        DispatchQueue.main.async {
+            guard token == self.speakToken else { return }
+            self.isSpeaking = true
+        }
     }
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        let token = speakToken
         DispatchQueue.main.async {
+            guard token == self.speakToken else { return }
             self.pendingUtteranceCount = max(0, self.pendingUtteranceCount - 1)
             if self.pendingUtteranceCount == 0 {
                 self.isSpeaking = false
@@ -245,7 +246,9 @@ final class SpeechSpeaker: NSObject, ObservableObject, AVSpeechSynthesizerDelega
     }
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        let token = speakToken
         DispatchQueue.main.async {
+            guard token == self.speakToken else { return }
             self.pendingUtteranceCount = 0
             self.isSpeaking = false
             self.completionHandler = nil
@@ -374,8 +377,11 @@ final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDeleg
     private var playbackPlayer: AVAudioPlayer? = nil
     private var lastLevelUpdate: TimeInterval = 0
     private var recordedPCM16: [Int16] = []
+    private let pcmLock = NSLock()
+    private var resamplePhase: Double = 0
     private var recordedSampleRate: Int = 16000
     private var pcmStride: Int = 3
+    private var evaluationToken = UUID()
     private var aiTask: URLSessionDataTask? = nil
 
     private var recordingURL: URL {
@@ -439,9 +445,13 @@ final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDeleg
         aiJudged = false
         phonemeScores = []
         engineBadge = nil
+        evaluationToken = UUID()
         aiTask?.cancel()
         aiTask = nil
+        pcmLock.lock()
         recordedPCM16.removeAll(keepingCapacity: true)
+        resamplePhase = 0
+        pcmLock.unlock()
         hasRecordedAudio = false
         minSegmentConfidence = 1.0
         audioLevels = Array(repeating: 0.1, count: 16)
@@ -492,7 +502,10 @@ final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDeleg
         let format = inputNode.outputFormat(forBus: 0)
         let inputRate = max(8000.0, format.sampleRate)
         self.recordedSampleRate = 16000
+        pcmLock.lock()
         self.recordedPCM16.removeAll(keepingCapacity: true)
+        self.resamplePhase = 0
+        pcmLock.unlock()
         recordingFile = try? AVAudioFile(forWriting: recordingURL, settings: format.settings)
 
         inputNode.removeTap(onBus: 0)
@@ -501,21 +514,28 @@ final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDeleg
             try? self?.recordingFile?.write(from: buffer)
             if let self = self, let ch = buffer.floatChannelData?[0] {
                 let count = Int(buffer.frameLength)
-                let maxSamples = 16000 * 12
-                if count > 0 && self.recordedPCM16.count < maxSamples {
+                let maxSamples = 16000 * 15
+                if count > 0 {
                     let ratio = inputRate / 16000.0
-                    let outCount = Int(Double(count) / ratio)
-                    var j = 0
-                    while j < outCount && self.recordedPCM16.count < maxSamples {
-                        let srcPos = Double(j) * ratio
-                        let idx0 = min(count - 1, Int(srcPos))
+                    self.pcmLock.lock()
+                    var pos = self.resamplePhase
+                    var batch: [Int16] = []
+                    batch.reserveCapacity(Int(Double(count) / ratio) + 2)
+                    while pos < Double(count) {
+                        let idx0 = min(count - 1, Int(pos))
                         let idx1 = min(count - 1, idx0 + 1)
-                        let frac = Float(srcPos - Double(idx0))
+                        let frac = Float(pos - Double(idx0))
                         let sample = ch[idx0] * (1.0 - frac) + ch[idx1] * frac
                         let clamped = max(-1.0, min(1.0, sample))
-                        self.recordedPCM16.append(Int16(clamped * 32767.0))
-                        j += 1
+                        batch.append(Int16(clamped * 32767.0))
+                        pos += ratio
                     }
+                    self.resamplePhase = pos - Double(count)
+                    self.recordedPCM16.append(contentsOf: batch)
+                    if self.recordedPCM16.count > maxSamples {
+                        self.recordedPCM16.removeFirst(self.recordedPCM16.count - maxSamples)
+                    }
+                    self.pcmLock.unlock()
                 }
             }
 
@@ -595,35 +615,58 @@ final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDeleg
         audioLevels = Array(repeating: 0.1, count: 16)
         hasRecordedAudio = FileManager.default.fileExists(atPath: recordingURL.path)
         restoreSpeakerSession()
-        let azureKey = (KeychainHelper.load(key: "azure_speech_key_v1") ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let azureRegion = (UserDefaults.standard.string(forKey: "lexinote_azure_region") ?? "southeastasia").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        evaluationToken = UUID()
+        let activeToken = evaluationToken
+
+        pcmLock.lock()
+        let pcmSnapshot = recordedPCM16
+        pcmLock.unlock()
+
+        guard hasDetectedSpeech(pcm: pcmSnapshot) else {
+            missingEnding = nil
+            aiPhoneticHeard = nil
+            aiTipVi = nil
+            aiJudged = false
+            engineBadge = nil
+            wordDiffs = []
+            phonemeScores = []
+            recognizedText = ""
+            matchScore = 0
+            feedbackMessage = "Chưa nghe thấy giọng nói. Hãy bấm micro và đọc to, rõ nhé!"
+            PronunciationFeedbackPlayer.shared.play(.error)
+            return
+        }
+
         let geminiKey = (KeychainHelper.load(key: "gemini_api_key_v1") ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let minSamples = max(3200, recordedSampleRate / 5)
 
-        if SpeechSpeaker.shared.azurePronunciationEnabled,
-           !azureKey.isEmpty,
-           recordedPCM16.count >= minSamples,
-           let wavData = buildRecordedWavData() {
-            evaluateWithAzure(
-                wavData: wavData,
-                azureKey: azureKey,
-                region: azureRegion.isEmpty ? "southeastasia" : azureRegion,
-                fallbackGeminiKey: geminiKey
-            )
-        } else if SpeechSpeaker.shared.aiPronunciationJudgeEnabled,
-                  !geminiKey.isEmpty,
-                  recordedPCM16.count >= minSamples,
-                  let wavData = buildRecordedWavData() {
-            evaluateWithGeminiAudio(wavData: wavData, apiKey: geminiKey)
+        if SpeechSpeaker.shared.aiPronunciationJudgeEnabled,
+           !geminiKey.isEmpty,
+           pcmSnapshot.count >= minSamples,
+           let wavData = buildRecordedWavData(pcm: pcmSnapshot) {
+            evaluateWithGeminiAudio(wavData: wavData, apiKey: geminiKey, token: activeToken)
         } else {
             evaluatePronunciation()
         }
     }
 
-    private func buildRecordedWavData() -> Data? {
-        guard !recordedPCM16.isEmpty else { return nil }
+    private func hasDetectedSpeech(pcm: [Int16]) -> Bool {
+        let minSamples = max(3200, recordedSampleRate / 5)
+        guard pcm.count >= minSamples else { return false }
+        var peak = 0
+        var activeSamples = 0
+        for sample in pcm {
+            let amp = abs(Int(sample))
+            if amp > peak { peak = amp }
+            if amp >= 500 { activeSamples += 1 }
+        }
+        return peak >= 900 && activeSamples >= 320
+    }
+
+    private func buildRecordedWavData(pcm: [Int16]) -> Data? {
+        guard !pcm.isEmpty else { return nil }
         let sampleRate = UInt32(recordedSampleRate)
-        let dataSize = UInt32(recordedPCM16.count * 2)
+        let dataSize = UInt32(pcm.count * 2)
         var data = Data(capacity: 44 + Int(dataSize))
         func appendU32(_ v: UInt32) {
             var le = v.littleEndian
@@ -646,169 +689,13 @@ final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDeleg
         appendU16(16)
         data.append(contentsOf: [0x64, 0x61, 0x74, 0x61])
         appendU32(dataSize)
-        recordedPCM16.withUnsafeBufferPointer { ptr in
+        pcm.withUnsafeBufferPointer { ptr in
             data.append(ptr)
         }
         return data
     }
 
-    private func evaluateWithAzure(wavData: Data, azureKey: String, region: String, fallbackGeminiKey: String) {
-        let target = currentTarget.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !target.isEmpty else {
-            evaluatePronunciation()
-            return
-        }
-        isAnalyzingAI = true
-        missingEnding = nil
-        aiPhoneticHeard = nil
-        aiTipVi = nil
-        aiJudged = false
-        phonemeScores = []
-        engineBadge = nil
-        feedbackMessage = "Azure đang phân tích từng âm vị..."
-
-        let safeRegion = region.replacingOccurrences(of: " ", with: "")
-        guard let url = URL(string: "https://\(safeRegion).stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language=en-US&format=detailed") else {
-            isAnalyzingAI = false
-            fallbackAfterAzure(wavData: wavData, geminiKey: fallbackGeminiKey)
-            return
-        }
-
-        let configObj: [String: Any] = [
-            "ReferenceText": target,
-            "GradingSystem": "HundredMark",
-            "Granularity": "Phoneme",
-            "Dimension": "Comprehensive",
-            "EnableMiscue": true
-        ]
-        guard let configData = try? JSONSerialization.data(withJSONObject: configObj) else {
-            isAnalyzingAI = false
-            fallbackAfterAzure(wavData: wavData, geminiKey: fallbackGeminiKey)
-            return
-        }
-        let configB64 = configData.base64EncodedString()
-
-        var req = URLRequest(url: url)
-        req.httpMethod = "POST"
-        req.timeoutInterval = 15
-        req.setValue(azureKey, forHTTPHeaderField: "Ocp-Apim-Subscription-Key")
-        req.setValue("application/json", forHTTPHeaderField: "Accept")
-        req.setValue("audio/wav; codecs=audio/pcm; samplerate=16000", forHTTPHeaderField: "Content-Type")
-        req.setValue(configB64, forHTTPHeaderField: "Pronunciation-Assessment")
-        req.httpBody = wavData
-
-        aiTask?.cancel()
-        let task = URLSession.shared.dataTask(with: req) { [weak self] data, resp, err in
-            DispatchQueue.main.async {
-                guard let self = self else { return }
-                self.isAnalyzingAI = false
-                guard err == nil,
-                      let http = resp as? HTTPURLResponse,
-                      (200...299).contains(http.statusCode),
-                      let data = data,
-                      let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-                    self.fallbackAfterAzure(wavData: wavData, geminiKey: fallbackGeminiKey)
-                    return
-                }
-
-                let status = root["RecognitionStatus"] as? String ?? ""
-                guard status == "Success",
-                      let nbest = root["NBest"] as? [[String: Any]],
-                      let top = nbest.first else {
-                    self.matchScore = 0
-                    self.engineBadge = "Azure Âm Vị"
-                    self.aiJudged = true
-                    self.feedbackMessage = "Azure chưa nghe rõ từ nào (\(status)). Hãy đọc to, rõ gần micro nhé!"
-                    PronunciationFeedbackPlayer.shared.play(.error)
-                    return
-                }
-
-                let display = (top["Display"] as? String ?? root["DisplayText"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-                let pa = (top["PronunciationAssessment"] as? [String: Any]) ?? top
-                let rawAcc = (pa["AccuracyScore"] as? Double) ?? Double(pa["AccuracyScore"] as? Int ?? 0)
-                let rawPron = (pa["PronScore"] as? Double) ?? rawAcc
-                var score = Int((rawPron > 0 ? rawPron : rawAcc).rounded())
-                score = max(0, min(100, score))
-
-                var collectedPhonemes: [PhonemeScoreItem] = []
-                var wordDiffList: [SpokenWordDiff] = []
-                var droppedEndingPhoneme: String? = nil
-
-                if let words = top["Words"] as? [[String: Any]] {
-                    for w in words {
-                        let wText = w["Word"] as? String ?? ""
-                        let wPA = (w["PronunciationAssessment"] as? [String: Any]) ?? w
-                        let wErr = wPA["ErrorType"] as? String ?? "None"
-                        let wAcc = (wPA["AccuracyScore"] as? Double) ?? Double(wPA["AccuracyScore"] as? Int ?? 0)
-                        wordDiffList.append(SpokenWordDiff(word: wText, matched: wErr == "None" && wAcc >= 75))
-
-                        if let phs = w["Phonemes"] as? [[String: Any]] {
-                            for p in phs {
-                                let ph = p["Phoneme"] as? String ?? ""
-                                let pPA = (p["PronunciationAssessment"] as? [String: Any]) ?? p
-                                let pAcc = Int(((pPA["AccuracyScore"] as? Double) ?? Double(pPA["AccuracyScore"] as? Int ?? 0)).rounded())
-                                if !ph.isEmpty {
-                                    collectedPhonemes.append(PhonemeScoreItem(phoneme: ph, score: max(0, min(100, pAcc))))
-                                }
-                            }
-                        }
-                    }
-
-                    if words.count == 1, let lastPh = collectedPhonemes.last, lastPh.score < 62 {
-                        droppedEndingPhoneme = lastPh.phoneme
-                        score = min(score, 68)
-                    }
-                }
-
-                self.phonemeScores = collectedPhonemes
-                if wordDiffList.count > 1 {
-                    self.wordDiffs = wordDiffList
-                }
-                self.engineBadge = "Azure Âm Vị"
-                self.aiJudged = true
-                if !display.isEmpty {
-                    self.recognizedText = display
-                    self.aiPhoneticHeard = display
-                }
-
-                if let dropPh = droppedEndingPhoneme {
-                    let targetLast = target.last.map(String.init) ?? dropPh
-                    self.missingEnding = targetLast
-                    self.matchScore = Double(score) / 100.0
-                    self.feedbackMessage = "Âm cuối /\(dropPh)/ quá mờ hoặc bị nuốt (đạt \(collectedPhonemes.last?.score ?? 0)%). Hãy bật rõ âm cuối nhé!"
-                    self.aiTipVi = "Tập trung bật rõ âm /\(dropPh)/ ở cuối từ '\(target)' rồi thử lại."
-                    PronunciationFeedbackPlayer.shared.play(.warning)
-                } else {
-                    self.matchScore = Double(score) / 100.0
-                    if score >= 85 {
-                        self.feedbackMessage = "Chuẩn xác! Azure chấm đạt \(score)%."
-                        PronunciationFeedbackPlayer.shared.play(.success)
-                    } else if score >= 60 {
-                        let weakPhs = collectedPhonemes.filter { $0.score < 68 }.map { "/\($0.phoneme)/ (\($0.score)%)" }.joined(separator: ", ")
-                        self.feedbackMessage = weakPhs.isEmpty
-                            ? "Gần đúng (\(score)%). Hãy đọc rõ và dứt khoát hơn nhé."
-                            : "Gần đúng (\(score)%)! Cần cải thiện âm: \(weakPhs)."
-                        PronunciationFeedbackPlayer.shared.play(.warning)
-                    } else {
-                        self.feedbackMessage = "Chưa đạt (\(score)%). Bấm 'Nghe chậm' rồi đọc theo từng âm vị nhé."
-                        PronunciationFeedbackPlayer.shared.play(.error)
-                    }
-                }
-            }
-        }
-        self.aiTask = task
-        task.resume()
-    }
-
-    private func fallbackAfterAzure(wavData: Data, geminiKey: String) {
-        if SpeechSpeaker.shared.aiPronunciationJudgeEnabled, !geminiKey.isEmpty {
-            evaluateWithGeminiAudio(wavData: wavData, apiKey: geminiKey)
-        } else {
-            evaluatePronunciation()
-        }
-    }
-
-    private func evaluateWithGeminiAudio(wavData: Data, apiKey: String) {
+    private func evaluateWithGeminiAudio(wavData: Data, apiKey: String, token: UUID) {
         let target = currentTarget.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !target.isEmpty else {
             evaluatePronunciation()
@@ -828,20 +715,18 @@ final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDeleg
         }
 
         let prompt = """
-You are a strict native English pronunciation examiner evaluating a Vietnamese learner.
+You are a fair, objective native English pronunciation examiner evaluating a Vietnamese learner.
 Target English word or phrase: "\(target)"
 
-Listen carefully to the raw audio recording. Do NOT assume the speaker pronounced the target word correctly just because it sounds similar.
-Check strictly for:
-1. Dropped or missing final consonants (e.g., /t/ in "night", /d/ in "and", /s/ or /z/ in plurals, /ed/, /k/, /p/, /f/, /v/, /n/, /l/). If the speaker says "nigh" without a clear /t/ release for "night", you MUST penalize score <= 65 and set "missing_ending" to "t".
-2. Vowel accuracy, consonant clusters, and syllable stress.
-3. If the audio is silent, noise-only, or unintelligible, return score 0.
+Listen carefully to the raw audio recording and evaluate fairly:
+1. Check vowel accuracy, consonant clarity, word stress, and whether any required final consonant is genuinely omitted. Only set "missing_ending" if a final consonant is clearly missing; do not invent errors if pronunciation is natural (including normal American unreleased stops).
+2. If the audio is silent, noise-only, or unintelligible, return score 0, "heard": "", and "missing_ending": "".
 
 Return ONLY valid JSON with these exact keys:
 {
   "score": <integer 0 to 100>,
-  "heard": "<short phonetic/text description of what you actually heard, e.g. 'nigh (thiếu âm /t/)'>",
-  "missing_ending": "<exact dropped ending letter(s) like t, d, s, ed, k, p, or empty string>",
+  "heard": "<short text/phonetic description of what you heard, or empty string>",
+  "missing_ending": "<exact dropped ending letter(s) or empty string>",
   "feedback_vi": "<1 short direct Vietnamese sentence explaining what was right or wrong>",
   "tip_vi": "<1 short concrete Vietnamese mouth/tongue tip if score < 85, else empty string>"
 }
@@ -859,8 +744,9 @@ Return ONLY valid JSON with these exact keys:
             ]],
             "generationConfig": [
                 "temperature": 0.1,
-                "maxOutputTokens": 320,
-                "responseMimeType": "application/json"
+                "maxOutputTokens": 450,
+                "responseMimeType": "application/json",
+                "thinkingConfig": ["thinkingLevel": "MINIMAL"]
             ]
         ]
 
@@ -880,7 +766,8 @@ Return ONLY valid JSON with these exact keys:
         aiTask?.cancel()
         let task = URLSession.shared.dataTask(with: req) { [weak self] data, resp, err in
             DispatchQueue.main.async {
-                guard let self = self else { return }
+                guard let self = self, token == self.evaluationToken else { return }
+                if let nsErr = err as NSError?, nsErr.code == NSURLErrorCancelled { return }
                 self.isAnalyzingAI = false
                 guard err == nil,
                       let http = resp as? HTTPURLResponse,
@@ -913,14 +800,29 @@ Return ONLY valid JSON with these exact keys:
                 let fb = (obj["feedback_vi"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                 let tip = (obj["tip_vi"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
 
-                var finalMissing = missing
-                if finalMissing.isEmpty,
-                   target.split(separator: " ").count == 1,
-                   let acoustic = self.checkAcousticEndingBurst(for: target),
-                   !acoustic.hasBurst {
-                    finalMissing = acoustic.missingChar
-                    score = min(score, 68)
+                let heardLower = heard.lowercased()
+                let isSilenceResult = score < 20
+                    || heardLower.contains("silence")
+                    || heardLower.contains("no speech")
+                    || heardLower.contains("unintelligible")
+                    || heardLower == "noise"
+                    || heardLower == "none"
+                    || heardLower == "nothing"
+
+                if isSilenceResult {
+                    self.missingEnding = nil
+                    self.aiPhoneticHeard = nil
+                    self.aiTipVi = tip.isEmpty ? nil : tip
+                    self.aiJudged = true
+                    self.engineBadge = "AI Gemini"
+                    self.recognizedText = ""
+                    self.matchScore = 0
+                    self.feedbackMessage = fb.isEmpty ? "Chưa nghe thấy bạn phát âm từ này. Hãy đọc to, rõ gần micro nhé!" : fb
+                    PronunciationFeedbackPlayer.shared.play(.error)
+                    return
                 }
+
+                let finalMissing = missing
 
                 self.missingEnding = finalMissing.isEmpty ? nil : finalMissing
                 self.aiPhoneticHeard = heard.isEmpty ? nil : heard
@@ -988,79 +890,6 @@ Return ONLY valid JSON with these exact keys:
         try? session.setActive(true)
     }
 
-    /// On-device acoustic check for unvoiced stop/fricative endings (/t/, /k/, /p/, /s/, /f/, /sh/, /ch/).
-    /// Works 100% offline without any API key or Visa card.
-    private func checkAcousticEndingBurst(for targetWord: String) -> (hasBurst: Bool, missingChar: String)? {
-        let lower = targetWord.lowercased().trimmingCharacters(in: .punctuationCharacters)
-        guard lower.count >= 2 else { return nil }
-        let unvoicedEndings: [(suffix: String, label: String)] = [
-            ("ch", "ch"), ("sh", "sh"), ("th", "th"), ("ck", "k"),
-            ("t", "t"), ("k", "k"), ("p", "p"), ("s", "s"), ("f", "f"), ("x", "x")
-        ]
-        var matchedLabel: String? = nil
-        for item in unvoicedEndings {
-            if lower.hasSuffix(item.suffix) {
-                // Skip silent final 'e' cases handled separately; here word literally ends with consonant
-                matchedLabel = item.label
-                break
-            }
-        }
-        guard let endingLabel = matchedLabel else { return nil }
-        // Need at least 0.25s of 16kHz PCM16 audio
-        guard recordedPCM16.count >= 4000 else { return nil }
-
-        // Trim leading/trailing silence above ~ -38 dBFS (threshold ~400)
-        var startIdx = 0
-        while startIdx < recordedPCM16.count && abs(Int(recordedPCM16[startIdx])) < 400 {
-            startIdx += 1
-        }
-        var endIdx = recordedPCM16.count - 1
-        while endIdx > startIdx && abs(Int(recordedPCM16[endIdx])) < 350 {
-            endIdx -= 1
-        }
-        let activeLen = endIdx - startIdx + 1
-        guard activeLen >= 2400 else { return nil }
-
-        // Measure peak RMS in the main body of the word
-        let tailWindow = min(2880, activeLen / 2) // last ~180ms
-        let tailStart = endIdx - tailWindow + 1
-        var bodyMaxSq: Double = 1.0
-        for i in startIdx..<tailStart {
-            let v = Double(recordedPCM16[i])
-            if v * v > bodyMaxSq { bodyMaxSq = v * v }
-        }
-        let bodyPeak = sqrt(bodyMaxSq)
-
-        // Scan 10ms (160-sample) frames in the trailing 180ms for high-frequency consonant burst/frication
-        let frameSize = 160
-        var detectedHighFreqBurst = false
-        var idx = tailStart
-        while idx + frameSize <= endIdx + 1 {
-            var sumSq: Double = 0
-            var crossings = 0
-            var prev = recordedPCM16[idx]
-            for j in idx..<(idx + frameSize) {
-                let s = recordedPCM16[j]
-                let sd = Double(s)
-                sumSq += sd * sd
-                if (s >= 0 && prev < 0) || (s < 0 && prev >= 0) {
-                    crossings += 1
-                }
-                prev = s
-            }
-            let rms = sqrt(sumSq / Double(frameSize))
-            let zcr = Double(crossings) / Double(frameSize - 1)
-            // Unvoiced /t, k, p, s, sh, ch, f/ has high ZCR (>= 0.20) and noticeable energy
-            if zcr >= 0.20 && rms >= max(160.0, bodyPeak * 0.032) {
-                detectedHighFreqBurst = true
-                break
-            }
-            idx += frameSize / 2
-        }
-
-        return (detectedHighFreqBurst, endingLabel)
-    }
-
     private func evaluatePronunciation() {
         missingEnding = nil
         wordDiffs = []
@@ -1084,16 +913,6 @@ Return ONLY valid JSON with these exact keys:
             let isHomophone = (spokenTokens.count == 1) && (Self.homophones[targetWord]?.contains(spokenWord) ?? false)
 
             if spokenNorm == targetWord || isHomophone {
-                if let acoustic = checkAcousticEndingBurst(for: targetWord), !acoustic.hasBurst {
-                    missingEnding = acoustic.missingChar
-                    matchScore = 0.66
-                    engineBadge = "Phân tích Sóng âm"
-                    aiJudged = true
-                    aiTipVi = "Máy chưa thấy tiếng bật/xì ở cuối từ '\(targetWord)'. Đặt đầu lưỡi/môi đúng vị trí rồi bật nhẹ âm '-\(acoustic.missingChar)' ở cuối nhé."
-                    feedbackMessage = "Nghi ngờ nuốt âm cuối '-\(acoustic.missingChar)'! Hãy bật rõ âm cuối nhé."
-                    PronunciationFeedbackPlayer.shared.play(.warning)
-                    return
-                }
                 if minSegmentConfidence > 0 && minSegmentConfidence < 0.55 {
                     let confPct = Int(minSegmentConfidence * 100)
                     matchScore = Double(max(0.68, minSegmentConfidence))

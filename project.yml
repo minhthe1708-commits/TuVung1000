@@ -20,7 +20,7 @@ targets:
         UILaunchScreen: {}
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
-        NSMicrophoneUsageDescription: "Ứng dụng cần quyền micro để nghe, kiểm tra phát âm và trò chuyện với gia sư AI."
+        NSMicrophoneUsageDescription: "Ứng dụng cần quyền micro để luyện phát âm và nhập giọng nói (nếu bật chấm âm bằng AI Gemini trong Cài đặt, bản ghi sẽ được gửi tới Gemini để phân tích)."
         NSSpeechRecognitionUsageDescription: "Ứng dụng cần quyền nhận diện giọng nói để chấm điểm phát âm và nhập câu nói tiếng Anh của bạn."
         CFBundleURLTypes:
           - CFBundleURLSchemes:

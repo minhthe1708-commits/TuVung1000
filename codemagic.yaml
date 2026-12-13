@@ -17,11 +17,11 @@ workflows:
           mkdir -p TuVung1000Widget
           mkdir -p Shared
 
-          [ -f TuVung1000App.swift ] && mv TuVung1000App.swift TuVung1000App/ || true
-          [ -f ContentView.swift ] && mv ContentView.swift TuVung1000App/ || true
-          [ -f WordModel.swift ] && mv WordModel.swift Shared/ || true
-          [ -f SpeechManager.swift ] && mv SpeechManager.swift Shared/ || true
-          [ -f TuVung1000Widget.swift ] && mv TuVung1000Widget.swift TuVung1000Widget/ || true
+          [ -f TuVung1000App.swift ] && mv TuVung1000App.swift TuVung1000App/
+          [ -f ContentView.swift ] && mv ContentView.swift TuVung1000App/
+          [ -f WordModel.swift ] && mv WordModel.swift Shared/
+          [ -f SpeechManager.swift ] && mv SpeechManager.swift Shared/
+          [ -f TuVung1000Widget.swift ] && mv TuVung1000Widget.swift TuVung1000Widget/
           [ -f words.json ] && mv words.json Shared/ || true
           [ -f AppIcon.png ] && mv AppIcon.png TuVung1000App/Assets.xcassets/AppIcon.appiconset/ || true
           [ -f Contents.json ] && mv Contents.json TuVung1000App/Assets.xcassets/AppIcon.appiconset/ || true

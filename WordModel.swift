@@ -782,7 +782,7 @@ struct MistakeRecord: Codable, Identifiable, Hashable {
     var lastSeenAt: Date
     var resolvedCount: Int
 
-    var isResolved: Bool { resolvedCount >= 2 }
+    var isResolved: Bool { resolvedCount >= 3 }
 
     init(
         id: UUID = UUID(),
@@ -976,8 +976,6 @@ class WordStore: ObservableObject {
     private let dailyDateKey = "daily_progress_date_v1"
     private let apiKeyKeychainAccount = "gemini_api_key_v1"
     private let legacyApiKeyUserDefaultsKey = "gemini_api_key_v1"
-    private let azureKeychainAccount = "azure_speech_key_v1"
-    private let azureRegionKey = "lexinote_azure_region"
     private let themeKey = "selected_theme_v1"
     private let autoBackupEnabledKey = "auto_backup_enabled_v1"
     private let autoBackupFreqKey = "auto_backup_freq_v1"
@@ -1037,29 +1035,6 @@ class WordStore: ObservableObject {
         }
     }
 
-    var azureSpeechKey: String {
-        get {
-            KeychainHelper.load(key: azureKeychainAccount) ?? ""
-        }
-        set {
-            let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
-            KeychainHelper.save(key: azureKeychainAccount, value: trimmed)
-            objectWillChange.send()
-        }
-    }
-
-    var azureSpeechRegion: String {
-        get {
-            let r = (UserDefaults.standard.string(forKey: azureRegionKey) ?? "southeastasia").trimmingCharacters(in: .whitespacesAndNewlines)
-            return r.isEmpty ? "southeastasia" : r.lowercased()
-        }
-        set {
-            let cleaned = newValue.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            UserDefaults.standard.set(cleaned.isEmpty ? "southeastasia" : cleaned, forKey: azureRegionKey)
-            objectWillChange.send()
-        }
-    }
-
     private var groupDefaults: UserDefaults? {
         UserDefaults(suiteName: Self.appGroupID)
     }
@@ -1090,8 +1065,23 @@ class WordStore: ObservableObject {
             self.savedAIChat = decodedChat
         }
         if let profileData = UserDefaults.standard.data(forKey: learnerProfileKey),
-           let decodedProfile = try? JSONDecoder().decode(LearnerMemoryProfile.self, from: profileData) {
+           var decodedProfile = try? JSONDecoder().decode(LearnerMemoryProfile.self, from: profileData) {
+            var needsSave = false
+            for idx in decodedProfile.mistakes.indices {
+                if (decodedProfile.mistakes[idx].code ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    decodedProfile.mistakes[idx].code = "legacy_\(decodedProfile.mistakes[idx].id.uuidString.prefix(8).lowercased())"
+                    needsSave = true
+                }
+            }
+            if (decodedProfile.companionNoteItems?.isEmpty ?? true),
+               let legacyNotes = decodedProfile.companionNotes, !legacyNotes.isEmpty {
+                decodedProfile.companionNoteItems = legacyNotes.map {
+                    CompanionNoteItem(text: $0, source: "Ghi chú cũ", createdAt: Date(), confidence: 1.0)
+                }
+                needsSave = true
+            }
             self.learnerProfile = decodedProfile
+            if needsSave { saveLearnerProfile() }
         }
         if self.learnerProfile.dailySpeakingDate != todayKey() {
             self.learnerProfile.dailySpeakingDate = todayKey()
@@ -1260,6 +1250,8 @@ class WordStore: ObservableObject {
         saveReviews()
         saveMastered()
         touchStreak()
+        syncTodayHistory()
+        saveLearnerProfile()
         performAutoBackupIfNeeded(force: false)
         WidgetCenter.shared.reloadAllTimelines()
     }
@@ -1479,6 +1471,9 @@ class WordStore: ObservableObject {
     }
 
     func saveLearnerProfile() {
+        if learnerProfile.manualLevel == nil {
+            learnerProfile.lastAutoLevel = effectiveLearnerLevel().level
+        }
         if let data = try? JSONEncoder().encode(learnerProfile) {
             UserDefaults.standard.set(data, forKey: learnerProfileKey)
         }
@@ -1493,7 +1488,7 @@ class WordStore: ObservableObject {
         let totalLapses = wordReviews.values.reduce(0) { $0 + $1.lapses }
         let accuracy = totalReps + totalLapses > 0 ? Double(totalReps) / Double(totalReps + totalLapses) : 0.0
 
-        let activeMistakeWeight = prioritizedActiveMistakes(limit: 10).reduce(0) { $0 + $1.count }
+        let activeMistakeWeight = prioritizedActiveMistakes(limit: 10).reduce(0) { $0 + min($1.count, 3) }
         let totalHistoryTurns = (learnerProfile.dailyHistory ?? []).reduce(0) { $0 + $1.chatTurns + $1.grammarCount }
         let hasPracticeSignal = (totalHistoryTurns + learnerProfile.dailySpeakingTurns + grammarTurnsToday() + learnerProfile.mistakes.count) >= 4
 
