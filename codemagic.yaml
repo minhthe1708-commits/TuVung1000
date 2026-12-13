@@ -43,8 +43,8 @@ workflows:
                 path: TuVung1000App/Info.plist
                 properties:
                   CFBundleDisplayName: "LexiNote"
-                  CFBundleShortVersionString: "2.0.5"
-                  CFBundleVersion: "27"
+                  CFBundleShortVersionString: "2.1.3"
+                  CFBundleVersion: "31"
                   UILaunchScreen: {}
                   UIFileSharingEnabled: true
                   LSSupportsOpeningDocumentsInPlace: true
@@ -63,8 +63,8 @@ workflows:
                   PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app
                   ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
                   SWIFT_VERSION: "5.0"
-                  MARKETING_VERSION: "2.0.5"
-                  CURRENT_PROJECT_VERSION: "27"
+                  MARKETING_VERSION: "2.1.3"
+                  CURRENT_PROJECT_VERSION: "31"
               dependencies:
                 - target: TuVung1000Widget
 
@@ -79,8 +79,8 @@ workflows:
                 path: TuVung1000Widget/Info.plist
                 properties:
                   CFBundleDisplayName: "LexiNote Widget"
-                  CFBundleShortVersionString: "2.0.5"
-                  CFBundleVersion: "27"
+                  CFBundleShortVersionString: "2.1.3"
+                  CFBundleVersion: "31"
                   NSExtension:
                     NSExtensionPointIdentifier: com.apple.widgetkit-extension
               entitlements:
@@ -93,8 +93,8 @@ workflows:
                   PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app.widget
                   SWIFT_VERSION: "5.0"
                   SKIP_INSTALL: YES
-                  MARKETING_VERSION: "2.0.5"
-                  CURRENT_PROJECT_VERSION: "27"
+                  MARKETING_VERSION: "2.1.3"
+                  CURRENT_PROJECT_VERSION: "31"
           EOF
 
           cat << 'EOF' > Shared/WordModel.swift
@@ -999,6 +999,9 @@ workflows:
               let suggestion: String?
               let correctedEn: String?
               let naturalEn: String?
+              var explainVi: String? = nil
+              var saveWordEn: String? = nil
+              var saveWordVi: String? = nil
           }
 
           struct DailyStudyPlan {
@@ -1334,6 +1337,12 @@ workflows:
                           }
                       }
                   }
+              }
+
+              func wordExists(_ text: String) -> Bool {
+                  let key = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                  guard !key.isEmpty else { return false }
+                  return allWords.contains { $0.word.lowercased() == key }
               }
 
               func addCustomWord(word: String, ipa: String, vi: String, ex: String, pos: String) {
@@ -1727,6 +1736,38 @@ workflows:
                       aiContextPrompt: aiContextPrompt,
                       weakWords: weakList
                   )
+              }
+
+              func resetLearningProgress() {
+                  masteredIDs = []
+                  wordReviews = [:]
+                  currentLessonIndex = 0
+                  lessonWordCursor = 0
+                  dailyNewCount = 0
+                  dailyReviewCount = 0
+                  streakCount = 1
+
+                  writeValue([Int](), forKey: masteredKey)
+                  if let emptyData = try? JSONEncoder().encode([WordReviewState]()) {
+                      writeValue(emptyData, forKey: reviewsKey)
+                  }
+                  writeValue(0, forKey: lessonIndexKey)
+                  writeValue(0, forKey: dailyNewKey)
+                  writeValue(0, forKey: dailyReviewKey)
+                  writeValue(1, forKey: streakKey)
+                  writeValue(todayKey(), forKey: dailyDateKey)
+
+                  learnerProfile.dailySpeakingTurns = 0
+                  learnerProfile.dailySpeakingDate = todayKey()
+                  learnerProfile.dailyGrammarTurns = 0
+                  learnerProfile.dailyGrammarDate = todayKey()
+                  saveLearnerProfile()
+
+                  if let firstWord = lessons.first?.words.first ?? allWords.first {
+                      currentWord = firstWord
+                  }
+                  WidgetCenter.shared.reloadAllTimelines()
+                  performAutoBackupIfNeeded()
               }
 
               private func saveCustomWords() {
@@ -2219,6 +2260,14 @@ workflows:
           import UniformTypeIdentifiers
           import UserNotifications
 
+          struct NotificationLogItem: Codable, Identifiable {
+              let id: UUID
+              let date: Date
+              let kind: String
+              let title: String
+              let detail: String
+          }
+
           final class StudyReminderManager: ObservableObject {
               @Published var isEnabled: Bool {
                   didSet { UserDefaults.standard.set(isEnabled, forKey: "study_reminder_enabled") }
@@ -2232,8 +2281,14 @@ workflows:
               }
               @Published var permissionDenied: Bool = false
               @Published var statusMessage: String = ""
+              @Published var logs: [NotificationLogItem] = []
+              @Published var authStatusText: String = "Đang kiểm tra..."
+              @Published var pendingSummary: String = "Đang kiểm tra..."
+              @Published var deliveredCount: Int = 0
+              @Published var hasUnreadError: Bool = false
 
               private let notificationID = "lexinote.daily.study.reminder"
+              private let logsKey = "lexinote_reminder_logs_v1"
 
               init() {
                   self.isEnabled = UserDefaults.standard.bool(forKey: "study_reminder_enabled")
@@ -2243,6 +2298,109 @@ workflows:
                   comps.hour = hour
                   comps.minute = minute
                   self.reminderTime = Calendar.current.date(from: comps) ?? Date()
+                  loadLogs()
+                  refreshDiagnostics()
+              }
+
+              private func loadLogs() {
+                  guard let data = UserDefaults.standard.data(forKey: logsKey),
+                        let decoded = try? JSONDecoder().decode([NotificationLogItem].self, from: data) else {
+                      return
+                  }
+                  self.logs = decoded
+              }
+
+              private func appendLog(kind: String, title: String, detail: String) {
+                  let item = NotificationLogItem(id: UUID(), date: Date(), kind: kind, title: title, detail: detail)
+                  logs.insert(item, at: 0)
+                  if logs.count > 40 {
+                      logs = Array(logs.prefix(40))
+                  }
+                  if kind == "Lỗi" {
+                      hasUnreadError = true
+                  }
+                  if let data = try? JSONEncoder().encode(logs) {
+                      UserDefaults.standard.set(data, forKey: logsKey)
+                  }
+              }
+
+              func clearLogs() {
+                  logs = []
+                  hasUnreadError = false
+                  UserDefaults.standard.removeObject(forKey: logsKey)
+              }
+
+              func markViewed() {
+                  hasUnreadError = false
+              }
+
+              func refreshDiagnostics() {
+                  let center = UNUserNotificationCenter.current()
+                  center.getNotificationSettings { settings in
+                      DispatchQueue.main.async {
+                          switch settings.authorizationStatus {
+                          case .authorized:
+                              self.authStatusText = "Đã cấp quyền"
+                              self.permissionDenied = false
+                          case .provisional:
+                              self.authStatusText = "Tạm thời (Provisional)"
+                              self.permissionDenied = false
+                          case .denied:
+                              self.authStatusText = "Bị từ chối (Tắt trong Cài đặt iPhone)"
+                              self.permissionDenied = true
+                          case .notDetermined:
+                              self.authStatusText = "Chưa hỏi quyền"
+                          default:
+                              self.authStatusText = "Không xác định"
+                          }
+                      }
+                  }
+                  center.getPendingNotificationRequests { reqs in
+                      DispatchQueue.main.async {
+                          if let daily = reqs.first(where: { $0.identifier == self.notificationID }),
+                             let cal = daily.trigger as? UNCalendarNotificationTrigger,
+                             let next = cal.nextTriggerDate() {
+                              let df = DateFormatter()
+                              df.dateFormat = "HH:mm dd/MM"
+                              self.pendingSummary = "Đang chờ nhắc lúc \(df.string(from: next)) (tổng \(reqs.count) lịch)"
+                          } else if !reqs.isEmpty {
+                              self.pendingSummary = "Có \(reqs.count) lịch chờ (không có lịch hằng ngày)"
+                          } else {
+                              self.pendingSummary = "Không có lịch nhắc nào đang chờ"
+                          }
+                      }
+                  }
+                  center.getDeliveredNotifications { delivered in
+                      DispatchQueue.main.async {
+                          self.deliveredCount = delivered.count
+                          for notif in delivered {
+                              let req = notif.request
+                              let d = notif.date
+                              let exists = self.logs.contains { $0.kind == "Đã nhận" && abs($0.date.timeIntervalSince(d)) < 2 && $0.title == req.content.title }
+                              if !exists {
+                                  self.appendLog(kind: "Đã nhận", title: req.content.title, detail: req.content.body)
+                              }
+                          }
+                      }
+                  }
+              }
+
+              func exportDiagnosticsText() -> String {
+                  let df = DateFormatter()
+                  df.dateFormat = "dd/MM HH:mm:ss"
+                  var lines = [
+                      "=== LexiNote Notification Diagnostics ===",
+                      "Bật nhắc học: \(isEnabled ? "BẬT" : "TẮT")",
+                      "Quyền iOS: \(authStatusText)",
+                      "Lịch đang chờ: \(pendingSummary)",
+                      "Đã hiển thị trên iPhone: \(deliveredCount)",
+                      "Thông báo trạng thái: \(statusMessage.isEmpty ? "Không có" : statusMessage)",
+                      "--- Nhật ký (\(logs.count) mục) ---"
+                  ]
+                  for log in logs.prefix(20) {
+                      lines.append("[\(df.string(from: log.date))] [\(log.kind)] \(log.title) — \(log.detail)")
+                  }
+                  return lines.joined(separator: "\n")
               }
 
               func setEnabled(_ enabled: Bool, plan: DailyStudyPlan) {
@@ -2253,13 +2411,18 @@ workflows:
                   } else {
                       UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [notificationID])
                       permissionDenied = false
+                      appendLog(kind: "Đã tắt", title: "Tắt nhắc học hằng ngày", detail: "Đã hủy lịch thông báo đang chờ.")
+                      refreshDiagnostics()
                   }
               }
 
               func requestAndSchedule(plan: DailyStudyPlan) {
                   let center = UNUserNotificationCenter.current()
-                  center.requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
+                  center.requestAuthorization(options: [.alert, .sound, .badge]) { granted, err in
                       DispatchQueue.main.async {
+                          if let err = err {
+                              self.appendLog(kind: "Lỗi", title: "Lỗi xin quyền thông báo", detail: err.localizedDescription)
+                          }
                           if granted {
                               self.permissionDenied = false
                               self.scheduleDaily(plan: plan)
@@ -2267,18 +2430,27 @@ workflows:
                               self.permissionDenied = true
                               self.isEnabled = false
                               self.statusMessage = "iPhone đang tắt quyền thông báo cho LexiNote."
+                              self.appendLog(kind: "Lỗi", title: "Chưa có quyền thông báo", detail: "Người dùng từ chối hoặc iPhone đang tắt quyền thông báo.")
+                              self.refreshDiagnostics()
                           }
                       }
                   }
               }
 
               func refreshScheduleIfNeeded(plan: DailyStudyPlan) {
-                  guard isEnabled else { return }
+                  guard isEnabled else {
+                      refreshDiagnostics()
+                      return
+                  }
                   UNUserNotificationCenter.current().getNotificationSettings { settings in
                       DispatchQueue.main.async {
                           if settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional {
                               self.permissionDenied = false
                               self.scheduleDaily(plan: plan)
+                          } else {
+                              self.permissionDenied = true
+                              self.appendLog(kind: "Lỗi", title: "Mất quyền thông báo", detail: "Trạng thái quyền hiện tại: \(settings.authorizationStatus.rawValue)")
+                              self.refreshDiagnostics()
                           }
                       }
                   }
@@ -2300,11 +2472,15 @@ workflows:
                       DispatchQueue.main.async {
                           if let err = err {
                               self.statusMessage = "Không đặt được lịch: \(err.localizedDescription)"
+                              self.appendLog(kind: "Lỗi", title: "Đặt lịch nhắc thất bại", detail: err.localizedDescription)
                           } else {
                               let h = comps.hour ?? 20
                               let m = comps.minute ?? 30
-                              self.statusMessage = String(format: "Đã hẹn nhắc lúc %02d:%02d hằng ngày.", h, m)
+                              let msg = String(format: "Đã hẹn nhắc lúc %02d:%02d hằng ngày.", h, m)
+                              self.statusMessage = msg
+                              self.appendLog(kind: "Đã lên lịch", title: content.title, detail: "\(msg) Nội dung: \(plan.notificationBody)")
                           }
+                          self.refreshDiagnostics()
                       }
                   }
               }
@@ -2316,6 +2492,8 @@ workflows:
                           guard granted else {
                               self.permissionDenied = true
                               self.statusMessage = "Cần cấp quyền thông báo trong Cài đặt iPhone."
+                              self.appendLog(kind: "Lỗi", title: "Gửi thử thất bại", detail: "iPhone chưa cấp quyền thông báo cho LexiNote.")
+                              self.refreshDiagnostics()
                               return
                           }
                           self.permissionDenied = false
@@ -2325,8 +2503,18 @@ workflows:
                           content.sound = .default
                           let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 5, repeats: false)
                           let req = UNNotificationRequest(identifier: "lexinote.test.reminder", content: content, trigger: trigger)
-                          center.add(req)
-                          self.statusMessage = "Đã gửi thông báo thử — sẽ hiện sau 5 giây (hãy thoát ra màn hình chính để xem)."
+                          center.add(req) { err in
+                              DispatchQueue.main.async {
+                                  if let err = err {
+                                      self.statusMessage = "Lỗi gửi thử: \(err.localizedDescription)"
+                                      self.appendLog(kind: "Lỗi", title: "Lỗi gửi thông báo thử", detail: err.localizedDescription)
+                                  } else {
+                                      self.statusMessage = "Đã gửi thông báo thử — sẽ hiện sau 5 giây (hãy thoát ra màn hình chính để xem)."
+                                      self.appendLog(kind: "Đã gửi thử", title: content.title, detail: plan.notificationBody)
+                                  }
+                                  self.refreshDiagnostics()
+                              }
+                          }
                       }
                   }
               }
@@ -2343,7 +2531,7 @@ workflows:
               var body: some View {
                   let pal = store.palette
                   TabView(selection: $selectedTab) {
-                      StudyTabView(studyMode: $studyMode, selectedTab: $selectedTab, showSettings: $showSettings)
+                      StudyTabView(studyMode: $studyMode, selectedTab: $selectedTab, showSettings: $showSettings, reminderManager: reminderManager)
                           .tabItem { Label("Học tập", systemImage: "book.fill") }
                           .tag(0)
 
@@ -2413,8 +2601,10 @@ workflows:
               @Binding var studyMode: StudyMode
               @Binding var selectedTab: Int
               @Binding var showSettings: Bool
+              @ObservedObject var reminderManager: StudyReminderManager
               @State private var showDailyPlanCard: Bool = false
               @State private var showLessonPicker = false
+              @State private var showNotificationCenter = false
               @State private var showMouthTips = false
               @State private var hideMeaningMode = false
               @State private var isRevealed = false
@@ -2520,9 +2710,21 @@ workflows:
                               .accessibilityLabel("Cài đặt")
                           }
                           ToolbarItem(placement: .topBarTrailing) {
-                              HStack(spacing: 4) {
-                                  Image(systemName: "flame.fill").foregroundColor(.orange)
-                                  Text("\(store.streakCount) ngày").font(.caption.bold()).foregroundColor(pal.ink)
+                              HStack(spacing: 10) {
+                                  Button {
+                                      reminderManager.markViewed()
+                                      reminderManager.refreshDiagnostics()
+                                      showNotificationCenter = true
+                                  } label: {
+                                      Image(systemName: reminderManager.hasUnreadError ? "bell.badge.fill" : (reminderManager.isEnabled ? "bell.badge.fill" : "bell"))
+                                          .foregroundColor(reminderManager.hasUnreadError ? .red : (reminderManager.isEnabled ? pal.accent : pal.muted))
+                                  }
+                                  .accessibilityLabel("Nhật ký thông báo")
+
+                                  HStack(spacing: 4) {
+                                      Image(systemName: "flame.fill").foregroundColor(.orange)
+                                      Text("\(store.streakCount) ngày").font(.caption.bold()).foregroundColor(pal.ink)
+                                  }
                               }
                           }
                       }
@@ -2531,6 +2733,16 @@ workflows:
                               checker.stopAndEvaluate()
                           }
                           speaker.stop()
+                      }
+                      .sheet(isPresented: $showNotificationCenter) {
+                          NotificationCenterSheet(reminderManager: reminderManager) {
+                              showNotificationCenter = false
+                              DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                                  showSettings = true
+                              }
+                          }
+                          .environmentObject(store)
+                          .preferredColorScheme(store.selectedTheme.colorScheme)
                       }
                       .sheet(isPresented: $showLessonPicker) {
                           LessonPickerSheet(selectedMode: $studyMode)
@@ -3696,6 +3908,9 @@ workflows:
               let suggestion: String?
               let correctedEn: String?
               let naturalEn: String?
+              let explainVi: String?
+              let saveWordEn: String?
+              let saveWordVi: String?
 
               init(
                   id: UUID = UUID(),
@@ -3704,7 +3919,10 @@ workflows:
                   viTranslation: String?,
                   suggestion: String?,
                   correctedEn: String? = nil,
-                  naturalEn: String? = nil
+                  naturalEn: String? = nil,
+                  explainVi: String? = nil,
+                  saveWordEn: String? = nil,
+                  saveWordVi: String? = nil
               ) {
                   self.id = id
                   self.isUser = isUser
@@ -3713,6 +3931,9 @@ workflows:
                   self.suggestion = suggestion
                   self.correctedEn = correctedEn
                   self.naturalEn = naturalEn
+                  self.explainVi = explainVi
+                  self.saveWordEn = saveWordEn
+                  self.saveWordVi = saveWordVi
               }
           }
 
@@ -3722,6 +3943,9 @@ workflows:
               let next_hint_en: String
               let corrected_en: String?
               let natural_en: String?
+              let explain_vi: String?
+              let save_word_en: String?
+              let save_word_vi: String?
               let mistake_note_vi: String?
               let memory_note_vi: String?
           }
@@ -3750,7 +3974,10 @@ workflows:
               @State private var showTranslateSheet: Bool = false
               @State private var showPronounceSheet: Bool = false
               @State private var showTopicSheet: Bool = false
+              @State private var showEmailSheet: Bool = false
               @State private var activeRoleHint: String? = nil
+              @State private var handsFreeMode: Bool = false
+              @State private var expandedExplainIDs: Set<UUID> = []
               @FocusState private var isInputFocused: Bool
 
               private let scenarios = [
@@ -3788,16 +4015,35 @@ workflows:
 
                                   Spacer()
 
-                                  Toggle("Mất gốc", isOn: $beginnerMode)
-                                      .labelsHidden()
-                                      .tint(pal.green)
-                                  Text("Dễ")
+                              Button {
+                                  handsFreeMode.toggle()
+                                  if !handsFreeMode && voice.isRecording {
+                                      voice.stopAndCommit()
+                                  } else if handsFreeMode && !speaker.isSpeaking && !isLoading && !voice.isRecording {
+                                      voice.start { spoken in
+                                          sendMessage(spoken)
+                                      }
+                                  }
+                              } label: {
+                                  Label(handsFreeMode ? "Rảnh tay: BẬT" : "Rảnh tay", systemImage: "waveform.circle.fill")
                                       .font(.caption2.bold())
-                                      .foregroundColor(pal.muted)
+                                      .padding(.horizontal, 8)
+                                      .padding(.vertical, 5)
+                                      .background(handsFreeMode ? Color.red.opacity(0.15) : pal.cardSub)
+                                      .foregroundColor(handsFreeMode ? .red : pal.ink)
+                                      .cornerRadius(8)
+                              }
+                              .buttonStyle(.plain)
+
+                              Toggle("Dễ", isOn: $beginnerMode)
+                                  .labelsHidden()
+                                  .tint(pal.green)
+                              Text("Dễ")
+                                  .font(.caption.bold())
+                                  .foregroundColor(pal.ink)
                               }
 
-                              ScrollView(.horizontal, showsIndicators: false) {
-                                  ScrollView(.horizontal, showsIndicators: false) {
+                                                      ScrollView(.horizontal, showsIndicators: false) {
                                   HStack(spacing: 8) {
                                       Button {
                                           requestDailyCoaching()
@@ -3891,8 +4137,34 @@ workflows:
                                               .cornerRadius(8)
                                       }
                                       .buttonStyle(.plain)
+
+                                      Button {
+                                          showEmailSheet = true
+                                      } label: {
+                                          Label("Viết Email NCC", systemImage: "envelope.badge.fill")
+                                              .font(.caption2.bold())
+                                              .padding(.horizontal, 10)
+                                              .padding(.vertical, 6)
+                                              .background(Color.indigo.opacity(0.15))
+                                              .foregroundColor(.indigo)
+                                              .cornerRadius(8)
+                                      }
+                                      .buttonStyle(.plain)
+
+                                      Button {
+                                          consolidateSessionMemory()
+                                      } label: {
+                                          Label("Tổng kết", systemImage: "brain.head.profile")
+                                              .font(.caption2.bold())
+                                              .padding(.horizontal, 10)
+                                              .padding(.vertical, 6)
+                                              .background(pal.cardSub)
+                                              .foregroundColor(pal.ink)
+                                              .cornerRadius(8)
+                                      }
+                                      .buttonStyle(.plain)
+                                      .disabled(isLoading || messages.count < 2)
                                   }
-                              }
                               }
                           }
                           .padding(.horizontal)
@@ -4066,12 +4338,27 @@ workflows:
                                   viTranslation: $0.viTranslation,
                                   suggestion: $0.suggestion,
                                   correctedEn: $0.correctedEn,
-                                  naturalEn: $0.naturalEn
+                                  naturalEn: $0.naturalEn,
+                                  explainVi: $0.explainVi,
+                                  saveWordEn: $0.saveWordEn,
+                                  saveWordVi: $0.saveWordVi
                               )
                           }
                           store.saveAIChatMessages(saved)
                       }
+                      .onChange(of: speaker.isSpeaking) { _, speaking in
+                          if handsFreeMode && !speaking && !isLoading && !voice.isRecording && !coachChecker.isRecording {
+                              DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                                  if handsFreeMode && !speaker.isSpeaking && !isLoading && !voice.isRecording {
+                                      voice.start { spoken in
+                                          sendMessage(spoken)
+                                      }
+                                  }
+                              }
+                          }
+                      }
                       .onDisappear {
+                          handsFreeMode = false
                           isInputFocused = false
                           activeTask?.cancel()
                           activeTask = nil
@@ -4115,6 +4402,11 @@ workflows:
                           }
                           .environmentObject(store)
                           .preferredColorScheme(store.selectedTheme.colorScheme)
+                      }
+                      .sheet(isPresented: $showEmailSheet) {
+                          CoachEmailWriterSheet()
+                              .environmentObject(store)
+                              .preferredColorScheme(store.selectedTheme.colorScheme)
                       }
                   }
               }
@@ -4178,6 +4470,32 @@ workflows:
                                       }
                                   }
 
+                                  if let explain = msg.explainVi, !explain.isEmpty {
+                                      Button {
+                                          withAnimation {
+                                              if expandedExplainIDs.contains(msg.id) {
+                                                  expandedExplainIDs.remove(msg.id)
+                                              } else {
+                                                  expandedExplainIDs.insert(msg.id)
+                                              }
+                                          }
+                                      } label: {
+                                          Label(expandedExplainIDs.contains(msg.id) ? "Ẩn giải thích" : "Tại sao sai?", systemImage: "questionmark.circle.fill")
+                                              .font(.caption2.bold())
+                                              .foregroundColor(pal.accent)
+                                      }
+                                      .buttonStyle(.plain)
+
+                                      if expandedExplainIDs.contains(msg.id) {
+                                          Text(explain)
+                                              .font(.caption2)
+                                              .foregroundColor(pal.ink)
+                                              .padding(6)
+                                              .background(pal.card)
+                                              .cornerRadius(6)
+                                      }
+                                  }
+
                                   if activeCorrectionMsgID == msg.id && !coachChecker.feedbackMessage.isEmpty {
                                       Text(coachChecker.feedbackMessage)
                                           .font(.caption2)
@@ -4187,6 +4505,25 @@ workflows:
                               .padding(8)
                               .background(pal.cardSub)
                               .cornerRadius(8)
+                          }
+
+                          if !msg.isUser, let wEn = msg.saveWordEn, !wEn.isEmpty, let wVi = msg.saveWordVi, !wVi.isEmpty {
+                              let alreadySaved = store.wordExists(wEn)
+                              Button {
+                                  if !alreadySaved {
+                                      store.addCustomWord(word: wEn, ipa: "", vi: wVi, ex: msg.text, pos: "Cụm từ AI")
+                                  }
+                              } label: {
+                                  Label(alreadySaved ? "Đã lưu '\(wEn)' vào SRS" : "+ Lưu '\(wEn)' vào SRS", systemImage: alreadySaved ? "checkmark.circle.fill" : "plus.circle.fill")
+                                      .font(.caption2.bold())
+                                      .padding(.horizontal, 8)
+                                      .padding(.vertical, 4)
+                                      .background((alreadySaved ? pal.green : pal.accent).opacity(0.14))
+                                      .foregroundColor(alreadySaved ? pal.green : pal.accent)
+                                      .cornerRadius(8)
+                              }
+                              .buttonStyle(.plain)
+                              .disabled(alreadySaved)
                           }
 
                           if !msg.isUser {
@@ -4229,7 +4566,10 @@ workflows:
                                   viTranslation: $0.viTranslation,
                                   suggestion: $0.suggestion,
                                   correctedEn: $0.correctedEn,
-                                  naturalEn: $0.naturalEn
+                                  naturalEn: $0.naturalEn,
+                                  explainVi: $0.explainVi,
+                                  saveWordEn: $0.saveWordEn,
+                                  saveWordVi: $0.saveWordVi
                               )
                           }
                       }
@@ -4367,6 +4707,79 @@ workflows:
                   }
                   activeTask = task
                   task.resume()
+              }
+
+              private func consolidateSessionMemory() {
+                  let recent = messages.suffix(8).map { ($0.isUser ? "User: " : "AI: ") + $0.text }.joined(separator: " | ")
+                  let weak = store.weakWords(limit: 2).map(\.word).joined(separator: ", ")
+                  let fallbackSummary = weak.isEmpty
+                      ? "Đã luyện \(scenario) (\(store.dailyNewCount + store.dailyReviewCount) từ hôm nay)."
+                      : "Đã luyện \(scenario); cần chú ý thêm từ: \(weak)."
+
+                  let apiKey = store.geminiAPIKey
+                  guard !apiKey.isEmpty else {
+                      store.recordCompanionNote(fallbackSummary)
+                      messages.append(ChatMessage(
+                          isUser: false,
+                          text: "Session saved to memory!",
+                          viTranslation: "Mình đã tổng kết và ghi nhớ buổi học hôm nay: \(fallbackSummary)",
+                          suggestion: nil
+                      ))
+                      return
+                  }
+
+                  isLoading = true
+                  let prompt = """
+                  Summarize the learner's key progress or pattern from this short session into 1 concise Vietnamese memory note (under 14 words) so you remember it next time:
+                  \(recent)
+                  Return JSON: {"memory_note_vi": "..."}
+                  """
+                  guard let url = URL(string: "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent") else {
+                      isLoading = false
+                      return
+                  }
+                  var req = URLRequest(url: url)
+                  req.httpMethod = "POST"
+                  req.timeoutInterval = 15
+                  req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                  req.setValue(apiKey, forHTTPHeaderField: "x-goog-api-key")
+                  let body: [String: Any] = [
+                      "contents": [["parts": [["text": prompt]]]],
+                      "generationConfig": [
+                          "maxOutputTokens": 120,
+                          "responseMimeType": "application/json",
+                          "responseSchema": [
+                              "type": "OBJECT",
+                              "properties": ["memory_note_vi": ["type": "STRING"]],
+                              "required": ["memory_note_vi"]
+                          ]
+                      ]
+                  ]
+                  req.httpBody = try? JSONSerialization.data(withJSONObject: body)
+                  URLSession.shared.dataTask(with: req) { data, _, _ in
+                      DispatchQueue.main.async {
+                          self.isLoading = false
+                          var savedNote = fallbackSummary
+                          if let data = data,
+                             let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                             let candidates = root["candidates"] as? [[String: Any]],
+                             let content = candidates.first?["content"] as? [String: Any],
+                             let parts = content["parts"] as? [[String: Any]],
+                             let text = parts.first?["text"] as? String,
+                             let jsonData = text.data(using: .utf8),
+                             let obj = try? JSONSerialization.jsonObject(with: jsonData) as? [String: Any],
+                             let note = obj["memory_note_vi"] as? String, !note.isEmpty {
+                              savedNote = note
+                          }
+                          self.store.recordCompanionNote(savedNote)
+                          self.messages.append(ChatMessage(
+                              isUser: false,
+                              text: "I saved today's takeaway!",
+                              viTranslation: "Mình đã tổng kết và ghi nhớ vào hồ sơ đồng hành: \(savedNote)",
+                              suggestion: nil
+                          ))
+                      }
+                  }.resume()
               }
 
               private func applySelectedTopic(_ topic: CoachTopicItem) {
@@ -4524,6 +4937,11 @@ workflows:
                   let prompt = """
                   \(roleInstruction) Scenario: \(scenario).
                   Learner context: \(planContext)
+                  Auto Skill Router (detect intent automatically):
+                  - If user asks to write/fix a message or email to a supplier/colleague: provide a ready-to-use polite English message in reply_en, Vietnamese summary in reply_vi, and 1 useful purchasing word in save_word_en/save_word_vi.
+                  - If user asks "tại sao" / grammar explanation: explain clearly in Vietnamese in reply_vi (and explain_vi if correcting a sentence).
+                  - Whenever you introduce or correct a useful vocabulary word or short phrase (1-3 words) worth adding to flashcards, put it in save_word_en and its short Vietnamese meaning in save_word_vi; otherwise leave them empty.
+                  - Whenever you populate corrected_en, also put a 1-sentence Vietnamese explanation ("Tại sao sai?") in explain_vi.
                   Language & Coaching Rules:
                   - If the user's latest message is in Vietnamese (e.g., asking about today's remaining study tasks, grammar progress, vocabulary stats, or how to say something in English):
                     1. In reply_vi: Answer their exact Vietnamese question clearly, directly, and specifically using the exact numbers in Learner context (new/reviewed words vs daily goal, SRS due count, AI speaking turns today, grammar quiz answers today, active mistakes, and what is still missing today).
@@ -4563,6 +4981,9 @@ workflows:
                                   "next_hint_en": ["type": "STRING"],
                                   "corrected_en": ["type": "STRING"],
                                   "natural_en": ["type": "STRING"],
+                                  "explain_vi": ["type": "STRING"],
+                                  "save_word_en": ["type": "STRING"],
+                                  "save_word_vi": ["type": "STRING"],
                                   "mistake_note_vi": ["type": "STRING"],
                                   "memory_note_vi": ["type": "STRING"]
                               ],
@@ -4615,7 +5036,10 @@ workflows:
                               viTranslation: payload.reply_vi,
                               suggestion: payload.next_hint_en,
                               correctedEn: payload.corrected_en,
-                              naturalEn: payload.natural_en
+                              naturalEn: payload.natural_en,
+                              explainVi: payload.explain_vi,
+                              saveWordEn: payload.save_word_en,
+                              saveWordVi: payload.save_word_vi
                           )
                           self.messages.append(bot)
                           self.speaker.speak(payload.reply_en, rate: SpeechSpeaker.normalRate)
@@ -4626,6 +5050,490 @@ workflows:
               }
           }
 
+
+          struct CoachEmailResult: Decodable {
+              let chat_msg_en: String
+              let email_subject: String
+              let email_body: String
+              let notes_vi: String
+          }
+
+          struct CoachEmailWriterSheet: View {
+              @EnvironmentObject var store: WordStore
+              @Environment(\.dismiss) var dismiss
+              @StateObject private var speaker = SpeechSpeaker.shared
+              @State private var draftInput: String = ""
+              @State private var result: CoachEmailResult? = nil
+              @State private var isLoading: Bool = false
+              @State private var copiedTag: String? = nil
+              @FocusState private var isFocused: Bool
+
+              private let templates = [
+                  "Hỏi báo giá và MOQ cho 1.000 ốp lưng từ tính",
+                  "Giục NCC gửi hàng đúng hẹn thứ Sáu tuần này",
+                  "Báo có 20 sản phẩm bị trầy xước và xin đổi bù",
+                  "Xác nhận đã chuyển khoản cọc 30% đơn hàng"
+              ]
+
+              var body: some View {
+                  let pal = store.palette
+                  NavigationStack {
+                      List {
+                          Section("Nhập ý tiếng Việt hoặc nháp tiếng Anh") {
+                              TextField("VD: Xin báo giá mới nhất và thời gian giao...", text: $draftInput, axis: .vertical)
+                                  .lineLimit(2...5)
+                                  .focused($isFocused)
+                                  .listRowBackground(pal.card)
+
+                              Button {
+                                  generateEmail()
+                              } label: {
+                                  HStack {
+                                      Spacer()
+                                      if isLoading { ProgressView().padding(.trailing, 6) }
+                                      Text(isLoading ? "Đang soạn 2 phiên bản..." : "Soạn Tin nhắn & Email NCC")
+                                          .font(.subheadline.bold())
+                                      Spacer()
+                                  }
+                                  .padding(.vertical, 6)
+                                  .foregroundColor(.white)
+                                  .background(draftInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? Color.gray : pal.accent)
+                                  .cornerRadius(10)
+                              }
+                              .buttonStyle(.plain)
+                              .disabled(isLoading || draftInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                              .listRowBackground(pal.card)
+                          }
+
+                          Section("Mẫu Thu mua hay dùng") {
+                              ForEach(templates, id: \.self) { tpl in
+                                  Button {
+                                      draftInput = tpl
+                                      generateEmail()
+                                  } label: {
+                                      HStack {
+                                          Text(tpl)
+                                              .font(.caption)
+                                              .foregroundColor(pal.ink)
+                                          Spacer()
+                                          Image(systemName: "arrow.up.left.circle.fill")
+                                              .foregroundColor(pal.accent)
+                                      }
+                                  }
+                                  .buttonStyle(.plain)
+                                  .listRowBackground(pal.card)
+                              }
+                          }
+
+                          if let res = result {
+                              Section("1. Nhắn nhanh (WeChat / Zalo / WhatsApp)") {
+                                  VStack(alignment: .leading, spacing: 8) {
+                                      Text(res.chat_msg_en)
+                                          .font(.subheadline)
+                                          .foregroundColor(pal.ink)
+                                      HStack(spacing: 14) {
+                                          Button {
+                                              UIPasteboard.general.string = res.chat_msg_en
+                                              copiedTag = "chat"
+                                          } label: {
+                                              Label(copiedTag == "chat" ? "Đã chép!" : "Chép tin nhắn", systemImage: "doc.on.doc")
+                                                  .font(.caption.bold())
+                                                  .foregroundColor(pal.green)
+                                          }
+                                          .buttonStyle(.plain)
+
+                                          Button {
+                                              speaker.speak(res.chat_msg_en, rate: SpeechSpeaker.normalRate)
+                                          } label: {
+                                              Label("Nghe", systemImage: "speaker.wave.2.fill")
+                                                  .font(.caption.bold())
+                                                  .foregroundColor(pal.accent)
+                                          }
+                                          .buttonStyle(.plain)
+                                      }
+                                  }
+                                  .padding(.vertical, 4)
+                                  .listRowBackground(pal.card)
+                              }
+
+                              Section("2. Email trang trọng gửi NCC") {
+                                  VStack(alignment: .leading, spacing: 8) {
+                                      Text("Subject: \(res.email_subject)")
+                                          .font(.caption.bold())
+                                          .foregroundColor(pal.accent)
+                                      Text(res.email_body)
+                                          .font(.caption)
+                                          .foregroundColor(pal.ink)
+                                      HStack(spacing: 14) {
+                                          Button {
+                                              UIPasteboard.general.string = "Subject: \(res.email_subject)\n\n\(res.email_body)"
+                                              copiedTag = "email"
+                                          } label: {
+                                              Label(copiedTag == "email" ? "Đã chép!" : "Chép Email", systemImage: "doc.on.doc")
+                                                  .font(.caption.bold())
+                                                  .foregroundColor(pal.green)
+                                          }
+                                          .buttonStyle(.plain)
+
+                                          Button {
+                                              speaker.speak(res.email_body, rate: SpeechSpeaker.normalRate)
+                                          } label: {
+                                              Label("Nghe", systemImage: "speaker.wave.2.fill")
+                                                  .font(.caption.bold())
+                                                  .foregroundColor(pal.accent)
+                                          }
+                                          .buttonStyle(.plain)
+                                      }
+                                  }
+                                  .padding(.vertical, 4)
+                                  .listRowBackground(pal.card)
+                              }
+
+                              if !res.notes_vi.isEmpty {
+                                  Section("3. Lưu ý từ vựng & cách viết") {
+                                      Text(res.notes_vi)
+                                          .font(.caption)
+                                          .foregroundColor(pal.muted)
+                                          .listRowBackground(pal.card)
+                                  }
+                              }
+                          }
+                      }
+                      .scrollContentBackground(.hidden)
+                      .background(pal.bg.ignoresSafeArea())
+                      .navigationTitle("Soạn Email & Chat NCC")
+                      .navigationBarTitleDisplayMode(.inline)
+                      .toolbar {
+                          ToolbarItem(placement: .topBarTrailing) {
+                              Button("Đóng") { dismiss() }
+                          }
+                          ToolbarItemGroup(placement: .keyboard) {
+                              Spacer()
+                              Button("Ẩn bàn phím") { isFocused = false }
+                          }
+                      }
+                      .onDisappear { speaker.stop() }
+                  }
+              }
+
+              private func generateEmail() {
+                  let trimmed = draftInput.trimmingCharacters(in: .whitespacesAndNewlines)
+                  guard !trimmed.isEmpty else { return }
+                  isFocused = false
+                  copiedTag = nil
+                  let apiKey = store.geminiAPIKey
+                  guard !apiKey.isEmpty else {
+                      result = offlineEmailFallback(trimmed)
+                      return
+                  }
+                  isLoading = true
+                  let prompt = """
+                  You are a Purchasing English Writing Coach. The user is a Vietnamese Buyer writing to a Supplier (NCC).
+                  User input (Vietnamese or draft English): "\(trimmed)"
+                  Return JSON:
+                  - chat_msg_en: short, polite WeChat/Zalo message (1-2 sentences).
+                  - email_subject: concise professional email subject.
+                  - email_body: clear, polite short email body from Buyer to Supplier.
+                  - notes_vi: brief Vietnamese explanation of key purchasing phrases or grammar fixes (under 25 words).
+                  """
+                  guard let url = URL(string: "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent") else {
+                      isLoading = false
+                      return
+                  }
+                  var req = URLRequest(url: url)
+                  req.httpMethod = "POST"
+                  req.timeoutInterval = 18
+                  req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                  req.setValue(apiKey, forHTTPHeaderField: "x-goog-api-key")
+                  let body: [String: Any] = [
+                      "contents": [["parts": [["text": prompt]]]],
+                      "generationConfig": [
+                          "maxOutputTokens": 420,
+                          "responseMimeType": "application/json",
+                          "responseSchema": [
+                              "type": "OBJECT",
+                              "properties": [
+                                  "chat_msg_en": ["type": "STRING"],
+                                  "email_subject": ["type": "STRING"],
+                                  "email_body": ["type": "STRING"],
+                                  "notes_vi": ["type": "STRING"]
+                              ],
+                              "required": ["chat_msg_en", "email_subject", "email_body", "notes_vi"]
+                          ]
+                      ]
+                  ]
+                  req.httpBody = try? JSONSerialization.data(withJSONObject: body)
+                  URLSession.shared.dataTask(with: req) { data, _, _ in
+                      DispatchQueue.main.async {
+                          self.isLoading = false
+                          guard let data = data,
+                                let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                                let candidates = root["candidates"] as? [[String: Any]],
+                                let content = candidates.first?["content"] as? [String: Any],
+                                let parts = content["parts"] as? [[String: Any]],
+                                let text = parts.first?["text"] as? String,
+                                let jsonData = text.data(using: .utf8),
+                                let decoded = try? JSONDecoder().decode(CoachEmailResult.self, from: jsonData) else {
+                              self.result = self.offlineEmailFallback(trimmed)
+                              return
+                          }
+                          self.result = decoded
+                      }
+                  }.resume()
+              }
+
+              private func offlineEmailFallback(_ text: String) -> CoachEmailResult {
+                  let low = text.lowercased()
+                  if low.contains("lỗi") || low.contains("trầy") {
+                      return CoachEmailResult(
+                          chat_msg_en: "Hi, we found 20 scratched cases in the last shipment. Can you replace them in our next order?",
+                          email_subject: "Quality Issue & Replacement Request – Recent Shipment",
+                          email_body: "Dear Supplier,\n\nWe received the latest shipment, and 20 phone cases were scratched. Could you please arrange replacements in our next order?\n\nBest regards,\nBuyer Team",
+                          notes_vi: "Dùng 'scratched' (bị trầy) và 'arrange replacements' (sắp xếp đổi bù hàng)."
+                      )
+                  }
+                  return CoachEmailResult(
+                      chat_msg_en: "Hi! Could you send us your best price and MOQ for 1,000 units, plus the lead time?",
+                      email_subject: "Quotation & MOQ Inquiry – 1,000 Units",
+                      email_body: "Dear Supplier,\n\nCould you please share your best quotation, MOQ, and estimated lead time for 1,000 units?\n\nThank you and best regards,\nBuyer Team",
+                      notes_vi: "Quotation = báo giá; MOQ = số lượng đặt tối thiểu; Lead time = thời gian giao."
+                  )
+              }
+          }
+
+          struct NotificationCenterSheet: View {
+              @EnvironmentObject var store: WordStore
+              @ObservedObject var reminderManager: StudyReminderManager
+              let onOpenSettings: () -> Void
+              @Environment(\.dismiss) var dismiss
+              @State private var copiedLogs: Bool = false
+
+              private var timeFormatter: DateFormatter {
+                  let df = DateFormatter()
+                  df.dateFormat = "dd/MM HH:mm:ss"
+                  return df
+              }
+
+              var body: some View {
+                  let pal = store.palette
+                  NavigationStack {
+                      List {
+                          Section("Trạng thái thông báo iPhone") {
+                              HStack {
+                                  Text("Quyền thông báo")
+                                  Spacer()
+                                  Text(reminderManager.authStatusText)
+                                      .font(.caption.bold())
+                                      .foregroundColor(reminderManager.permissionDenied ? .red : pal.green)
+                              }.listRowBackground(pal.card)
+
+                              HStack {
+                                  Text("Lịch hẹn sắp tới")
+                                  Spacer()
+                                  Text(reminderManager.pendingSummary)
+                                      .font(.caption)
+                                      .foregroundColor(pal.muted)
+                                      .multilineTextAlignment(.trailing)
+                              }.listRowBackground(pal.card)
+
+                              HStack {
+                                  Text("Đã đẩy lên iPhone")
+                                  Spacer()
+                                  Text("\(reminderManager.deliveredCount) thông báo")
+                                      .font(.caption.bold())
+                                      .foregroundColor(pal.accent)
+                              }.listRowBackground(pal.card)
+
+                              HStack(spacing: 10) {
+                                  Button {
+                                      reminderManager.refreshDiagnostics()
+                                  } label: {
+                                      Label("Kiểm tra lại", systemImage: "arrow.clockwise")
+                                          .font(.caption.bold())
+                                          .frame(maxWidth: .infinity)
+                                          .padding(.vertical, 8)
+                                          .background(pal.cardSub)
+                                          .foregroundColor(pal.ink)
+                                          .cornerRadius(8)
+                                  }
+                                  .buttonStyle(.plain)
+
+                                  Button {
+                                      reminderManager.sendTestNotification(plan: store.dailyStudyPlan())
+                                  } label: {
+                                      Label("Gửi thử (5s)", systemImage: "paperplane.fill")
+                                          .font(.caption.bold())
+                                          .frame(maxWidth: .infinity)
+                                          .padding(.vertical, 8)
+                                          .background(pal.accent.opacity(0.15))
+                                          .foregroundColor(pal.accent)
+                                          .cornerRadius(8)
+                                  }
+                                  .buttonStyle(.plain)
+
+                                  Button {
+                                      onOpenSettings()
+                                  } label: {
+                                      Label("Giờ nhắc", systemImage: "gearshape.fill")
+                                          .font(.caption.bold())
+                                          .frame(maxWidth: .infinity)
+                                          .padding(.vertical, 8)
+                                          .background(pal.green.opacity(0.15))
+                                          .foregroundColor(pal.green)
+                                          .cornerRadius(8)
+                                  }
+                                  .buttonStyle(.plain)
+                              }
+                              .listRowBackground(pal.card)
+
+                              if !reminderManager.statusMessage.isEmpty {
+                                  Text(reminderManager.statusMessage)
+                                      .font(.caption)
+                                      .foregroundColor(reminderManager.permissionDenied ? .red : pal.accent)
+                                      .listRowBackground(pal.card)
+                              }
+                          }
+
+                          Section("Nhật ký lịch nhắc & lỗi (\(reminderManager.logs.count))") {
+                              if reminderManager.logs.isEmpty {
+                                  Text("Chưa có lịch sử thông báo nào. Hãy bật nhắc học trong Cài đặt hoặc bấm 'Gửi thử (5s)' ở trên.")
+                                      .font(.caption)
+                                      .foregroundColor(pal.muted)
+                                      .listRowBackground(pal.card)
+                              } else {
+                                  Button {
+                                      UIPasteboard.general.string = reminderManager.exportDiagnosticsText()
+                                      copiedLogs = true
+                                  } label: {
+                                      Label(copiedLogs ? "Đã chép toàn bộ log!" : "Chép toàn bộ log để báo lỗi", systemImage: "doc.on.doc")
+                                          .font(.caption.bold())
+                                          .foregroundColor(pal.accent)
+                                  }
+                                  .buttonStyle(.plain)
+                                  .listRowBackground(pal.card)
+
+                                  ForEach(reminderManager.logs) { item in
+                                      VStack(alignment: .leading, spacing: 4) {
+                                          HStack {
+                                              Text(item.kind)
+                                                  .font(.caption2.bold())
+                                                  .padding(.horizontal, 6)
+                                                  .padding(.vertical, 2)
+                                                  .background(badgeColor(item.kind).opacity(0.16))
+                                                  .foregroundColor(badgeColor(item.kind))
+                                                  .cornerRadius(4)
+                                              Spacer()
+                                              Text(timeFormatter.string(from: item.date))
+                                                  .font(.caption2)
+                                                  .foregroundColor(pal.muted)
+                                          }
+                                          Text(item.title)
+                                              .font(.caption.bold())
+                                              .foregroundColor(pal.ink)
+                                          Text(item.detail)
+                                              .font(.caption2)
+                                              .foregroundColor(pal.muted)
+                                      }
+                                      .padding(.vertical, 3)
+                                      .listRowBackground(pal.card)
+                                  }
+
+                                  Button(role: .destructive) {
+                                      reminderManager.clearLogs()
+                                  } label: {
+                                      Label("Xóa nhật ký thông báo", systemImage: "trash")
+                                          .font(.caption.bold())
+                                  }
+                                  .listRowBackground(pal.card)
+                              }
+                          }
+                      }
+                      .scrollContentBackground(.hidden)
+                      .background(pal.bg.ignoresSafeArea())
+                      .navigationTitle("Nhật ký thông báo")
+                      .navigationBarTitleDisplayMode(.inline)
+                      .toolbar {
+                          ToolbarItem(placement: .topBarTrailing) {
+                              Button("Đóng") { dismiss() }
+                          }
+                      }
+                      .onAppear {
+                          reminderManager.markViewed()
+                          reminderManager.refreshDiagnostics()
+                      }
+                  }
+              }
+
+              private func badgeColor(_ kind: String) -> Color {
+                  switch kind {
+                  case "Lỗi": return .red
+                  case "Đã nhận": return .green
+                  case "Đã gửi thử": return .orange
+                  case "Đã lên lịch": return .blue
+                  default: return .gray
+                  }
+              }
+          }
+
+          struct ReleaseNotesSheet: View {
+              @EnvironmentObject var store: WordStore
+              @Environment(\.dismiss) var dismiss
+
+              var body: some View {
+                  let pal = store.palette
+                  NavigationStack {
+                      List {
+                          Section("v2.1.3 (Build 31) — Mới nhất") {
+                              VStack(alignment: .leading, spacing: 6) {
+                                  Text("Bộ 5 nâng cấp Gia sư AI Thông minh (100% Free):")
+                                      .font(.subheadline.bold())
+                                      .foregroundColor(pal.ink)
+                                  Text("• Skill Router tự động hiểu ý khi bạn hỏi tiếng Việt, sửa câu, hoặc nhờ viết tin nhắn/email NCC.")
+                                  Text("• Nút '+ Lưu vào SRS' ngay dưới tin nhắn AI + nút 'Tổng kết' chắt lọc trí nhớ buổi học.")
+                                  Text("• Nút 'Tại sao sai?' giải thích ngắn gọn lý do sai theo tư duy người Việt.")
+                                  Text("• Skill mới 'Viết Email NCC': tạo 2 bản Chat nhanh (WeChat/Zalo) & Email chuẩn kèm nút Chép.")
+                                  Text("• Chế độ 'Rảnh tay': AI nói xong tự bật micro nghe bạn đáp liên tục 2 chiều.")
+                                  Text("• Nhật ký thông báo (Chuông góc trên): xem lịch hẹn iOS, lịch sử thông báo đã đẩy, phát hiện & chép log lỗi.")
+                                  Text("• Reset từ đã học (Cài đặt → Reset từ đã học): xóa sạch tiến độ test để bắt đầu học chính thức từ Bài 1.")
+                              }
+                              .font(.caption)
+                              .foregroundColor(pal.muted)
+                              .padding(.vertical, 4)
+                              .listRowBackground(pal.card)
+                          }
+
+                          Section("v2.0.4 – v2.0.5 (Build 26–27)") {
+                              VStack(alignment: .leading, spacing: 5) {
+                                  Text("• Thêm 3 skills: Dịch & Nói chuẩn, Luyện phát âm yếu (offline), Thử thách 60s.")
+                                  Text("• Thêm Chủ đề mới (16+ tình huống Thu mua, Công sở, Đời sống, Xã giao & tự nhập chủ đề).")
+                              }
+                              .font(.caption)
+                              .foregroundColor(pal.muted)
+                              .listRowBackground(pal.card)
+                          }
+
+                          Section("v2.0.0 – v2.0.3 (Build 22–25)") {
+                              VStack(alignment: .leading, spacing: 5) {
+                                  Text("• Trí nhớ Bạn đồng hành (Lexi), cấp độ A0–B2+, Luyện lỗi sai, Báo cáo ngày.")
+                                  Text("• Khóa đúng vai AI = Nhà cung cấp, bạn = Người mua trong đàm phán NCC.")
+                              }
+                              .font(.caption)
+                              .foregroundColor(pal.muted)
+                              .listRowBackground(pal.card)
+                          }
+                      }
+                      .scrollContentBackground(.hidden)
+                      .background(pal.bg.ignoresSafeArea())
+                      .navigationTitle("Ghi chú phiên bản")
+                      .navigationBarTitleDisplayMode(.inline)
+                      .toolbar {
+                          ToolbarItem(placement: .topBarTrailing) {
+                              Button("Đóng") { dismiss() }
+                          }
+                      }
+                  }
+              }
+          }
 
           struct CoachTopicItem: Identifiable {
               let id = UUID()
@@ -6446,10 +7354,13 @@ workflows:
               @State private var backupAlertTitle = ""
               @State private var backupAlertMessage = ""
               @State private var showBackupAlert = false
+              @State private var showReleaseNotes = false
+              @State private var showResetConfirm = false
+              @State private var showResetDone = false
 
               private var appVersionText: String {
-                  let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.1"
-                  let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "23"
+                  let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.3"
+                  let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "31"
                   return "\(ver) (Build \(build))"
               }
 
@@ -6499,10 +7410,13 @@ workflows:
                               header: Text("Nhắc nhở học hằng ngày"),
                               footer: Text("Thông báo sẽ tự cập nhật số từ cần ôn SRS và bài học hôm nay để nhắc bạn giữ chuỗi.")
                           ) {
-                              Toggle("Bật thông báo nhắc học", isOn: Binding(
+                              Toggle(isOn: Binding(
                                   get: { reminderManager.isEnabled },
                                   set: { reminderManager.setEnabled($0, plan: store.dailyStudyPlan()) }
-                              ))
+                              )) {
+                                  Label("Bật thông báo nhắc học", systemImage: reminderManager.isEnabled ? "bell.badge.fill" : "bell")
+                                      .foregroundColor(pal.ink)
+                              }
                               .tint(pal.green)
                               .listRowBackground(pal.card)
 
@@ -6645,11 +7559,28 @@ workflows:
                                   Spacer()
                                   Text(appVersionText).foregroundColor(pal.muted)
                               }.listRowBackground(pal.card)
+                              Button {
+                                  showReleaseNotes = true
+                              } label: {
+                                  HStack {
+                                      Label("Ghi chú phiên bản (Có gì mới?)", systemImage: "doc.text.magnifyingglass")
+                                          .foregroundColor(pal.accent)
+                                      Spacer()
+                                      Image(systemName: "chevron.right")
+                                          .font(.caption)
+                                          .foregroundColor(pal.muted)
+                                  }
+                              }.listRowBackground(pal.card)
                               HStack {
                                   Text("Từ đã thuộc")
                                   Spacer()
                                   Text("\(store.masteredIDs.count) / \(store.allWords.count)")
                                       .foregroundColor(pal.muted)
+                              }.listRowBackground(pal.card)
+                              Button(role: .destructive) {
+                                  showResetConfirm = true
+                              } label: {
+                                  Label("Reset từ đã học & bắt đầu học lại", systemImage: "arrow.counterclockwise.circle.fill")
                               }.listRowBackground(pal.card)
                           }
                       }
@@ -6728,6 +7659,25 @@ workflows:
                               backupAlertMessage = error.localizedDescription
                               showBackupAlert = true
                           }
+                      }
+                      .sheet(isPresented: $showReleaseNotes) {
+                          ReleaseNotesSheet()
+                              .environmentObject(store)
+                              .preferredColorScheme(store.selectedTheme.colorScheme)
+                      }
+                      .alert("Xác nhận reset tiến độ học?", isPresented: $showResetConfirm) {
+                          Button("Hủy", role: .cancel) { }
+                          Button("Reset toàn bộ", role: .destructive) {
+                              store.resetLearningProgress()
+                              showResetDone = true
+                          }
+                      } message: {
+                          Text("Toàn bộ từ đã thuộc, lịch ôn SRS, bài học hiện tại và số đếm hôm nay sẽ về 0 (API Key và từ bạn tự thêm vẫn được giữ nguyên).")
+                      }
+                      .alert("Đã reset xong!", isPresented: $showResetDone) {
+                          Button("Bắt đầu học ngay", role: .cancel) { }
+                      } message: {
+                          Text("Bạn đã sẵn sàng bắt đầu lộ trình học chính thức từ Bài 1.")
                       }
                       .alert(backupAlertTitle, isPresented: $showBackupAlert) {
                           Button("Đóng", role: .cancel) {}
