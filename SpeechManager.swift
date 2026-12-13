@@ -605,7 +605,7 @@ final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDeleg
                 } else {
                     matchScore = 1.0
                     feedbackMessage = isHomophone
-                        ? "Chuẩn âm! (Máy nghe thành từ đồng âm "\(recognizedText)")."
+                        ? "Chuẩn âm! (Máy nghe thành từ đồng âm '\(recognizedText)')."
                         : "Chuẩn xác! Phát âm rất rõ ràng."
                     PronunciationFeedbackPlayer.shared.play(.success)
                 }
@@ -618,7 +618,7 @@ final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDeleg
                 let dropped = String(targetWord.dropFirst(spokenWord.count))
                 missingEnding = dropped
                 matchScore = min(0.74, max(0.55, rawSim - 0.16))
-                feedbackMessage = "Thiếu âm cuối '-\(dropped)'! Máy nghe thành "\(recognizedText)". Hãy bật rõ âm cuối nhé."
+                feedbackMessage = "Thiếu âm cuối '-\(dropped)'! Máy nghe thành '\(recognizedText)'. Hãy bật rõ âm cuối nhé."
                 PronunciationFeedbackPlayer.shared.play(.warning)
                 return
             }
@@ -629,7 +629,7 @@ final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDeleg
                rawSim >= 0.65 {
                 missingEnding = String(lastTarget)
                 matchScore = min(0.74, rawSim - 0.12)
-                feedbackMessage = "Chú ý âm cuối '-\(lastTarget)'! Máy nghe thành "\(recognizedText)"."
+                feedbackMessage = "Chú ý âm cuối '-\(lastTarget)'! Máy nghe thành '\(recognizedText)'."
                 PronunciationFeedbackPlayer.shared.play(.warning)
                 return
             }
@@ -638,10 +638,10 @@ final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDeleg
             let capped = min(0.82, rawSim)
             matchScore = capped
             if capped >= 0.55 {
-                feedbackMessage = "Gần đúng! Máy nghe: "\(recognizedText)". Bấm Nghe chậm rồi đọc lại nhé."
+                feedbackMessage = "Gần đúng! Máy nghe: '\(recognizedText)'. Bấm Nghe chậm rồi đọc lại nhé."
                 PronunciationFeedbackPlayer.shared.play(.warning)
             } else {
-                feedbackMessage = "Chưa khớp (Máy nghe: "\(recognizedText)"). Thử nghe chậm (0.32x) và đọc lại nhé!"
+                feedbackMessage = "Chưa khớp (Máy nghe: '\(recognizedText)'). Thử nghe chậm (0.32x) và đọc lại nhé!"
                 PronunciationFeedbackPlayer.shared.play(.error)
             }
             return
@@ -668,7 +668,7 @@ final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDeleg
                 : "Khá tốt (\(Int(finalScore * 100))%)! Chú ý các từ: \(missing)."
             PronunciationFeedbackPlayer.shared.play(.warning)
         } else {
-            feedbackMessage = "Máy nghe được: "\(recognizedText)". Bấm 'Nghe chậm' rồi đọc theo từng cụm nhé."
+            feedbackMessage = "Máy nghe được: '\(recognizedText)'. Bấm 'Nghe chậm' rồi đọc theo từng cụm nhé."
             PronunciationFeedbackPlayer.shared.play(.error)
         }
     }
