@@ -43,8 +43,8 @@ workflows:
                 path: TuVung1000App/Info.plist
                 properties:
                   CFBundleDisplayName: "LexiNote"
-                  CFBundleShortVersionString: "1.7.3"
-                  CFBundleVersion: "17"
+                  CFBundleShortVersionString: "2.0.0"
+                  CFBundleVersion: "22"
                   UILaunchScreen: {}
                   UIFileSharingEnabled: true
                   LSSupportsOpeningDocumentsInPlace: true
@@ -63,8 +63,8 @@ workflows:
                   PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app
                   ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
                   SWIFT_VERSION: "5.0"
-                  MARKETING_VERSION: "1.7.3"
-                  CURRENT_PROJECT_VERSION: "17"
+                  MARKETING_VERSION: "2.0.0"
+                  CURRENT_PROJECT_VERSION: "22"
               dependencies:
                 - target: TuVung1000Widget
 
@@ -79,8 +79,8 @@ workflows:
                 path: TuVung1000Widget/Info.plist
                 properties:
                   CFBundleDisplayName: "LexiNote Widget"
-                  CFBundleShortVersionString: "1.7.3"
-                  CFBundleVersion: "17"
+                  CFBundleShortVersionString: "2.0.0"
+                  CFBundleVersion: "22"
                   NSExtension:
                     NSExtensionPointIdentifier: com.apple.widgetkit-extension
               entitlements:
@@ -93,8 +93,8 @@ workflows:
                   PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app.widget
                   SWIFT_VERSION: "5.0"
                   SKIP_INSTALL: YES
-                  MARKETING_VERSION: "1.7.3"
-                  CURRENT_PROJECT_VERSION: "17"
+                  MARKETING_VERSION: "2.0.0"
+                  CURRENT_PROJECT_VERSION: "22"
           EOF
 
           cat << 'EOF' > Shared/WordModel.swift
@@ -827,6 +827,102 @@ workflows:
               ]
           }
 
+          enum LearnerLevel: String, Codable, CaseIterable {
+              case beginner = "beginner"
+              case elementary = "elementary"
+              case intermediate = "intermediate"
+              case upper = "upper"
+              case advanced = "advanced"
+
+              var title: String {
+                  switch self {
+                  case .beginner: return "Người mới (A0 - Mất gốc)"
+                  case .elementary: return "Sơ cấp (A1)"
+                  case .intermediate: return "Trung cấp nhẹ (A2)"
+                  case .upper: return "Khá (B1)"
+                  case .advanced: return "Nâng cao (B2+)"
+                  }
+              }
+
+              var shortLabel: String {
+                  switch self {
+                  case .beginner: return "Mất gốc (A0)"
+                  case .elementary: return "Sơ cấp (A1)"
+                  case .intermediate: return "Trung cấp (A2)"
+                  case .upper: return "Khá (B1)"
+                  case .advanced: return "Nâng cao (B2+)"
+                  }
+              }
+
+              var teachingRule: String {
+                  switch self {
+                  case .beginner:
+                      return "Learner is A0 Beginner (mất gốc). Reply in 1 very short sentence (5-8 simple words), high-frequency vocabulary, clear Vietnamese explanations."
+                  case .elementary:
+                      return "Learner is A1 Elementary. Reply in 1-2 short sentences (6-10 words), focus on basic tenses (Present/Past) and gentle grammar fixes."
+                  case .intermediate:
+                      return "Learner is A2 Intermediate. Reply naturally in 1-2 sentences, explain word choice nuances briefly in Vietnamese."
+                  case .upper:
+                      return "Learner is B1 Upper-Intermediate. Increase English ratio, refine phrasing and natural idioms/collocations."
+                  case .advanced:
+                      return "Learner is B2+ Advanced. Speak naturally for business/negotiation, focus on subtle tone, fluency, and persuasion."
+                  }
+              }
+          }
+
+          struct MistakeRecord: Codable, Identifiable, Hashable {
+              let id: UUID
+              var pattern: String
+              var category: String
+              var source: String
+              var count: Int
+              var lastSeenAt: Date
+              var resolvedCount: Int
+
+              var isResolved: Bool { resolvedCount >= 2 }
+
+              init(
+                  id: UUID = UUID(),
+                  pattern: String,
+                  category: String = "Ngữ pháp",
+                  source: String = "Gia sư AI",
+                  count: Int = 1,
+                  lastSeenAt: Date = Date(),
+                  resolvedCount: Int = 0
+              ) {
+                  self.id = id
+                  self.pattern = pattern
+                  self.category = category
+                  self.source = source
+                  self.count = count
+                  self.lastSeenAt = lastSeenAt
+                  self.resolvedCount = resolvedCount
+              }
+          }
+
+          struct LearnerMemoryProfile: Codable {
+              var manualLevel: LearnerLevel? = nil
+              var mistakes: [MistakeRecord] = []
+              var masteredTopics: [String] = []
+              var dailySpeakingTurns: Int = 0
+              var dailySpeakingDate: String = ""
+          }
+
+          struct DailyReportMetrics {
+              let masteredCount: Int
+              let totalWordsCount: Int
+              let todayNewCount: Int
+              let todayReviewCount: Int
+              let dailyTarget: Int
+              let streakCount: Int
+              let dueSRSCount: Int
+              let weakWords: [WordItem]
+              let activeMistakes: [MistakeRecord]
+              let speakingTurnsToday: Int
+              let level: LearnerLevel
+              let isAutoLevel: Bool
+          }
+
           struct LexiNoteBackup: Codable {
               var formatVersion: Int = 1
               var exportedAt: Date = Date()
@@ -839,6 +935,7 @@ workflows:
               var dailyNewCount: Int
               var dailyReviewCount: Int
               var dailyDateString: String
+              var learnerProfile: LearnerMemoryProfile? = nil
           }
 
           struct BackupFileDocument: FileDocument {
@@ -891,7 +988,28 @@ workflows:
               }
           }
 
-          final class WordStore: ObservableObject {
+          final 
+          struct SavedChatMessage: Codable, Identifiable {
+              let id: UUID
+              let isUser: Bool
+              let text: String
+              let viTranslation: String?
+              let suggestion: String?
+              let correctedEn: String?
+              let naturalEn: String?
+          }
+
+          struct DailyStudyPlan {
+              let headline: String
+              let vocabTask: String
+              let grammarTask: String
+              let speakingTask: String
+              let notificationBody: String
+              let aiContextPrompt: String
+              let weakWords: [WordItem]
+          }
+
+          class WordStore: ObservableObject {
               static let appGroupID = "group.com.tuvung1000.shared"
               private let masteredKey = "mastered_word_ids_v1"
               private let customKey = "custom_words_v1"
@@ -907,6 +1025,13 @@ workflows:
               private let themeKey = "selected_theme_v1"
               private let autoBackupEnabledKey = "auto_backup_enabled_v1"
               private let autoBackupFreqKey = "auto_backup_freq_v1"
+              private let aiMistakesKey = "ai_coach_mistakes_v1"
+              private let aiChatKey = "ai_coach_messages_v1"
+              private let aiGreetingDayKey = "ai_coach_last_greeting_day_v1"
+              private let learnerProfileKey = "learner_memory_profile_v1"
+              @Published var aiCoachMistakes: [String] = []
+              @Published var savedAIChat: [SavedChatMessage] = []
+              @Published var learnerProfile = LearnerMemoryProfile()
               private let lastAutoBackupKey = "last_auto_backup_date_v1"
 
               @Published var allWords: [WordItem] = []
@@ -978,6 +1103,19 @@ workflows:
                   }
                   if currentLessonIndex < lessons.count, let w = lessons[currentLessonIndex].words.first {
                       currentWord = w
+                  }
+                  self.aiCoachMistakes = UserDefaults.standard.stringArray(forKey: aiMistakesKey) ?? []
+                  if let chatData = UserDefaults.standard.data(forKey: aiChatKey),
+                     let decodedChat = try? JSONDecoder().decode([SavedChatMessage].self, from: chatData) {
+                      self.savedAIChat = decodedChat
+                  }
+                  if let profileData = UserDefaults.standard.data(forKey: learnerProfileKey),
+                     let decodedProfile = try? JSONDecoder().decode(LearnerMemoryProfile.self, from: profileData) {
+                      self.learnerProfile = decodedProfile
+                  }
+                  if self.learnerProfile.dailySpeakingDate != todayKey() {
+                      self.learnerProfile.dailySpeakingDate = todayKey()
+                      self.learnerProfile.dailySpeakingTurns = 0
                   }
               }
 
@@ -1227,7 +1365,8 @@ workflows:
                       currentLessonIndex: currentLessonIndex,
                       dailyNewCount: dailyNewCount,
                       dailyReviewCount: dailyReviewCount,
-                      dailyDateString: readValue(forKey: dailyDateKey) ?? todayKey()
+                      dailyDateString: readValue(forKey: dailyDateKey) ?? todayKey(),
+                      learnerProfile: learnerProfile
                   )
                   let encoder = JSONEncoder()
                   encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -1266,6 +1405,10 @@ workflows:
                       writeValue(backup.dailyDateString, forKey: dailyDateKey)
                       refreshDailyCountersIfNeeded()
 
+                      if let restoredProfile = backup.learnerProfile {
+                          learnerProfile = restoredProfile
+                          saveLearnerProfile()
+                      }
                       selectLesson(at: backup.currentLessonIndex)
                       WidgetCenter.shared.reloadAllTimelines()
                       return .success((masteredIDs.count, wordReviews.count, custom.count))
@@ -1317,6 +1460,230 @@ workflows:
                   if let data = try? JSONEncoder().encode(Array(wordReviews.values)) {
                       writeValue(data, forKey: reviewsKey)
                   }
+              }
+
+              func weakWords(limit: Int = 5) -> [WordItem] {
+                  let weakStates = wordReviews.values
+                      .filter { $0.lapses > 0 }
+                      .sorted {
+                          if $0.lapses != $1.lapses { return $0.lapses > $1.lapses }
+                          return $0.nextReviewAt < $1.nextReviewAt
+                      }
+                  let byID = Dictionary(uniqueKeysWithValues: allWords.map { ($0.id, $0) })
+                  return weakStates.compactMap { byID[$0.wordID] }.prefix(limit).map { $0 }
+              }
+
+              func saveLearnerProfile() {
+                  if let data = try? JSONEncoder().encode(learnerProfile) {
+                      UserDefaults.standard.set(data, forKey: learnerProfileKey)
+                  }
+              }
+
+              func effectiveLearnerLevel() -> (level: LearnerLevel, isAuto: Bool) {
+                  if let manual = learnerProfile.manualLevel {
+                      return (manual, false)
+                  }
+                  let mastered = masteredIDs.count
+                  let totalReps = wordReviews.values.reduce(0) { $0 + $1.reps }
+                  let totalLapses = wordReviews.values.reduce(0) { $0 + $1.lapses }
+                  let accuracy = totalReps + totalLapses > 0 ? Double(totalReps) / Double(totalReps + totalLapses) : 0.0
+
+                  if mastered >= 650 && accuracy >= 0.85 {
+                      return (.advanced, true)
+                  } else if mastered >= 400 && accuracy >= 0.78 {
+                      return (.upper, true)
+                  } else if mastered >= 200 && accuracy >= 0.70 {
+                      return (.intermediate, true)
+                  } else if mastered >= 60 {
+                      return (.elementary, true)
+                  } else {
+                      return (.beginner, true)
+                  }
+              }
+
+              func setManualLevel(_ level: LearnerLevel?) {
+                  learnerProfile.manualLevel = level
+                  saveLearnerProfile()
+              }
+
+              func incrementSpeakingTurns() {
+                  let today = todayKey()
+                  if learnerProfile.dailySpeakingDate != today {
+                      learnerProfile.dailySpeakingDate = today
+                      learnerProfile.dailySpeakingTurns = 0
+                  }
+                  learnerProfile.dailySpeakingTurns += 1
+                  saveLearnerProfile()
+              }
+
+              func recordAICoachMistake(_ note: String, category: String = "Ngữ pháp", source: String = "Gia sư AI") {
+                  let clean = note.trimmingCharacters(in: .whitespacesAndNewlines)
+                  guard !clean.isEmpty else { return }
+                  if let idx = aiCoachMistakes.firstIndex(where: { $0.lowercased() == clean.lowercased() }) {
+                      aiCoachMistakes.remove(at: idx)
+                  }
+                  aiCoachMistakes.insert(clean, at: 0)
+                  if aiCoachMistakes.count > 8 {
+                      aiCoachMistakes = Array(aiCoachMistakes.prefix(8))
+                  }
+                  UserDefaults.standard.set(aiCoachMistakes, forKey: aiMistakesKey)
+
+                  if let mIdx = learnerProfile.mistakes.firstIndex(where: { $0.pattern.lowercased() == clean.lowercased() }) {
+                      learnerProfile.mistakes[mIdx].count += 1
+                      learnerProfile.mistakes[mIdx].lastSeenAt = Date()
+                      learnerProfile.mistakes[mIdx].resolvedCount = 0
+                      let updated = learnerProfile.mistakes.remove(at: mIdx)
+                      learnerProfile.mistakes.insert(updated, at: 0)
+                  } else {
+                      learnerProfile.mistakes.insert(
+                          MistakeRecord(pattern: clean, category: category, source: source),
+                          at: 0
+                      )
+                      if learnerProfile.mistakes.count > 20 {
+                          learnerProfile.mistakes = Array(learnerProfile.mistakes.prefix(20))
+                      }
+                  }
+                  saveLearnerProfile()
+              }
+
+              func markMistakePracticed(id: UUID, correct: Bool) {
+                  guard let idx = learnerProfile.mistakes.firstIndex(where: { $0.id == id }) else { return }
+                  if correct {
+                      learnerProfile.mistakes[idx].resolvedCount += 1
+                  } else {
+                      learnerProfile.mistakes[idx].resolvedCount = 0
+                      learnerProfile.mistakes[idx].count += 1
+                      learnerProfile.mistakes[idx].lastSeenAt = Date()
+                  }
+                  saveLearnerProfile()
+              }
+
+              func deleteMistake(id: UUID) {
+                  learnerProfile.mistakes.removeAll { $0.id == id }
+                  saveLearnerProfile()
+              }
+
+              func clearLearnerProfile() {
+                  learnerProfile = LearnerMemoryProfile(dailySpeakingDate: todayKey())
+                  aiCoachMistakes = []
+                  UserDefaults.standard.removeObject(forKey: aiMistakesKey)
+                  saveLearnerProfile()
+              }
+
+              func prioritizedActiveMistakes(limit: Int = 5) -> [MistakeRecord] {
+                  learnerProfile.mistakes
+                      .filter { !$0.isResolved }
+                      .sorted {
+                          if $0.count != $1.count { return $0.count > $1.count }
+                          return $0.lastSeenAt > $1.lastSeenAt
+                      }
+                      .prefix(limit)
+                      .map { $0 }
+              }
+
+              func dailyReportMetrics() -> DailyReportMetrics {
+                  let lvl = effectiveLearnerLevel()
+                  let turns = learnerProfile.dailySpeakingDate == todayKey() ? learnerProfile.dailySpeakingTurns : 0
+                  return DailyReportMetrics(
+                      masteredCount: masteredIDs.count,
+                      totalWordsCount: allWords.count,
+                      todayNewCount: dailyNewCount,
+                      todayReviewCount: dailyReviewCount,
+                      dailyTarget: dailyTarget,
+                      streakCount: streakCount,
+                      dueSRSCount: dueReviewWords.count,
+                      weakWords: weakWords(limit: 5),
+                      activeMistakes: prioritizedActiveMistakes(limit: 5),
+                      speakingTurnsToday: turns,
+                      level: lvl.level,
+                      isAutoLevel: lvl.isAuto
+                  )
+              }
+
+              func saveAIChatMessages(_ msgs: [SavedChatMessage]) {
+                  let trimmed = Array(msgs.suffix(24))
+                  savedAIChat = trimmed
+                  if let data = try? JSONEncoder().encode(trimmed) {
+                      UserDefaults.standard.set(data, forKey: aiChatKey)
+                  }
+              }
+
+              func shouldAutoGreetAIToday() -> Bool {
+                  let key = todayKey()
+                  return UserDefaults.standard.string(forKey: aiGreetingDayKey) != key
+              }
+
+              func markAIGreetedToday() {
+                  UserDefaults.standard.set(todayKey(), forKey: aiGreetingDayKey)
+              }
+
+              func dailyStudyPlan() -> DailyStudyPlan {
+                  let dueList = dueReviewWords
+                  let dueCount = dueList.count
+                  let weakList = weakWords(limit: 4)
+                  let lesson = currentLesson
+                  let lessonTitle = lesson?.title ?? "Bài 1"
+                  let totalToday = dailyNewCount + dailyReviewCount
+                  let remainingToday = max(0, dailyTarget - totalToday)
+
+                  let dayIndex = (Calendar.current.ordinality(of: .day, in: .year, for: Date()) ?? 1) % 7
+                  let focusTopics: [(grammar: String, speak: String)] = [
+                      ("Luyện cặp âm cuối /t/ vs /d/ (Wait – Bed) trong tab Ngữ pháp.", "Nói 3 câu ngắn dùng thì Hiện tại đơn về thói quen buổi sáng."),
+                      ("Học 3 động từ V1-V2-V3: send–sent–sent, buy–bought–bought, pay–paid–paid.", "Hỏi đáp với Gia sư AI tình huống Hỏi giá & Đặt hàng (5–8 từ/câu)."),
+                      ("Ôn 3 cách đọc đuôi -ed (/ɪd/, /t/, /d/): wanted, checked, ordered.", "Kể 3 việc bạn đã làm hôm qua dùng thì Quá khứ đơn."),
+                      ("Luyện cặp âm cuối /s/ vs /z/ (Price – Size) & 6 quy tắc đánh vần.", "Nghe & Đánh vần 5 câu trong tab Luyện tập."),
+                      ("Ôn khung câu nhờ vả lịch sự: Could you send me...? / Can I check...?", "Đóng vai giao tiếp công sở với Gia sư AI (chủ đề Xin mẫu / Xác nhận lịch)."),
+                      ("Học 3 động từ V1-V2-V3: make–made–made, get–got–gotten, give–gave–given.", "Luyện đọc 5 câu trong tab Mẫu câu ở tốc độ Chậm rồi Bình thường."),
+                      ("Ôn Hiện tại hoàn thành (have/has + V3): I have sent the quote.", "Tổng kết tuần: Làm 10 câu Quiz kiểm tra lại các từ đã học.")
+                  ]
+                  let focus = focusTopics[dayIndex]
+
+                  let vocabTask: String
+                  if dueCount > 0 {
+                      vocabTask = "Ôn \(min(dueCount, 10)) từ SRS đến hạn (đang có \(dueCount) từ) + học \(max(3, min(remainingToday, 8))) từ ở \(lessonTitle)."
+                  } else if remainingToday > 0 {
+                      vocabTask = "Học \(remainingToday) từ mới ở \(lessonTitle) (nghe chậm + nói Micro từng từ)."
+                  } else {
+                      vocabTask = "Bạn đã đạt mục tiêu hôm nay (\(totalToday)/\(dailyTarget) từ)! Ôn nhẹ thêm ở \(lessonTitle) nếu muốn."
+                  }
+
+                  let headline: String
+                  if dueCount > 0 {
+                      headline = "Ôn \(dueCount) từ SRS • \(lessonTitle)"
+                  } else {
+                      headline = "Học \(lessonTitle) • Còn \(remainingToday) từ mục tiêu"
+                  }
+
+                  let priorityWords = weakList.isEmpty ? (dueList.isEmpty ? (lesson?.words ?? []) : dueList) : weakList
+                  let sampleWords = priorityWords.prefix(4).map { "\($0.word) (\($0.vi))" }.joined(separator: ", ")
+                  let weakSummary = weakList.isEmpty ? "none" : weakList.map { $0.word }.joined(separator: ", ")
+                  let activeMistakes = prioritizedActiveMistakes(limit: 3)
+                  let mistakesSummary = activeMistakes.isEmpty ? "none" : activeMistakes.map { "\($0.pattern) (x\($0.count))" }.joined(separator: "; ")
+                  let lvl = effectiveLearnerLevel().level
+
+                  let notificationBody: String
+                  if remainingToday == 0 {
+                      notificationBody = "Tuyệt vời! Hôm nay bạn đã hoàn thành mục tiêu \(dailyTarget) từ (chuỗi \(streakCount) ngày). Mai mình giữ nhịp tiếp nhé!"
+                  } else if !weakList.isEmpty {
+                      let wNames = weakList.prefix(3).map { $0.word }.joined(separator: ", ")
+                      notificationBody = "Hôm nay ôn lại \(wNames) và \(dueCount) từ SRS ở \(lessonTitle) nhé. 15 phút cùng LexiNote để giữ chuỗi \(streakCount) ngày!"
+                  } else if dueCount > 0 {
+                      notificationBody = "Hôm nay bạn có \(dueCount) từ cần ôn SRS và \(lessonTitle). Dành 15 phút cùng LexiNote để giữ chuỗi \(streakCount) ngày nhé!"
+                  } else {
+                      notificationBody = "Hôm nay học \(lessonTitle): \(focus.grammar) Mở LexiNote để AI gợi ý bài tập nhé!"
+                  }
+
+                  let aiContextPrompt = "Learner level: \(lvl.shortLabel). Stats: mastered \(masteredIDs.count)/\(allWords.count) words, streak \(streakCount) days, SRS due today: \(dueCount), current lesson: \(lessonTitle), weak/often-forgotten words: [\(weakSummary)], recurring active mistakes: [\(mistakesSummary)], sample words today: [\(sampleWords)]. Today's suggested focus: \(focus.grammar) | \(focus.speak)"
+
+                  return DailyStudyPlan(
+                      headline: headline,
+                      vocabTask: vocabTask,
+                      grammarTask: focus.grammar,
+                      speakingTask: focus.speak,
+                      notificationBody: notificationBody,
+                      aiContextPrompt: aiContextPrompt,
+                      weakWords: weakList
+                  )
               }
 
               private func saveCustomWords() {
@@ -1807,9 +2174,125 @@ workflows:
           cat << 'EOF' > TuVung1000App/ContentView.swift
           import SwiftUI
           import UniformTypeIdentifiers
+          import UserNotifications
+
+          final class StudyReminderManager: ObservableObject {
+              @Published var isEnabled: Bool {
+                  didSet { UserDefaults.standard.set(isEnabled, forKey: "study_reminder_enabled") }
+              }
+              @Published var reminderTime: Date {
+                  didSet {
+                      let comps = Calendar.current.dateComponents([.hour, .minute], from: reminderTime)
+                      UserDefaults.standard.set(comps.hour ?? 20, forKey: "study_reminder_hour")
+                      UserDefaults.standard.set(comps.minute ?? 30, forKey: "study_reminder_minute")
+                  }
+              }
+              @Published var permissionDenied: Bool = false
+              @Published var statusMessage: String = ""
+
+              private let notificationID = "lexinote.daily.study.reminder"
+
+              init() {
+                  self.isEnabled = UserDefaults.standard.bool(forKey: "study_reminder_enabled")
+                  let hour = UserDefaults.standard.object(forKey: "study_reminder_hour") as? Int ?? 20
+                  let minute = UserDefaults.standard.object(forKey: "study_reminder_minute") as? Int ?? 30
+                  var comps = Calendar.current.dateComponents([.year, .month, .day], from: Date())
+                  comps.hour = hour
+                  comps.minute = minute
+                  self.reminderTime = Calendar.current.date(from: comps) ?? Date()
+              }
+
+              func setEnabled(_ enabled: Bool, plan: DailyStudyPlan) {
+                  isEnabled = enabled
+                  statusMessage = ""
+                  if enabled {
+                      requestAndSchedule(plan: plan)
+                  } else {
+                      UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [notificationID])
+                      permissionDenied = false
+                  }
+              }
+
+              func requestAndSchedule(plan: DailyStudyPlan) {
+                  let center = UNUserNotificationCenter.current()
+                  center.requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
+                      DispatchQueue.main.async {
+                          if granted {
+                              self.permissionDenied = false
+                              self.scheduleDaily(plan: plan)
+                          } else {
+                              self.permissionDenied = true
+                              self.isEnabled = false
+                              self.statusMessage = "iPhone đang tắt quyền thông báo cho LexiNote."
+                          }
+                      }
+                  }
+              }
+
+              func refreshScheduleIfNeeded(plan: DailyStudyPlan) {
+                  guard isEnabled else { return }
+                  UNUserNotificationCenter.current().getNotificationSettings { settings in
+                      DispatchQueue.main.async {
+                          if settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional {
+                              self.permissionDenied = false
+                              self.scheduleDaily(plan: plan)
+                          }
+                      }
+                  }
+              }
+
+              private func scheduleDaily(plan: DailyStudyPlan) {
+                  let center = UNUserNotificationCenter.current()
+                  center.removePendingNotificationRequests(withIdentifiers: [notificationID])
+
+                  let content = UNMutableNotificationContent()
+                  content.title = "LexiNote • Đến giờ học tiếng Anh!"
+                  content.body = plan.notificationBody
+                  content.sound = .default
+
+                  let comps = Calendar.current.dateComponents([.hour, .minute], from: reminderTime)
+                  let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: true)
+                  let request = UNNotificationRequest(identifier: notificationID, content: content, trigger: trigger)
+                  center.add(request) { err in
+                      DispatchQueue.main.async {
+                          if let err = err {
+                              self.statusMessage = "Không đặt được lịch: \(err.localizedDescription)"
+                          } else {
+                              let h = comps.hour ?? 20
+                              let m = comps.minute ?? 30
+                              self.statusMessage = String(format: "Đã hẹn nhắc lúc %02d:%02d hằng ngày.", h, m)
+                          }
+                      }
+                  }
+              }
+
+              func sendTestNotification(plan: DailyStudyPlan) {
+                  let center = UNUserNotificationCenter.current()
+                  center.requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
+                      DispatchQueue.main.async {
+                          guard granted else {
+                              self.permissionDenied = true
+                              self.statusMessage = "Cần cấp quyền thông báo trong Cài đặt iPhone."
+                              return
+                          }
+                          self.permissionDenied = false
+                          let content = UNMutableNotificationContent()
+                          content.title = "LexiNote • Gợi ý học hôm nay"
+                          content.body = plan.notificationBody
+                          content.sound = .default
+                          let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 5, repeats: false)
+                          let req = UNNotificationRequest(identifier: "lexinote.test.reminder", content: content, trigger: trigger)
+                          center.add(req)
+                          self.statusMessage = "Đã gửi thông báo thử — sẽ hiện sau 5 giây (hãy thoát ra màn hình chính để xem)."
+                      }
+                  }
+              }
+          }
 
           struct ContentView: View {
               @StateObject private var store = WordStore()
+              @StateObject private var reminderManager = StudyReminderManager()
+              @Environment(\.scenePhase) private var scenePhase
               @State private var selectedTab: Int = 0
               @State private var studyMode: StudyMode = .lesson
               @State private var showSettings: Bool = false
@@ -1817,7 +2300,7 @@ workflows:
               var body: some View {
                   let pal = store.palette
                   TabView(selection: $selectedTab) {
-                      StudyTabView(studyMode: $studyMode, showSettings: $showSettings)
+                      StudyTabView(studyMode: $studyMode, selectedTab: $selectedTab, showSettings: $showSettings)
                           .tabItem { Label("Học tập", systemImage: "book.fill") }
                           .tag(0)
 
@@ -1841,9 +2324,23 @@ workflows:
                   .tint(pal.accent)
                   .preferredColorScheme(store.selectedTheme.colorScheme)
                   .sheet(isPresented: $showSettings) {
-                      SettingsView()
+                      SettingsView(reminderManager: reminderManager)
                           .environmentObject(store)
                           .preferredColorScheme(store.selectedTheme.colorScheme)
+                  }
+                  .onAppear {
+                      reminderManager.refreshScheduleIfNeeded(plan: store.dailyStudyPlan())
+                  }
+                  .onChange(of: scenePhase) { _, phase in
+                      if phase == .active {
+                          reminderManager.refreshScheduleIfNeeded(plan: store.dailyStudyPlan())
+                      }
+                  }
+                  .onChange(of: store.dailyReviewCount) { _, _ in
+                      reminderManager.refreshScheduleIfNeeded(plan: store.dailyStudyPlan())
+                  }
+                  .onChange(of: store.masteredIDs.count) { _, _ in
+                      reminderManager.refreshScheduleIfNeeded(plan: store.dailyStudyPlan())
                   }
                   .onOpenURL { url in
                       if url.scheme == "tuvung1000",
@@ -1871,7 +2368,9 @@ workflows:
               @StateObject private var speaker = SpeechSpeaker.shared
               @StateObject private var checker = PronunciationChecker()
               @Binding var studyMode: StudyMode
+              @Binding var selectedTab: Int
               @Binding var showSettings: Bool
+              @State private var showDailyPlanCard: Bool = false
               @State private var showLessonPicker = false
               @State private var showMouthTips = false
               @State private var hideMeaningMode = false
@@ -1949,6 +2448,7 @@ workflows:
                                   .cornerRadius(10)
                               }
 
+                              dailyPlanBanner
                               wordCard
                               audioButtons
                               micButton
@@ -2295,6 +2795,70 @@ workflows:
                   }
               }
 
+              private var dailyPlanBanner: some View {
+                  let pal = store.palette
+                  let plan = store.dailyStudyPlan()
+                  return VStack(alignment: .leading, spacing: 6) {
+                      Button {
+                          withAnimation(.easeInOut(duration: 0.2)) {
+                              showDailyPlanCard.toggle()
+                          }
+                      } label: {
+                          HStack(spacing: 6) {
+                              Image(systemName: "sparkles")
+                                  .font(.caption.bold())
+                                  .foregroundColor(pal.accent)
+                              Text("Gợi ý hôm nay: \(plan.headline)")
+                                  .font(.caption.bold())
+                                  .foregroundColor(pal.ink)
+                                  .lineLimit(1)
+                              Spacer()
+                              Image(systemName: showDailyPlanCard ? "chevron.up" : "chevron.down")
+                                  .font(.caption2.bold())
+                                  .foregroundColor(pal.muted)
+                          }
+                      }
+                      .buttonStyle(.plain)
+
+                      if showDailyPlanCard {
+                          VStack(alignment: .leading, spacing: 5) {
+                              Text("1. Từ vựng: \(plan.vocabTask)")
+                              Text("2. Ngữ pháp/Âm: \(plan.grammarTask)")
+                              Text("3. Giao tiếp: \(plan.speakingTask)")
+                              HStack(spacing: 8) {
+                                  Button("Mở Ngữ pháp") {
+                                      selectedTab = 4
+                                  }
+                                  .font(.caption2.bold())
+                                  .padding(.horizontal, 10)
+                                  .padding(.vertical, 5)
+                                  .background(pal.cardSub)
+                                  .foregroundColor(pal.ink)
+                                  .cornerRadius(7)
+
+                                  Button("Hỏi Gia sư AI") {
+                                      selectedTab = 2
+                                  }
+                                  .font(.caption2.bold())
+                                  .padding(.horizontal, 10)
+                                  .padding(.vertical, 5)
+                                  .background(pal.accent.opacity(0.15))
+                                  .foregroundColor(pal.accent)
+                                  .cornerRadius(7)
+                              }
+                              .padding(.top, 2)
+                          }
+                          .font(.caption2)
+                          .foregroundColor(pal.muted)
+                      }
+                  }
+                  .padding(.horizontal, 12)
+                  .padding(.vertical, 8)
+                  .background(pal.card)
+                  .overlay(RoundedRectangle(cornerRadius: 12).stroke(pal.border, lineWidth: 1))
+                  .cornerRadius(12)
+              }
+
               private func advanceWord() {
                   if checker.isRecording {
                       checker.stopAndEvaluate()
@@ -2365,6 +2929,16 @@ workflows:
               }
           }
 
+          struct IrregularVerbItem: Identifiable {
+              let id = UUID()
+              let v1: String
+              let v2: String
+              let v3: String
+              let vi: String
+              let example: String
+              let note: String
+          }
+
           struct GrammarAndPhonicsTabView: View {
               @EnvironmentObject var store: WordStore
               @Binding var showSettings: Bool
@@ -2372,6 +2946,99 @@ workflows:
               @StateObject private var checker = PronunciationChecker()
               @State private var tab: Int = 0
               @State private var activePairKey: String? = nil
+              @State private var activeVerbKey: String? = nil
+              @State private var verbQuery: String = ""
+              @FocusState private var isVerbSearchFocused: Bool
+              @State private var showVerbQuiz: Bool = false
+              @State private var verbQuizIndex: Int = 0
+              @State private var verbQuizScore: Int = 0
+              @State private var verbQuizSelected: String? = nil
+
+              private struct VerbQuizQ {
+                  let prompt: String
+                  let options: [String]
+                  let answer: String
+                  let explain: String
+              }
+
+              private let verbQuizQuestions: [VerbQuizQ] = [
+                  VerbQuizQ(prompt: "Quá khứ (V2) của 'send' (gửi) là gì?", options: ["sended", "sent", "send"], answer: "sent", explain: "send – sent – sent (đổi d → t)."),
+                  VerbQuizQ(prompt: "Dạng V3 (Hoàn thành) của 'see' là gì?", options: ["saw", "seen", "seed"], answer: "seen", explain: "see – saw – seen. VD: Have you seen it?"),
+                  VerbQuizQ(prompt: "Quá khứ (V2) của 'buy' (mua) là gì?", options: ["bought", "buyed", "brought"], answer: "bought", explain: "buy – bought – bought (đọc /bɔːt/, câm gh)."),
+                  VerbQuizQ(prompt: "Đuôi '-ed' trong 'checked' đọc là âm gì?", options: ["/ɪd/", "/t/", "/d/"], answer: "/t/", explain: "check kết thúc bằng âm vô thanh /k/ nên đọc là /t/."),
+                  VerbQuizQ(prompt: "Đuôi '-ed' trong 'wanted' đọc là âm gì?", options: ["/ɪd/", "/t/", "/d/"], answer: "/ɪd/", explain: "Từ tận cùng bằng t hoặc d luôn đọc thêm âm tiết /ɪd/.")
+              ]
+
+              let pastTenseRules: [(String, String, String)] = [
+                  ("Quá khứ đơn (S + V2 / -ed)", "I sent the email yesterday. Did you check?", "Dùng cho việc đã xảy ra & kết thúc hẳn (yesterday, last week). Câu hỏi/phủ định mượn Did / Didn't + V1."),
+                  ("Hiện tại hoàn thành (S + have/has + V3)", "I have sent the quote. Have you checked yet?", "Dùng V3 để nói việc đã làm xong tới hiện tại (already, yet, just)."),
+                  ("Đuôi -ed đọc là /ɪd/ (tận cùng t, d)", "wanted, needed, updated", "Từ kết thúc bằng âm /t/ hoặc /d/ thì thêm âm tiết /ɪd/ ở cuối."),
+                  ("Đuôi -ed đọc là /t/ (âm vô thanh)", "checked, shipped, worked", "Từ kết thúc bằng p, k, f, s, sh, ch đọc nhẹ thành /t/ ở cuối."),
+                  ("Đuôi -ed đọc là /d/ (âm còn lại)", "ordered, confirmed, called", "Các âm hữu thanh còn lại đọc rung nhẹ thành /d/ ở cuối.")
+              ]
+
+              let irregularVerbs: [IrregularVerbItem] = [
+                  IrregularVerbItem(v1: "be (am/is/are)", v2: "was / were", v3: "been", vi: "thì, là, ở", example: "I was busy yesterday.", note: "I/He/She/It dùng was; You/We/They dùng were"),
+                  IrregularVerbItem(v1: "begin", v2: "began", v3: "begun", vi: "bắt đầu", example: "The meeting began at 9 AM.", note: "Đổi nguyên âm i → a → u"),
+                  IrregularVerbItem(v1: "break", v2: "broke", v3: "broken", vi: "làm vỡ, hỏng", example: "The screen was broken.", note: "V3 hay dùng như tính từ: bị hỏng"),
+                  IrregularVerbItem(v1: "bring", v2: "brought", v3: "brought", vi: "mang theo", example: "He brought the sample.", note: "Đọc /brɔːt/ (câm gh)"),
+                  IrregularVerbItem(v1: "build", v2: "built", v3: "built", vi: "xây dựng", example: "We built a new plan.", note: "Đổi d → t ở V2, V3"),
+                  IrregularVerbItem(v1: "buy", v2: "bought", v3: "bought", vi: "mua", example: "I bought two items.", note: "Đọc /bɔːt/ (câm gh)"),
+                  IrregularVerbItem(v1: "choose", v2: "chose", v3: "chosen", vi: "chọn", example: "She chose the blue one.", note: "V2 /tʃoʊz/, V3 /ˈtʃoʊzən/"),
+                  IrregularVerbItem(v1: "come", v2: "came", v3: "come", vi: "đến", example: "They came here early.", note: "V1 và V3 giống nhau"),
+                  IrregularVerbItem(v1: "cost", v2: "cost", v3: "cost", vi: "có giá", example: "It cost 10 dollars.", note: "Cả 3 dạng giống hệt nhau"),
+                  IrregularVerbItem(v1: "cut", v2: "cut", v3: "cut", vi: "cắt, cắt giảm", example: "We cut the cost.", note: "Cả 3 dạng giống hệt nhau"),
+                  IrregularVerbItem(v1: "do", v2: "did", v3: "done", vi: "làm", example: "I have done my work.", note: "Did dùng làm trợ động từ quá khứ"),
+                  IrregularVerbItem(v1: "drink", v2: "drank", v3: "drunk", vi: "uống", example: "I drank coffee this morning.", note: "Đổi i → a → u"),
+                  IrregularVerbItem(v1: "eat", v2: "ate", v3: "eaten", vi: "ăn", example: "We ate lunch at 12.", note: "V2 đọc /eɪt/, V3 đọc /ˈiːtən/"),
+                  IrregularVerbItem(v1: "feel", v2: "felt", v3: "felt", vi: "cảm thấy", example: "I felt much better.", note: "Rút gọn ee → e + t"),
+                  IrregularVerbItem(v1: "find", v2: "found", v3: "found", vi: "tìm thấy", example: "I found the file.", note: "V2, V3 đọc /faʊnd/"),
+                  IrregularVerbItem(v1: "get", v2: "got", v3: "got / gotten", vi: "nhận, lấy", example: "Did you get my email?", note: "Mỹ hay dùng gotten cho V3"),
+                  IrregularVerbItem(v1: "give", v2: "gave", v3: "given", vi: "đưa, tặng", example: "He gave me a discount.", note: "V2 /ɡeɪv/, V3 /ˈɡɪvən/"),
+                  IrregularVerbItem(v1: "go", v2: "went", v3: "gone", vi: "đi", example: "She went to the office.", note: "V2 đổi hẳn sang went"),
+                  IrregularVerbItem(v1: "have", v2: "had", v3: "had", vi: "có", example: "We had a quick call.", note: "V2, V3 đều là had"),
+                  IrregularVerbItem(v1: "hear", v2: "heard", v3: "heard", vi: "nghe", example: "I heard the good news.", note: "V2, V3 đọc là /hɜːrd/"),
+                  IrregularVerbItem(v1: "hold", v2: "held", v3: "held", vi: "giữ, tổ chức", example: "They held a meeting.", note: "Đổi o → e"),
+                  IrregularVerbItem(v1: "keep", v2: "kept", v3: "kept", vi: "giữ", example: "Please keep the receipt.", note: "Rút gọn ee → e + t"),
+                  IrregularVerbItem(v1: "know", v2: "knew", v3: "known", vi: "biết", example: "I knew about this.", note: "Câm chữ k ở đầu (/nuː/)"),
+                  IrregularVerbItem(v1: "leave", v2: "left", v3: "left", vi: "rời đi, để lại", example: "He left at 5 PM.", note: "V2, V3 đều là left"),
+                  IrregularVerbItem(v1: "make", v2: "made", v3: "made", vi: "làm, tạo ra", example: "We made a decision.", note: "V2, V3 đọc /meɪd/"),
+                  IrregularVerbItem(v1: "meet", v2: "met", v3: "met", vi: "gặp gỡ", example: "I met the supplier.", note: "Rút gọn còn 1 chữ e"),
+                  IrregularVerbItem(v1: "pay", v2: "paid", v3: "paid", vi: "thanh toán", example: "We paid the invoice.", note: "Đọc /peɪd/"),
+                  IrregularVerbItem(v1: "put", v2: "put", v3: "put", vi: "đặt, để", example: "I put it on the desk.", note: "Cả 3 dạng giống nhau"),
+                  IrregularVerbItem(v1: "read", v2: "read", v3: "read", vi: "đọc", example: "I read your report.", note: "Viết giống nhau nhưng V2, V3 đọc /red/ (như màu đỏ)"),
+                  IrregularVerbItem(v1: "run", v2: "ran", v3: "run", vi: "chạy, vận hành", example: "She ran the campaign.", note: "V1 và V3 giống nhau"),
+                  IrregularVerbItem(v1: "say", v2: "said", v3: "said", vi: "nói rằng", example: "He said yes.", note: "V2, V3 đọc /sed/"),
+                  IrregularVerbItem(v1: "see", v2: "saw", v3: "seen", vi: "nhìn thấy", example: "Have you seen the photo?", note: "V2 đọc /sɔː/, V3 đọc /siːn/"),
+                  IrregularVerbItem(v1: "sell", v2: "sold", v3: "sold", vi: "bán", example: "We sold 100 units.", note: "V2, V3 đều là sold"),
+                  IrregularVerbItem(v1: "send", v2: "sent", v3: "sent", vi: "gửi", example: "I sent the file.", note: "Đổi d → t ở V2, V3"),
+                  IrregularVerbItem(v1: "show", v2: "showed", v3: "shown", vi: "cho xem", example: "She showed me the sample.", note: "V3 dùng shown"),
+                  IrregularVerbItem(v1: "speak", v2: "spoke", v3: "spoken", vi: "nói chuyện", example: "I spoke with him.", note: "V2 /spoʊk/, V3 /ˈspoʊkən/"),
+                  IrregularVerbItem(v1: "take", v2: "took", v3: "taken", vi: "cầm, lấy, mất (tg)", example: "It took 2 days.", note: "V2 /tʊk/, V3 /ˈteɪkən/"),
+                  IrregularVerbItem(v1: "tell", v2: "told", v3: "told", vi: "kể, bảo", example: "She told me yesterday.", note: "V2, V3 đều là told"),
+                  IrregularVerbItem(v1: "think", v2: "thought", v3: "thought", vi: "nghĩ", example: "I thought it was good.", note: "Đọc /θɔːt/ (câm gh)"),
+                  IrregularVerbItem(v1: "understand", v2: "understood", v3: "understood", vi: "hiểu", example: "Yes, I understood.", note: "Giống nhóm stand → stood"),
+                  IrregularVerbItem(v1: "write", v2: "wrote", v3: "written", vi: "viết", example: "I wrote an email.", note: "Câm w ở đầu, V3 đọc /ˈrɪtən/")
+              ]
+
+              private func normalizeSearch(_ s: String) -> String {
+                  s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "vi_VN"))
+                      .replacingOccurrences(of: "đ", with: "d")
+                      .replacingOccurrences(of: "Đ", with: "d")
+                      .trimmingCharacters(in: .whitespacesAndNewlines)
+                      .lowercased()
+              }
+
+              private var filteredVerbs: [IrregularVerbItem] {
+                  let q = normalizeSearch(verbQuery)
+                  if q.isEmpty { return irregularVerbs }
+                  return irregularVerbs.filter {
+                      normalizeSearch($0.v1).contains(q) ||
+                      normalizeSearch($0.v2).contains(q) ||
+                      normalizeSearch($0.v3).contains(q) ||
+                      normalizeSearch($0.vi).contains(q)
+                  }
+              }
 
               let endingPairs: [(String, String, String, String)] = [
                   ("/t/ vs /d/", "Wait", "Wait /wây-t/ vs Bed /be-đ/", "Bật hơi nhẹ âm /t/, rung nhẹ âm /d/ ở cuối"),
@@ -2407,8 +3074,9 @@ workflows:
                       VStack(spacing: 0) {
                           Picker("Mục", selection: $tab) {
                               Text("Ngữ pháp").tag(0)
-                              Text("Âm cuối").tag(1)
-                              Text("Đánh vần").tag(2)
+                              Text("V1-V2-V3").tag(1)
+                              Text("Âm cuối").tag(2)
+                              Text("Đánh vần").tag(3)
                           }
                           .pickerStyle(.segmented)
                           .padding(.horizontal)
@@ -2444,7 +3112,233 @@ workflows:
                                           .listRowBackground(pal.card)
                                       }
                                   }
+                                  Section("Thì Quá khứ & Cách đọc đuôi -ed") {
+                                      ForEach(pastTenseRules, id: \.0) { title, ex, note in
+                                          VStack(alignment: .leading, spacing: 6) {
+                                              Text(title)
+                                                  .font(.subheadline.bold())
+                                                  .foregroundColor(pal.green)
+                                              HStack {
+                                                  Text(ex)
+                                                      .font(.caption.bold())
+                                                      .foregroundColor(pal.ink)
+                                                  Spacer()
+                                                  Button {
+                                                      speaker.speak(ex, rate: SpeechSpeaker.slowRate)
+                                                  } label: {
+                                                      Image(systemName: "speaker.wave.2.fill")
+                                                          .foregroundColor(pal.accent)
+                                                  }
+                                                  .buttonStyle(.plain)
+                                              }
+                                              Text(note)
+                                                  .font(.caption2)
+                                                  .foregroundColor(pal.muted)
+                                          }
+                                          .padding(.vertical, 4)
+                                          .listRowBackground(pal.card)
+                                      }
+                                  }
                               } else if tab == 1 {
+                                  Section {
+                                      HStack(spacing: 8) {
+                                          Image(systemName: "magnifyingglass")
+                                              .foregroundColor(pal.muted)
+                                          TextField("Tìm động từ (VD: send, mua...)", text: $verbQuery)
+                                              .focused($isVerbSearchFocused)
+                                              .textInputAutocapitalization(.never)
+                                              .autocorrectionDisabled()
+                                              .submitLabel(.search)
+                                              .onSubmit { isVerbSearchFocused = false }
+                                          if !verbQuery.isEmpty {
+                                              Button {
+                                                  verbQuery = ""
+                                              } label: {
+                                                  Image(systemName: "xmark.circle.fill")
+                                                      .foregroundColor(pal.muted)
+                                              }
+                                              .buttonStyle(.plain)
+                                          }
+                                      }
+                                      .listRowBackground(pal.card)
+                                  }
+
+                                  Section {
+                                      Button {
+                                          withAnimation {
+                                              showVerbQuiz.toggle()
+                                              if showVerbQuiz {
+                                                  verbQuizIndex = 0
+                                                  verbQuizScore = 0
+                                                  verbQuizSelected = nil
+                                              }
+                                          }
+                                      } label: {
+                                          HStack {
+                                              Label(showVerbQuiz ? "Ẩn kiểm tra nhanh" : "Kiểm tra nhanh 5 câu V1-V2-V3 & -ed", systemImage: "bolt.circle.fill")
+                                                  .font(.caption.bold())
+                                                  .foregroundColor(pal.accent)
+                                              Spacer()
+                                              Image(systemName: showVerbQuiz ? "chevron.up" : "chevron.down")
+                                                  .font(.caption2)
+                                                  .foregroundColor(pal.muted)
+                                          }
+                                      }
+                                      .buttonStyle(.plain)
+                                      .listRowBackground(pal.card)
+
+                                      if showVerbQuiz {
+                                          let q = verbQuizQuestions[min(verbQuizIndex, verbQuizQuestions.count - 1)]
+                                          VStack(alignment: .leading, spacing: 8) {
+                                              HStack {
+                                                  Text("Câu \(verbQuizIndex + 1)/\(verbQuizQuestions.count)")
+                                                      .font(.caption2.bold())
+                                                      .foregroundColor(pal.muted)
+                                                  Spacer()
+                                                  Text("Điểm: \(verbQuizScore)/\(verbQuizQuestions.count)")
+                                                      .font(.caption2.bold())
+                                                      .foregroundColor(pal.green)
+                                              }
+                                              Text(q.prompt)
+                                                  .font(.subheadline.bold())
+                                                  .foregroundColor(pal.ink)
+
+                                              HStack(spacing: 8) {
+                                                  ForEach(q.options, id: \.self) { opt in
+                                                      let isPicked = verbQuizSelected == opt
+                                                      let isRight = opt == q.answer
+                                                      let bg: Color = {
+                                                          guard verbQuizSelected != nil else { return pal.cardSub }
+                                                          if isRight { return pal.green.opacity(0.2) }
+                                                          if isPicked { return Color.red.opacity(0.2) }
+                                                          return pal.cardSub
+                                                      }()
+                                                      Button {
+                                                          guard verbQuizSelected == nil else { return }
+                                                          verbQuizSelected = opt
+                                                          if isRight { verbQuizScore += 1 }
+                                                      } label: {
+                                                          Text(opt)
+                                                              .font(.caption.bold())
+                                                              .frame(maxWidth: .infinity)
+                                                              .padding(.vertical, 8)
+                                                              .background(bg)
+                                                              .foregroundColor(pal.ink)
+                                                              .cornerRadius(8)
+                                                      }
+                                                      .buttonStyle(.plain)
+                                                  }
+                                              }
+
+                                              if verbQuizSelected != nil {
+                                                  Text(q.explain)
+                                                      .font(.caption2)
+                                                      .foregroundColor(pal.muted)
+                                                  Button {
+                                                      if verbQuizIndex + 1 < verbQuizQuestions.count {
+                                                          verbQuizIndex += 1
+                                                          verbQuizSelected = nil
+                                                      } else {
+                                                          verbQuizIndex = 0
+                                                          verbQuizScore = 0
+                                                          verbQuizSelected = nil
+                                                      }
+                                                  } label: {
+                                                      Text(verbQuizIndex + 1 < verbQuizQuestions.count ? "Câu tiếp theo →" : "Làm lại 5 câu")
+                                                          .font(.caption.bold())
+                                                          .frame(maxWidth: .infinity)
+                                                          .padding(.vertical, 7)
+                                                          .background(pal.accent)
+                                                          .foregroundColor(.white)
+                                                          .cornerRadius(8)
+                                                  }
+                                                  .buttonStyle(.plain)
+                                              }
+                                          }
+                                          .padding(.vertical, 4)
+                                          .listRowBackground(pal.card)
+                                      }
+                                  }
+
+                                  Section("\(filteredVerbs.count) động từ bất quy tắc V1 – V2 – V3 thông dụng") {
+                                      ForEach(filteredVerbs) { item in
+                                          let cleanV1 = item.v1.components(separatedBy: " ").first ?? item.v1
+                                          let cleanV2 = item.v2.components(separatedBy: " / ").first ?? item.v2
+                                          let cleanV3 = item.v3.components(separatedBy: " / ").first ?? item.v3
+                                          VStack(alignment: .leading, spacing: 6) {
+                                              HStack(spacing: 6) {
+                                                  Text(item.vi.capitalized)
+                                                      .font(.caption.bold())
+                                                      .foregroundColor(pal.green)
+                                                  Spacer()
+                                                  Button {
+                                                      speaker.speak("\(cleanV1), \(cleanV2), \(cleanV3)", rate: SpeechSpeaker.slowRate)
+                                                  } label: {
+                                                      Label("Đọc 3 dạng", systemImage: "speaker.wave.2.fill")
+                                                          .font(.caption2.bold())
+                                                          .padding(.horizontal, 8)
+                                                          .padding(.vertical, 4)
+                                                          .background(pal.accent.opacity(0.14))
+                                                          .foregroundColor(pal.accent)
+                                                          .cornerRadius(6)
+                                                  }
+                                                  .buttonStyle(.plain)
+
+                                                  Button {
+                                                      activeVerbKey = item.v1
+                                                      checker.startRecording(targetWord: cleanV2)
+                                                  } label: {
+                                                      let isRec = checker.isRecording && activeVerbKey == item.v1
+                                                      Label(isRec ? "Chấm" : "Nói V2", systemImage: isRec ? "stop.circle.fill" : "mic.fill")
+                                                          .font(.caption2.bold())
+                                                          .padding(.horizontal, 8)
+                                                          .padding(.vertical, 4)
+                                                          .background(isRec ? Color.red.opacity(0.16) : pal.green.opacity(0.15))
+                                                          .foregroundColor(isRec ? .red : pal.green)
+                                                          .cornerRadius(6)
+                                                  }
+                                                  .buttonStyle(.plain)
+                                              }
+                                              if activeVerbKey == item.v1 && !checker.feedbackMessage.isEmpty {
+                                                  Text(checker.feedbackMessage)
+                                                      .font(.caption2)
+                                                      .foregroundColor(pal.ink)
+                                                      .padding(6)
+                                                      .frame(maxWidth: .infinity, alignment: .leading)
+                                                      .background(pal.cardSub)
+                                                      .cornerRadius(7)
+                                              }
+
+                                              HStack(spacing: 6) {
+                                                  verbBadge(label: "V1", value: item.v1, color: pal.ink, bg: pal.cardSub)
+                                                  verbBadge(label: "V2", value: item.v2, color: pal.accent, bg: pal.accent.opacity(0.12))
+                                                  verbBadge(label: "V3", value: item.v3, color: pal.green, bg: pal.green.opacity(0.12))
+                                              }
+
+                                              HStack {
+                                                  Text("VD: \(item.example)")
+                                                      .font(.caption)
+                                                      .italic()
+                                                      .foregroundColor(pal.ink)
+                                                  Spacer()
+                                                  Button {
+                                                      speaker.speak(item.example, rate: SpeechSpeaker.normalRate)
+                                                  } label: {
+                                                      Image(systemName: "play.circle.fill")
+                                                          .foregroundColor(pal.muted)
+                                                  }
+                                                  .buttonStyle(.plain)
+                                              }
+
+                                              Text(item.note)
+                                                  .font(.caption2)
+                                                  .foregroundColor(pal.muted)
+                                          }
+                                          .padding(.vertical, 4)
+                                          .listRowBackground(pal.card)
+                                      }
+                                  }
+                              } else if tab == 2 {
                                   Section("7 cặp âm cuối người Việt hay nuốt") {
                                       ForEach(endingPairs, id: \.0) { pair, targetWord, ex, tip in
                                           VStack(alignment: .leading, spacing: 6) {
@@ -2532,6 +3426,7 @@ workflows:
                       .navigationTitle("Ngữ pháp & Phát âm")
                       .navigationBarTitleDisplayMode(.inline)
                       .toolbarBackground(pal.bg, for: .navigationBar)
+                      .scrollDismissesKeyboard(.interactively)
                       .toolbar {
                           ToolbarItem(placement: .topBarLeading) {
                               Button {
@@ -2542,14 +3437,42 @@ workflows:
                               }
                               .accessibilityLabel("Cài đặt")
                           }
+                          ToolbarItemGroup(placement: .keyboard) {
+                              Spacer()
+                              Button {
+                                  isVerbSearchFocused = false
+                              } label: {
+                                  Label("Ẩn bàn phím", systemImage: "keyboard.chevron.compact.down")
+                                      .font(.caption.bold())
+                              }
+                          }
                       }
                       .onDisappear {
+                          isVerbSearchFocused = false
                           if checker.isRecording {
                               checker.stopAndEvaluate()
                           }
                           speaker.stop()
                       }
                   }
+              }
+
+              private func verbBadge(label: String, value: String, color: Color, bg: Color) -> some View {
+                  VStack(alignment: .leading, spacing: 2) {
+                      Text(label)
+                          .font(.system(size: 9, weight: .bold))
+                          .foregroundColor(color.opacity(0.75))
+                      Text(value)
+                          .font(.caption.bold())
+                          .foregroundColor(color)
+                          .lineLimit(1)
+                          .minimumScaleFactor(0.75)
+                  }
+                  .frame(maxWidth: .infinity, alignment: .leading)
+                  .padding(.horizontal, 8)
+                  .padding(.vertical, 5)
+                  .background(bg)
+                  .cornerRadius(7)
               }
           }
 
@@ -2722,17 +3645,40 @@ workflows:
           }
 
           struct ChatMessage: Identifiable {
-              let id = UUID()
+              let id: UUID
               let isUser: Bool
               let text: String
               let viTranslation: String?
               let suggestion: String?
+              let correctedEn: String?
+              let naturalEn: String?
+
+              init(
+                  id: UUID = UUID(),
+                  isUser: Bool,
+                  text: String,
+                  viTranslation: String?,
+                  suggestion: String?,
+                  correctedEn: String? = nil,
+                  naturalEn: String? = nil
+              ) {
+                  self.id = id
+                  self.isUser = isUser
+                  self.text = text
+                  self.viTranslation = viTranslation
+                  self.suggestion = suggestion
+                  self.correctedEn = correctedEn
+                  self.naturalEn = naturalEn
+              }
           }
 
           struct GeminiTutorPayload: Decodable {
               let reply_en: String
               let reply_vi: String
               let next_hint_en: String
+              let corrected_en: String?
+              let natural_en: String?
+              let mistake_note_vi: String?
           }
 
           struct AIChatCoachView: View {
@@ -2740,20 +3686,22 @@ workflows:
               @Binding var showSettings: Bool
               @StateObject private var speaker = SpeechSpeaker.shared
               @StateObject private var voice = VoiceInputManager()
+              @StateObject private var coachChecker = PronunciationChecker()
+              @State private var activeCorrectionMsgID: UUID? = nil
+              @State private var hasLoadedHistory: Bool = false
 
-              @State private var messages: [ChatMessage] = [
-                  ChatMessage(
-                      isUser: false,
-                      text: "Hello! I am your English partner. How are you today?",
-                      viTranslation: "Xin chào! Mình là bạn luyện tiếng Anh của bạn. Hôm nay bạn thế nào?",
-                      suggestion: "I am fine, thank you. How are you?"
-                  )
-              ]
+              @State private var messages: [ChatMessage] = []
               @State private var inputText: String = ""
               @State private var scenario: String = "Giao tiếp hằng ngày"
               @State private var beginnerMode: Bool = true
               @State private var isLoading: Bool = false
               @State private var errorNotice: String? = nil
+              @State private var lastPromptText: String? = nil
+              @State private var activeTask: URLSessionDataTask? = nil
+              @State private var activeSessionID: UUID = UUID()
+              @State private var showProfileSheet: Bool = false
+              @State private var showDrillSheet: Bool = false
+              @State private var showReportSheet: Bool = false
               @FocusState private var isInputFocused: Bool
 
               private let scenarios = [
@@ -2773,10 +3721,74 @@ workflows:
                               }
                               .pickerStyle(.menu)
 
-                              Toggle("Chế độ Mất gốc (Câu ngắn 5–8 từ + Sửa lỗi)", isOn: $beginnerMode)
-                                  .font(.caption.bold())
-                                  .foregroundColor(pal.ink)
-                                  .tint(pal.green)
+                              HStack(spacing: 8) {
+                                  let lvl = store.effectiveLearnerLevel()
+                                  Button {
+                                      showProfileSheet = true
+                                  } label: {
+                                      Label("Trình độ: \(lvl.level.shortLabel)", systemImage: "person.crop.circle.badge.checkmark")
+                                          .font(.caption2.bold())
+                                          .padding(.horizontal, 8)
+                                          .padding(.vertical, 5)
+                                          .background(pal.cardSub)
+                                          .foregroundColor(pal.ink)
+                                          .cornerRadius(8)
+                                  }
+                                  .buttonStyle(.plain)
+
+                                  Spacer()
+
+                                  Toggle("Mất gốc", isOn: $beginnerMode)
+                                      .labelsHidden()
+                                      .tint(pal.green)
+                                  Text("Dễ")
+                                      .font(.caption2.bold())
+                                      .foregroundColor(pal.muted)
+                              }
+
+                              ScrollView(.horizontal, showsIndicators: false) {
+                                  HStack(spacing: 8) {
+                                      Button {
+                                          requestDailyCoaching()
+                                      } label: {
+                                          Label("Hôm nay học gì?", systemImage: "sparkles")
+                                              .font(.caption2.bold())
+                                              .padding(.horizontal, 10)
+                                              .padding(.vertical, 6)
+                                              .background(pal.accent.opacity(0.16))
+                                              .foregroundColor(pal.accent)
+                                              .cornerRadius(8)
+                                      }
+                                      .buttonStyle(.plain)
+                                      .disabled(isLoading)
+
+                                      Button {
+                                          showDrillSheet = true
+                                      } label: {
+                                          Label("Luyện lỗi sai", systemImage: "bolt.fill")
+                                              .font(.caption2.bold())
+                                              .padding(.horizontal, 10)
+                                              .padding(.vertical, 6)
+                                              .background(pal.green.opacity(0.15))
+                                              .foregroundColor(pal.green)
+                                              .cornerRadius(8)
+                                      }
+                                      .buttonStyle(.plain)
+
+                                      Button {
+                                          showReportSheet = true
+                                      } label: {
+                                          Label("Báo cáo ngày", systemImage: "chart.bar.fill")
+                                              .font(.caption2.bold())
+                                              .padding(.horizontal, 10)
+                                              .padding(.vertical, 6)
+                                              .background(pal.cardSub)
+                                              .foregroundColor(pal.ink)
+                                              .cornerRadius(8)
+                                      }
+                                      .buttonStyle(.plain)
+                                  }
+                              }
                           }
                           .padding(.horizontal)
                           .padding(.vertical, 6)
@@ -2819,12 +3831,22 @@ workflows:
                           }
 
                           if let err = errorNotice ?? voice.errorMessage {
-                              Text(err)
-                                  .font(.caption)
-                                  .foregroundColor(.red)
-                                  .padding(.horizontal)
-                                  .padding(.vertical, 4)
-                                  .background(pal.bg)
+                              HStack(spacing: 8) {
+                                  Text(err)
+                                      .font(.caption)
+                                      .foregroundColor(.red)
+                                  Spacer()
+                                  if let retryText = lastPromptText, !isLoading {
+                                      Button("Thử lại") {
+                                          sendMessage(retryText, appendUserBubble: false)
+                                      }
+                                      .font(.caption.bold())
+                                      .foregroundColor(pal.accent)
+                                  }
+                              }
+                              .padding(.horizontal)
+                              .padding(.vertical, 4)
+                              .background(pal.bg)
                           }
 
                           if voice.isRecording {
@@ -2927,12 +3949,50 @@ workflows:
                               }
                           }
                       }
+                      .onAppear {
+                          loadAndAutoGreetIfNeeded()
+                      }
+                      .onChange(of: messages.count) { _, _ in
+                          let saved = messages.map {
+                              SavedChatMessage(
+                                  id: $0.id,
+                                  isUser: $0.isUser,
+                                  text: $0.text,
+                                  viTranslation: $0.viTranslation,
+                                  suggestion: $0.suggestion,
+                                  correctedEn: $0.correctedEn,
+                                  naturalEn: $0.naturalEn
+                              )
+                          }
+                          store.saveAIChatMessages(saved)
+                      }
                       .onDisappear {
                           isInputFocused = false
+                          activeTask?.cancel()
+                          activeTask = nil
+                          isLoading = false
                           speaker.stop()
                           if voice.isRecording {
                               voice.stopAndCommit()
                           }
+                          if coachChecker.isRecording {
+                              coachChecker.stopAndEvaluate()
+                          }
+                      }
+                      .sheet(isPresented: $showProfileSheet) {
+                          LearnerProfileSheet()
+                              .environmentObject(store)
+                              .preferredColorScheme(store.selectedTheme.colorScheme)
+                      }
+                      .sheet(isPresented: $showDrillSheet) {
+                          ErrorDrillSheet()
+                              .environmentObject(store)
+                              .preferredColorScheme(store.selectedTheme.colorScheme)
+                      }
+                      .sheet(isPresented: $showReportSheet) {
+                          DailyReportSheet()
+                              .environmentObject(store)
+                              .preferredColorScheme(store.selectedTheme.colorScheme)
                       }
                   }
               }
@@ -2950,6 +4010,61 @@ workflows:
                               Text(vi)
                                   .font(.caption)
                                   .foregroundColor(msg.isUser ? .white.opacity(0.85) : pal.muted)
+                          }
+
+                          if !msg.isUser, let corrected = msg.correctedEn, !corrected.isEmpty {
+                              VStack(alignment: .leading, spacing: 4) {
+                                  HStack(spacing: 6) {
+                                      Text("Sửa chuẩn:")
+                                          .font(.caption2.bold())
+                                          .foregroundColor(pal.green)
+                                      Spacer()
+                                      Button {
+                                          speaker.speak(corrected, rate: SpeechSpeaker.slowRate)
+                                      } label: {
+                                          Image(systemName: "speaker.wave.2.fill")
+                                              .font(.caption2)
+                                              .foregroundColor(pal.accent)
+                                      }
+                                      Button {
+                                          activeCorrectionMsgID = msg.id
+                                          coachChecker.startRecording(targetWord: corrected)
+                                      } label: {
+                                          let isRec = coachChecker.isRecording && activeCorrectionMsgID == msg.id
+                                          Label(isRec ? "Chấm" : "Nói lại", systemImage: isRec ? "stop.circle.fill" : "mic.fill")
+                                              .font(.caption2.bold())
+                                              .foregroundColor(isRec ? .red : pal.green)
+                                      }
+                                  }
+                                  Text(corrected)
+                                      .font(.caption.bold())
+                                      .foregroundColor(pal.ink)
+
+                                  if let natural = msg.naturalEn, !natural.isEmpty {
+                                      HStack(spacing: 6) {
+                                          Text("Tự nhiên hơn: \(natural)")
+                                              .font(.caption2)
+                                              .foregroundColor(pal.muted)
+                                          Spacer()
+                                          Button {
+                                              speaker.speak(natural, rate: SpeechSpeaker.normalRate)
+                                          } label: {
+                                              Image(systemName: "speaker.wave.2")
+                                                  .font(.caption2)
+                                                  .foregroundColor(pal.accent)
+                                          }
+                                      }
+                                  }
+
+                                  if activeCorrectionMsgID == msg.id && !coachChecker.feedbackMessage.isEmpty {
+                                      Text(coachChecker.feedbackMessage)
+                                          .font(.caption2)
+                                          .foregroundColor(pal.ink)
+                                  }
+                              }
+                              .padding(8)
+                              .background(pal.cardSub)
+                              .cornerRadius(8)
                           }
 
                           if !msg.isUser {
@@ -2980,7 +4095,161 @@ workflows:
                   }
               }
 
+              private func loadAndAutoGreetIfNeeded() {
+                  if !hasLoadedHistory {
+                      hasLoadedHistory = true
+                      if !store.savedAIChat.isEmpty {
+                          messages = store.savedAIChat.map {
+                              ChatMessage(
+                                  id: $0.id,
+                                  isUser: $0.isUser,
+                                  text: $0.text,
+                                  viTranslation: $0.viTranslation,
+                                  suggestion: $0.suggestion,
+                                  correctedEn: $0.correctedEn,
+                                  naturalEn: $0.naturalEn
+                              )
+                          }
+                      }
+                  }
+
+                  if store.shouldAutoGreetAIToday() || messages.isEmpty {
+                      store.markAIGreetedToday()
+                      let plan = store.dailyStudyPlan()
+                      if let firstWeak = plan.weakWords.first {
+                          let weakNames = plan.weakWords.prefix(3).map { "\($0.word) (\($0.vi))" }.joined(separator: ", ")
+                          let msg = ChatMessage(
+                              isUser: false,
+                              text: "Welcome back! Can you make a short sentence with '\(firstWeak.word)'?",
+                              viTranslation: "Chào ngày mới! Bạn đang có từ hay quên: \(weakNames). Hôm nay thử đặt 1 câu ngắn với '\(firstWeak.word)' xem sao nhé!",
+                              suggestion: "We need \(firstWeak.word.lowercased()) today."
+                          )
+                          messages.append(msg)
+                      } else {
+                          let msg = ChatMessage(
+                              isUser: false,
+                              text: "Good day! How was your practice today?",
+                              viTranslation: "Chào bạn! Gợi ý hôm nay: \(plan.headline). Bạn muốn nói thử 1 câu tiếng Anh hay bấm 'Hôm nay học gì?'?",
+                              suggestion: "I am ready to practice English today."
+                          )
+                          messages.append(msg)
+                      }
+                  }
+              }
+
+              private func requestDailyCoaching() {
+                  isInputFocused = false
+                  errorNotice = nil
+                  let plan = store.dailyStudyPlan()
+                  messages.append(ChatMessage(
+                      isUser: true,
+                      text: "Hôm nay tôi nên học gì?",
+                      viTranslation: nil,
+                      suggestion: nil
+                  ))
+
+                  let apiKey = store.geminiAPIKey
+                  guard !apiKey.isEmpty else {
+                      let offlineMsg = ChatMessage(
+                          isUser: false,
+                          text: "Today, let's review your words and practice one short sentence!",
+                          viTranslation: "Lộ trình gợi ý hôm nay cho bạn:\n1. \(plan.vocabTask)\n2. \(plan.grammarTask)\n3. \(plan.speakingTask)\n\n(Mẹo: Nhập Gemini API Key trong ⚙️ Cài đặt để AI hỏi đáp theo từng từ bạn đang học.)",
+                          suggestion: "I am ready to review my words today."
+                      )
+                      messages.append(offlineMsg)
+                      speaker.speak(offlineMsg.text, rate: SpeechSpeaker.normalRate)
+                      return
+                  }
+
+                  activeTask?.cancel()
+                  let reqSession = activeSessionID
+                  isLoading = true
+                  let prompt = """
+                  You are a warm, practical English tutor for a Vietnamese beginner ("mất gốc").
+                  \(plan.aiContextPrompt)
+                  Task:
+                  1. In reply_vi: Give a clear, encouraging 3-bullet Vietnamese study plan for TODAY using their exact lesson/SRS numbers and today's grammar focus.
+                  2. In reply_en: Ask 1 very simple, friendly warm-up English question (5-8 words) using one of their sample words today.
+                  3. In next_hint_en: Provide 1 simple sample English answer (5-8 words) the learner can say back.
+                  Respond in JSON matching the schema.
+                  """
+
+                  guard let url = URL(string: "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent") else {
+                      isLoading = false
+                      return
+                  }
+
+                  var req = URLRequest(url: url)
+                  req.httpMethod = "POST"
+                  req.timeoutInterval = 20
+                  req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                  req.setValue(apiKey, forHTTPHeaderField: "x-goog-api-key")
+
+                  let body: [String: Any] = [
+                      "contents": [["parts": [["text": prompt]]]],
+                      "generationConfig": [
+                          "maxOutputTokens": 320,
+                          "responseMimeType": "application/json",
+                          "responseSchema": [
+                              "type": "OBJECT",
+                              "properties": [
+                                  "reply_en": ["type": "STRING"],
+                                  "reply_vi": ["type": "STRING"],
+                                  "next_hint_en": ["type": "STRING"],
+                                  "corrected_en": ["type": "STRING"],
+                                  "natural_en": ["type": "STRING"],
+                                  "mistake_note_vi": ["type": "STRING"]
+                              ],
+                              "required": ["reply_en", "reply_vi", "next_hint_en"]
+                          ]
+                      ]
+                  ]
+                  req.httpBody = try? JSONSerialization.data(withJSONObject: body)
+
+                  let task = URLSession.shared.dataTask(with: req) { data, _, error in
+                      DispatchQueue.main.async {
+                          guard reqSession == self.activeSessionID else { return }
+                          self.isLoading = false
+                          self.activeTask = nil
+                          if let error = error {
+                              self.errorNotice = "Lỗi kết nối: \(error.localizedDescription)"
+                              return
+                          }
+                          guard let data = data,
+                                let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                                let candidates = root["candidates"] as? [[String: Any]],
+                                let content = candidates.first?["content"] as? [String: Any],
+                                let parts = content["parts"] as? [[String: Any]],
+                                let text = parts.first?["text"] as? String,
+                                let jsonData = text.data(using: .utf8),
+                                let payload = try? JSONDecoder().decode(GeminiTutorPayload.self, from: jsonData) else {
+                              self.errorNotice = "AI không phản hồi đúng định dạng. Vui lòng thử lại."
+                              return
+                          }
+                          if let mNote = payload.mistake_note_vi, !mNote.isEmpty {
+                              self.store.recordAICoachMistake(mNote)
+                          }
+                          self.messages.append(ChatMessage(
+                              isUser: false,
+                              text: payload.reply_en,
+                              viTranslation: payload.reply_vi,
+                              suggestion: payload.next_hint_en,
+                              correctedEn: payload.corrected_en,
+                              naturalEn: payload.natural_en
+                          ))
+                          self.speaker.speak(payload.reply_en, rate: SpeechSpeaker.normalRate)
+                      }
+                  }
+                  activeTask = task
+                  task.resume()
+              }
+
               private func resetConversation() {
+                  activeTask?.cancel()
+                  activeTask = nil
+                  activeSessionID = UUID()
+                  isLoading = false
+                  lastPromptText = nil
                   isInputFocused = false
                   speaker.stop()
                   if voice.isRecording {
@@ -3023,7 +4292,7 @@ workflows:
                   messages = [opening]
               }
 
-              private func sendMessage(_ raw: String) {
+              private func sendMessage(_ raw: String, appendUserBubble: Bool = true) {
                   let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
                   guard !trimmed.isEmpty else { return }
                   let apiKey = store.geminiAPIKey
@@ -3031,17 +4300,26 @@ workflows:
                       errorNotice = "Vui lòng bấm biểu tượng bánh răng ⚙️ góc trên để nhập Gemini API Key trước nhé."
                       return
                   }
-                  inputText = ""
+                  if appendUserBubble {
+                      inputText = ""
+                      messages.append(ChatMessage(isUser: true, text: trimmed, viTranslation: nil, suggestion: nil))
+                      store.incrementSpeakingTurns()
+                  }
+                  lastPromptText = trimmed
                   errorNotice = nil
-                  messages.append(ChatMessage(isUser: true, text: trimmed, viTranslation: nil, suggestion: nil))
 
+                  activeTask?.cancel()
+                  let reqSession = activeSessionID
                   isLoading = true
                   let historyText = messages.suffix(6).map { ($0.isUser ? "User: " : "Tutor: ") + $0.text }.joined(separator: "\n")
+                  let effectiveLvl = store.effectiveLearnerLevel().level
                   let levelRule = beginnerMode
-                      ? "Learner is a COMPLETE BEGINNER. Reply in 1 very short sentence (5-8 simple words). If user made a grammar/word mistake, put a brief 1-line Vietnamese correction inside reply_vi before translating."
-                      : "Keep reply natural, concise (1-2 short sentences)."
+                      ? "\(effectiveLvl.teachingRule) Keep reply extra short (5-8 simple words). Always check the user's latest English sentence: if they made any grammar/word mistake, provide corrected_en (exact fixed sentence), natural_en (concise native version), and a short Vietnamese mistake_note_vi (under 10 words); if already perfect, leave those 3 empty."
+                      : "\(effectiveLvl.teachingRule) Provide corrected_en, natural_en, and mistake_note_vi only if user made a mistake or could sound much more natural; otherwise leave them empty."
+                  let planContext = store.dailyStudyPlan().aiContextPrompt
                   let prompt = """
                   You are a friendly English tutor. Scenario: \(scenario).
+                  Learner context: \(planContext)
                   \(levelRule)
                   Conversation:
                   \(historyText)
@@ -3069,7 +4347,10 @@ workflows:
                               "properties": [
                                   "reply_en": ["type": "STRING"],
                                   "reply_vi": ["type": "STRING"],
-                                  "next_hint_en": ["type": "STRING"]
+                                  "next_hint_en": ["type": "STRING"],
+                                  "corrected_en": ["type": "STRING"],
+                                  "natural_en": ["type": "STRING"],
+                                  "mistake_note_vi": ["type": "STRING"]
                               ],
                               "required": ["reply_en", "reply_vi", "next_hint_en"]
                           ],
@@ -3114,7 +4395,466 @@ workflows:
                           self.messages.append(bot)
                           self.speaker.speak(payload.reply_en, rate: SpeechSpeaker.normalRate)
                       }
+                  }
+                  activeTask = task
+                  task.resume()
+              }
+          }
+
+
+          struct LearnerProfileSheet: View {
+              @EnvironmentObject var store: WordStore
+              @Environment(\.dismiss) var dismiss
+
+              var body: some View {
+                  let pal = store.palette
+                  let lvlInfo = store.effectiveLearnerLevel()
+                  NavigationStack {
+                      List {
+                          Section(
+                              header: Text("Trình độ AI đang áp dụng"),
+                              footer: Text("Mặc định AI tự nâng cấp độ khi bạn thuộc nhiều từ và làm đúng cao. Bạn có thể tự chọn cấp độ phù hợp bất kỳ lúc nào.")
+                          ) {
+                              Picker("Chế độ cấp độ", selection: Binding(
+                                  get: { store.learnerProfile.manualLevel },
+                                  set: { store.setManualLevel($0) }
+                              )) {
+                                  Text("Tự động (\(lvlInfo.level.shortLabel))").tag(Optional<LearnerLevel>.none)
+                                  ForEach(LearnerLevel.allCases, id: \.self) { lvl in
+                                      Text(lvl.title).tag(Optional(lvl))
+                                  }
+                              }
+                              .listRowBackground(pal.card)
+                          }
+
+                          Section("Từ hay quên cần ưu tiên (\(store.weakWords(limit: 8).count))") {
+                              let weak = store.weakWords(limit: 8)
+                              if weak.isEmpty {
+                                  Text("Chưa có từ nào bị lặp quên nhiều lần.")
+                                      .font(.caption)
+                                      .foregroundColor(pal.muted)
+                                      .listRowBackground(pal.card)
+                              } else {
+                                  ForEach(weak) { w in
+                                      HStack {
+                                          VStack(alignment: .leading, spacing: 2) {
+                                              Text(w.word).font(.subheadline.bold()).foregroundColor(pal.ink)
+                                              Text(w.vi).font(.caption).foregroundColor(pal.green)
+                                          }
+                                          Spacer()
+                                          let lapses = store.reviewState(for: w.id)?.lapses ?? 0
+                                          Text("Quên \(lapses) lần")
+                                              .font(.caption2.bold())
+                                              .foregroundColor(.orange)
+                                      }
+                                      .listRowBackground(pal.card)
+                                  }
+                              }
+                          }
+
+                          Section("Lỗi cá nhân AI đang ghi nhớ (\(store.learnerProfile.mistakes.count))") {
+                              if store.learnerProfile.mistakes.isEmpty {
+                                  Text("Chưa ghi nhận lỗi lặp lại nào.")
+                                      .font(.caption)
+                                      .foregroundColor(pal.muted)
+                                      .listRowBackground(pal.card)
+                              } else {
+                                  ForEach(store.learnerProfile.mistakes) { m in
+                                      HStack {
+                                          VStack(alignment: .leading, spacing: 3) {
+                                              Text(m.pattern)
+                                                  .font(.caption.bold())
+                                                  .foregroundColor(pal.ink)
+                                              Text("\(m.category) • Lặp \(m.count) lần • \(m.isResolved ? "Đã khắc phục" : "Đang ưu tiên ôn")")
+                                                  .font(.caption2)
+                                                  .foregroundColor(m.isResolved ? pal.green : pal.accent)
+                                          }
+                                          Spacer()
+                                          Button {
+                                              store.deleteMistake(id: m.id)
+                                          } label: {
+                                              Image(systemName: "trash")
+                                                  .font(.caption)
+                                                  .foregroundColor(.red)
+                                          }
+                                          .buttonStyle(.plain)
+                                      }
+                                      .listRowBackground(pal.card)
+                                  }
+                              }
+                          }
+
+                          if !store.learnerProfile.mistakes.isEmpty || store.learnerProfile.manualLevel != nil {
+                              Section {
+                                  Button("Xóa toàn bộ trí nhớ cá nhân AI", role: .destructive) {
+                                      store.clearLearnerProfile()
+                                  }
+                                  .listRowBackground(pal.card)
+                              }
+                          }
+                      }
+                      .scrollContentBackground(.hidden)
+                      .background(pal.bg)
+                      .navigationTitle("Hồ sơ Trí nhớ AI")
+                      .navigationBarTitleDisplayMode(.inline)
+                      .toolbar {
+                          ToolbarItem(placement: .topBarTrailing) {
+                              Button("Đóng") { dismiss() }
+                          }
+                      }
+                  }
+              }
+          }
+
+          struct MistakeDrillQuestion: Identifiable, Decodable {
+              var id = UUID()
+              let prompt: String
+              let options: [String]
+              let answer: String
+              let explanation_vi: String
+              let example_en: String
+
+              enum CodingKeys: String, CodingKey {
+                  case prompt, options, answer, explanation_vi, example_en
+              }
+          }
+
+          struct MistakeDrillPayload: Decodable {
+              let questions: [MistakeDrillQuestion]
+          }
+
+          struct ErrorDrillSheet: View {
+              @EnvironmentObject var store: WordStore
+              @Environment(\.dismiss) var dismiss
+              @StateObject private var speaker = SpeechSpeaker.shared
+
+              @State private var questions: [MistakeDrillQuestion] = []
+              @State private var currentIndex: Int = 0
+              @State private var selectedOption: String? = nil
+              @State private var score: Int = 0
+              @State private var isLoading: Bool = false
+              @State private var statusText: String = ""
+
+              var body: some View {
+                  let pal = store.palette
+                  NavigationStack {
+                      VStack(spacing: 14) {
+                          if isLoading {
+                              Spacer()
+                              ProgressView("AI đang tạo bài tập từ lỗi sai của bạn...")
+                                  .foregroundColor(pal.ink)
+                              Spacer()
+                          } else if questions.isEmpty {
+                              Spacer()
+                              Text("Chưa tạo được bài tập.")
+                                  .foregroundColor(pal.muted)
+                              Spacer()
+                          } else {
+                              let q = questions[min(currentIndex, questions.count - 1)]
+                              ScrollView {
+                                  VStack(alignment: .leading, spacing: 12) {
+                                      HStack {
+                                          Text("Câu \(currentIndex + 1)/\(questions.count)")
+                                              .font(.caption.bold())
+                                              .foregroundColor(pal.muted)
+                                          Spacer()
+                                          Text("Đúng: \(score)/\(questions.count)")
+                                              .font(.caption.bold())
+                                              .foregroundColor(pal.green)
+                                      }
+
+                                      if !statusText.isEmpty {
+                                          Text(statusText)
+                                              .font(.caption2)
+                                              .foregroundColor(pal.accent)
+                                      }
+
+                                      Text(q.prompt)
+                                          .font(.headline)
+                                          .foregroundColor(pal.ink)
+
+                                      ForEach(q.options, id: \.self) { opt in
+                                          let isPicked = selectedOption == opt
+                                          let isRight = opt == q.answer
+                                          let bg: Color = {
+                                              guard selectedOption != nil else { return pal.card }
+                                              if isRight { return pal.green.opacity(0.2) }
+                                              if isPicked { return Color.red.opacity(0.2) }
+                                              return pal.card
+                                          }()
+                                          Button {
+                                              guard selectedOption == nil else { return }
+                                              selectedOption = opt
+                                              if isRight { score += 1 }
+                                              if let firstMistake = store.prioritizedActiveMistakes(limit: 1).first {
+                                                  store.markMistakePracticed(id: firstMistake.id, correct: isRight)
+                                              }
+                                          } label: {
+                                              HStack {
+                                                  Text(opt)
+                                                      .font(.subheadline.bold())
+                                                      .foregroundColor(pal.ink)
+                                                  Spacer()
+                                                  if selectedOption != nil && isRight {
+                                                      Image(systemName: "checkmark.circle.fill").foregroundColor(pal.green)
+                                                  } else if selectedOption != nil && isPicked {
+                                                      Image(systemName: "xmark.circle.fill").foregroundColor(.red)
+                                                  }
+                                              }
+                                              .padding(12)
+                                              .background(bg)
+                                              .overlay(RoundedRectangle(cornerRadius: 10).stroke(pal.border, lineWidth: 1))
+                                              .cornerRadius(10)
+                                          }
+                                          .buttonStyle(.plain)
+                                      }
+
+                                      if selectedOption != nil {
+                                          VStack(alignment: .leading, spacing: 6) {
+                                              Text(q.explanation_vi)
+                                                  .font(.caption)
+                                                  .foregroundColor(pal.ink)
+                                              HStack {
+                                                  Text("Mẫu: \(q.example_en)")
+                                                      .font(.caption.bold())
+                                                      .foregroundColor(pal.green)
+                                                  Spacer()
+                                                  Button {
+                                                      speaker.speak(q.example_en, rate: SpeechSpeaker.normalRate)
+                                                  } label: {
+                                                      Image(systemName: "speaker.wave.2.fill")
+                                                          .foregroundColor(pal.accent)
+                                                  }
+                                              }
+                                          }
+                                          .padding(10)
+                                          .background(pal.cardSub)
+                                          .cornerRadius(10)
+
+                                          Button {
+                                              if currentIndex + 1 < questions.count {
+                                                  currentIndex += 1
+                                                  selectedOption = nil
+                                              } else {
+                                                  dismiss()
+                                              }
+                                          } label: {
+                                              Text(currentIndex + 1 < questions.count ? "Câu tiếp theo →" : "Hoàn thành (\(score)/\(questions.count))")
+                                                  .font(.subheadline.bold())
+                                                  .frame(maxWidth: .infinity)
+                                                  .padding(.vertical, 12)
+                                                  .background(pal.accent)
+                                                  .foregroundColor(.white)
+                                                  .cornerRadius(10)
+                                                  .contentShape(Rectangle())
+                                          }
+                                          .buttonStyle(.plain)
+                                      }
+                                  }
+                                  .padding()
+                              }
+                          }
+                      }
+                      .background(pal.bg.ignoresSafeArea())
+                      .navigationTitle("Luyện từ lỗi sai")
+                      .navigationBarTitleDisplayMode(.inline)
+                      .toolbar {
+                          ToolbarItem(placement: .topBarTrailing) {
+                              Button("Đóng") { dismiss() }
+                          }
+                      }
+                      .onAppear {
+                          loadDrills()
+                      }
+                      .onDisappear {
+                          speaker.stop()
+                      }
+                  }
+              }
+
+              private func loadDrills() {
+                  let mistakes = store.prioritizedActiveMistakes(limit: 4)
+                  let weak = store.weakWords(limit: 4)
+                  let apiKey = store.geminiAPIKey
+
+                  guard !apiKey.isEmpty, (!mistakes.isEmpty || !weak.isEmpty) else {
+                      buildOfflineDrills(mistakes: mistakes, weak: weak)
+                      return
+                  }
+
+                  isLoading = true
+                  let mistakeList = mistakes.map { $0.pattern }.joined(separator: "; ")
+                  let weakList = weak.map { "\($0.word) (\($0.vi))" }.joined(separator: ", ")
+                  let prompt = """
+                  Create 3 short English multiple-choice correction drills for a Vietnamese beginner.
+                  Target mistakes: [\(mistakeList)].
+                  Weak words: [\(weakList)].
+                  Each question must have: prompt (in Vietnamese/English), 3 concise options, exact answer matching one option, explanation_vi (short Vietnamese explanation), and example_en (short natural English sentence).
+                  Return JSON matching schema.
+                  """
+
+                  guard let url = URL(string: "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent") else {
+                      buildOfflineDrills(mistakes: mistakes, weak: weak)
+                      return
+                  }
+
+                  var req = URLRequest(url: url)
+                  req.httpMethod = "POST"
+                  req.timeoutInterval = 20
+                  req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                  req.setValue(apiKey, forHTTPHeaderField: "x-goog-api-key")
+                  let body: [String: Any] = [
+                      "contents": [["parts": [["text": prompt]]]],
+                      "generationConfig": [
+                          "maxOutputTokens": 600,
+                          "responseMimeType": "application/json",
+                          "responseSchema": [
+                              "type": "OBJECT",
+                              "properties": [
+                                  "questions": [
+                                      "type": "ARRAY",
+                                      "items": [
+                                          "type": "OBJECT",
+                                          "properties": [
+                                              "prompt": ["type": "STRING"],
+                                              "options": ["type": "ARRAY", "items": ["type": "STRING"]],
+                                              "answer": ["type": "STRING"],
+                                              "explanation_vi": ["type": "STRING"],
+                                              "example_en": ["type": "STRING"]
+                                          ],
+                                          "required": ["prompt", "options", "answer", "explanation_vi", "example_en"]
+                                      ]
+                                  ]
+                              ],
+                              "required": ["questions"]
+                          ]
+                      ]
+                  ]
+                  req.httpBody = try? JSONSerialization.data(withJSONObject: body)
+
+                  URLSession.shared.dataTask(with: req) { data, _, _ in
+                      DispatchQueue.main.async {
+                          self.isLoading = false
+                          if let data = data,
+                             let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                             let candidates = root["candidates"] as? [[String: Any]],
+                             let content = candidates.first?["content"] as? [String: Any],
+                             let parts = content["parts"] as? [[String: Any]],
+                             let rawText = parts.first?["text"] as? String,
+                             let jsonData = rawText.data(using: .utf8),
+                             let payload = try? JSONDecoder().decode(MistakeDrillPayload.self, from: jsonData),
+                             !payload.questions.isEmpty {
+                              self.questions = payload.questions
+                              self.statusText = "Bài tập được AI tạo riêng từ lỗi sai của bạn."
+                          } else {
+                              self.buildOfflineDrills(mistakes: mistakes, weak: weak)
+                          }
+                      }
                   }.resume()
+              }
+
+              private func buildOfflineDrills(mistakes: [MistakeRecord], weak: [WordItem]) {
+                  isLoading = false
+                  statusText = "Bài tập nền tảng (chế độ Offline)"
+                  var list: [MistakeDrillQuestion] = []
+                  if let w = weak.first {
+                      list.append(MistakeDrillQuestion(
+                          prompt: "Ôn lại từ hay quên: '\(w.word)' nghĩa là gì?",
+                          options: [w.vi, "Hợp đồng mới", "Thời gian nghỉ"].shuffled(),
+                          answer: w.vi,
+                          explanation_vi: "'\(w.word)' (\(w.ipa)) có nghĩa là '\(w.vi)'.",
+                          example_en: w.ex
+                      ))
+                  }
+                  list.append(MistakeDrillQuestion(
+                      prompt: "Chọn câu đúng thì Quá khứ: 'Hôm qua tôi đã gửi báo giá'",
+                      options: ["I sent the quote yesterday.", "I send the quote yesterday.", "I am send the quote."],
+                      answer: "I sent the quote yesterday.",
+                      explanation_vi: "Quá khứ của 'send' là 'sent' (bất quy tắc).",
+                      example_en: "I sent the quote yesterday."
+                  ))
+                  list.append(MistakeDrillQuestion(
+                      prompt: "Chọn câu đúng với ngôi He/She: 'Anh ấy làm việc lúc 8 giờ'",
+                      options: ["He work at 8 AM.", "He works at 8 AM.", "He working at 8 AM."],
+                      answer: "He works at 8 AM.",
+                      explanation_vi: "Ngôi He/She/It ở hiện tại đơn phải thêm -s vào sau động từ.",
+                      example_en: "He works at 8 AM."
+                  ))
+                  questions = list
+              }
+          }
+
+          struct DailyReportSheet: View {
+              @EnvironmentObject var store: WordStore
+              @Environment(\.dismiss) var dismiss
+
+              var body: some View {
+                  let pal = store.palette
+                  let m = store.dailyReportMetrics()
+                  let plan = store.dailyStudyPlan()
+                  NavigationStack {
+                      List {
+                          Section("Số liệu thực tế hôm nay") {
+                              reportRow(title: "Trình độ hiện tại", value: "\(m.level.shortLabel)\(m.isAutoLevel ? " (Tự động)" : " (Tự chọn)")", pal: pal)
+                              reportRow(title: "Từ đã thuộc tích lũy", value: "\(m.masteredCount) / \(m.totalWordsCount)", pal: pal)
+                              reportRow(title: "Học mới + Ôn hôm nay", value: "\(m.todayNewCount + m.todayReviewCount) / \(m.dailyTarget) từ", pal: pal)
+                              reportRow(title: "Lượt nói với Gia sư AI hôm nay", value: "\(m.speakingTurnsToday) lượt", pal: pal)
+                              reportRow(title: "Từ cần ôn SRS hiện tại", value: "\(m.dueSRSCount) từ", pal: pal)
+                              reportRow(title: "Chuỗi học liên tục", value: "\(m.streakCount) ngày", pal: pal)
+                          }
+
+                          Section("Từ hay quên & Lỗi cần chú ý") {
+                              if m.weakWords.isEmpty && m.activeMistakes.isEmpty {
+                                  Text("Hôm nay bạn chưa ghi nhận điểm yếu nào nổi bật. Tiếp tục giữ nhịp nhé!")
+                                      .font(.caption)
+                                      .foregroundColor(pal.green)
+                                      .listRowBackground(pal.card)
+                              } else {
+                                  if !m.weakWords.isEmpty {
+                                      Text("Từ hay quên: " + m.weakWords.map { $0.word }.joined(separator: ", "))
+                                          .font(.caption.bold())
+                                          .foregroundColor(pal.ink)
+                                          .listRowBackground(pal.card)
+                                  }
+                                  ForEach(m.activeMistakes) { err in
+                                      Text("• \(err.pattern) (lặp \(err.count) lần)")
+                                          .font(.caption)
+                                          .foregroundColor(pal.accent)
+                                          .listRowBackground(pal.card)
+                                  }
+                              }
+                          }
+
+                          Section("Đề xuất bước tiếp theo") {
+                              VStack(alignment: .leading, spacing: 5) {
+                                  Text("1. Từ vựng: \(plan.vocabTask)")
+                                  Text("2. Ngữ pháp: \(plan.grammarTask)")
+                                  Text("3. Giao tiếp: \(plan.speakingTask)")
+                              }
+                              .font(.caption)
+                              .foregroundColor(pal.muted)
+                              .listRowBackground(pal.card)
+                          }
+                      }
+                      .scrollContentBackground(.hidden)
+                      .background(pal.bg)
+                      .navigationTitle("Báo cáo học tập")
+                      .navigationBarTitleDisplayMode(.inline)
+                      .toolbar {
+                          ToolbarItem(placement: .topBarTrailing) {
+                              Button("Đóng") { dismiss() }
+                          }
+                      }
+                  }
+              }
+
+              private func reportRow(title: String, value: String, pal: ThemePalette) -> some View {
+                  HStack {
+                      Text(title).font(.caption).foregroundColor(pal.muted)
+                      Spacer()
+                      Text(value).font(.caption.bold()).foregroundColor(pal.ink)
+                  }
+                  .listRowBackground(pal.card)
               }
           }
 
@@ -3676,6 +5416,7 @@ workflows:
 
           struct SettingsView: View {
               @EnvironmentObject var store: WordStore
+              @ObservedObject var reminderManager: StudyReminderManager
               @Environment(\.dismiss) var dismiss
               @State private var apiKeyInput: String = ""
               @State private var savedBanner: Bool = false
@@ -3689,8 +5430,8 @@ workflows:
               @State private var showBackupAlert = false
 
               private var appVersionText: String {
-                  let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.7.3"
-                  let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "17"
+                  let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.0"
+                  let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "22"
                   return "\(ver) (Build \(build))"
               }
 
@@ -3734,6 +5475,55 @@ workflows:
                               }
                               .padding(.vertical, 4)
                               .listRowBackground(pal.card)
+                          }
+
+                          Section(
+                              header: Text("Nhắc nhở học hằng ngày"),
+                              footer: Text("Thông báo sẽ tự cập nhật số từ cần ôn SRS và bài học hôm nay để nhắc bạn giữ chuỗi.")
+                          ) {
+                              Toggle("Bật thông báo nhắc học", isOn: Binding(
+                                  get: { reminderManager.isEnabled },
+                                  set: { reminderManager.setEnabled($0, plan: store.dailyStudyPlan()) }
+                              ))
+                              .tint(pal.green)
+                              .listRowBackground(pal.card)
+
+                              if reminderManager.isEnabled {
+                                  DatePicker(
+                                      "Giờ nhắc mỗi ngày",
+                                      selection: Binding(
+                                          get: { reminderManager.reminderTime },
+                                          set: {
+                                              reminderManager.reminderTime = $0
+                                              reminderManager.requestAndSchedule(plan: store.dailyStudyPlan())
+                                          }
+                                      ),
+                                      displayedComponents: .hourAndMinute
+                                  )
+                                  .listRowBackground(pal.card)
+                              }
+
+                              Button {
+                                  reminderManager.sendTestNotification(plan: store.dailyStudyPlan())
+                              } label: {
+                                  Label("Gửi thử thông báo ngay (sau 5 giây)", systemImage: "bell.badge.fill")
+                                      .foregroundColor(pal.accent)
+                              }
+                              .listRowBackground(pal.card)
+
+                              if !reminderManager.statusMessage.isEmpty {
+                                  Text(reminderManager.statusMessage)
+                                      .font(.caption)
+                                      .foregroundColor(reminderManager.permissionDenied ? .red : pal.green)
+                                      .listRowBackground(pal.card)
+                              }
+
+                              if reminderManager.permissionDenied, let url = URL(string: UIApplication.openSettingsURLString) {
+                                  Link("Mở Cài đặt iPhone để bật thông báo", destination: url)
+                                      .font(.caption.bold())
+                                      .foregroundColor(pal.accent)
+                                      .listRowBackground(pal.card)
+                              }
                           }
 
                           Section(
@@ -4054,22 +5844,27 @@ workflows:
                               Text(entry.item.word)
                                   .font(.headline.bold())
                                   .lineLimit(1)
+                                  .minimumScaleFactor(0.7)
+                                  .layoutPriority(1)
                                   .widgetAccentable()
                               Text("• \(entry.item.grammarTag)")
                                   .font(.caption2)
                                   .opacity(0.8)
                                   .lineLimit(1)
+                                  .minimumScaleFactor(0.8)
                           }
                           Text(entry.item.vietnamesePhonetic)
                               .font(.caption2.bold())
                               .opacity(0.9)
                               .lineLimit(1)
+                              .minimumScaleFactor(0.75)
                           Text(entry.item.vi)
                               .font(.caption)
                               .lineLimit(1)
+                              .minimumScaleFactor(0.8)
                       }
                   case .systemSmall:
-                      VStack(alignment: .leading, spacing: 5) {
+                      VStack(alignment: .leading, spacing: 4) {
                           HStack {
                               Text(entry.item.grammarTag)
                                   .font(.system(size: 10, weight: .bold))
@@ -4078,6 +5873,7 @@ workflows:
                                   .background(pal.accent.opacity(0.15))
                                   .foregroundColor(pal.accent)
                                   .cornerRadius(4)
+                                  .lineLimit(1)
                               Spacer()
                               if let url = URL(string: "tuvung1000://speak?id=\(entry.item.id)") {
                                   Link(destination: url) {
@@ -4091,20 +5887,22 @@ workflows:
                               .font(.title3.bold())
                               .foregroundColor(pal.ink)
                               .lineLimit(1)
-                              .minimumScaleFactor(0.75)
+                              .minimumScaleFactor(0.58)
                           Text(entry.item.vietnamesePhonetic)
                               .font(.caption2.bold())
                               .foregroundColor(pal.muted)
                               .lineLimit(1)
+                              .minimumScaleFactor(0.65)
                           Spacer(minLength: 0)
                           Text(entry.item.vi)
                               .font(.caption.bold())
                               .foregroundColor(pal.green)
                               .lineLimit(2)
+                              .minimumScaleFactor(0.75)
                       }
                       .padding(2)
                   default:
-                      VStack(alignment: .leading, spacing: 6) {
+                      VStack(alignment: .leading, spacing: 4) {
                           HStack(spacing: 8) {
                               Text("#\(entry.item.id) • \(entry.item.grammarTag)")
                                   .font(.caption2.bold())
@@ -4113,6 +5911,7 @@ workflows:
                                   .background(pal.accent.opacity(0.15))
                                   .foregroundColor(pal.accent)
                                   .cornerRadius(5)
+                                  .lineLimit(1)
                               Spacer()
                               if let url = URL(string: "tuvung1000://speak?id=\(entry.item.id)") {
                                   Link(destination: url) {
@@ -4129,16 +5928,19 @@ workflows:
                               .buttonStyle(.plain)
                           }
 
-                          HStack(alignment: .firstTextBaseline, spacing: 8) {
-                              Text(entry.item.word)
-                                  .font(.title2.bold())
-                                  .foregroundColor(pal.ink)
-                                  .lineLimit(1)
+                          Text(entry.item.word)
+                              .font(.title3.bold())
+                              .foregroundColor(pal.ink)
+                              .lineLimit(1)
+                              .minimumScaleFactor(0.68)
+
+                          HStack(spacing: 6) {
                               Text(entry.item.ipa)
                                   .font(.caption.monospaced())
                                   .foregroundColor(pal.accent)
                                   .lineLimit(1)
-                              Spacer()
+                                  .minimumScaleFactor(0.75)
+                              Spacer(minLength: 4)
                               Text(entry.item.vietnamesePhonetic)
                                   .font(.caption2.bold())
                                   .padding(.horizontal, 6)
@@ -4147,20 +5949,25 @@ workflows:
                                   .foregroundColor(pal.ink)
                                   .cornerRadius(5)
                                   .lineLimit(1)
+                                  .minimumScaleFactor(0.75)
                           }
+
+                          Spacer(minLength: 0)
 
                           Text(entry.item.vi)
                               .font(.subheadline.bold())
                               .foregroundColor(pal.green)
                               .lineLimit(1)
+                              .minimumScaleFactor(0.8)
 
                           Text(entry.item.ex)
                               .font(.caption)
                               .italic()
                               .foregroundColor(pal.muted)
-                              .lineLimit(1)
+                              .lineLimit(2)
+                              .minimumScaleFactor(0.85)
                       }
-                      .padding(4)
+                      .padding(2)
                   }
               }
           }
