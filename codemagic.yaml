@@ -49,7 +49,7 @@ workflows:
             bundleIdPrefix: com.tuvung1000
             deploymentTarget:
               iOS: "17.0"
-          
+
           targets:
             TuVung1000:
               type: application
@@ -85,7 +85,7 @@ workflows:
                   CURRENT_PROJECT_VERSION: "36"
               dependencies:
                 - target: TuVung1000Widget
-          
+
             TuVung1000Widget:
               type: app-extension
               platform: iOS
@@ -117,7 +117,7 @@ workflows:
 
           cat << 'LEXINOTE_SRC_EOF' > TuVung1000App/TuVung1000App.swift
           import SwiftUI
-          
+
           @main
           struct TuVung1000App: App {
               var body: some Scene {
@@ -134,13 +134,13 @@ workflows:
           import WidgetKit
           import Security
           import UniformTypeIdentifiers
-          
+
           enum LexiNoteTheme: String, CaseIterable, Codable {
               case paper = "paper"
               case matcha = "matcha"
               case midnight = "midnight"
               case ocean = "ocean"
-          
+
               var title: String {
                   switch self {
                   case .paper: return "☀️ Giấy Ấm"
@@ -149,14 +149,14 @@ workflows:
                   case .ocean: return "🌊 Deep Ocean"
                   }
               }
-          
+
               var colorScheme: ColorScheme {
                   switch self {
                   case .paper, .matcha: return .light
                   case .midnight, .ocean: return .dark
                   }
               }
-          
+
               var palette: ThemePalette {
                   switch self {
                   case .paper:
@@ -210,7 +210,7 @@ workflows:
                   }
               }
           }
-          
+
           struct ThemePalette {
               let bg: Color
               let card: Color
@@ -222,11 +222,11 @@ workflows:
               let green: Color
               let blue: Color
           }
-          
+
           enum AutoBackupFrequency: String, CaseIterable, Codable {
               case everyChange = "everyChange"
               case daily = "daily"
-          
+
               var title: String {
                   switch self {
                   case .everyChange: return "Mỗi lần học xong"
@@ -234,8 +234,8 @@ workflows:
                   }
               }
           }
-          
-          
+
+
           enum WordPOSCatalog {
               static let nounIDs: Set<Int> = [9, 10, 11, 12, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 92, 107, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 154, 161, 162, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 232, 233, 234, 237, 238, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 266, 267, 271, 272, 274, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 326, 329, 343, 345, 346, 347, 358, 359, 362, 363, 364, 365, 367, 369, 370, 371, 372, 373, 374, 375, 376, 377, 379, 380, 381, 382, 383, 384, 385, 386, 387, 390, 391, 393, 394, 395, 396, 397, 400, 401, 402, 404, 405, 406, 407, 408, 409, 410, 411, 412, 413, 414, 415, 416, 417, 419, 421, 422, 423, 424, 425, 426, 427, 428, 429, 430, 431, 432, 434, 435, 439, 441, 442, 443, 444, 445, 446, 447, 448, 449, 451, 452, 453, 454, 455, 456, 457, 458, 459, 460, 461, 462, 463, 464, 465, 466, 467, 468, 469, 474, 475, 476, 477, 478, 479, 480, 481, 484, 489, 493, 494, 495, 496, 497, 498, 499, 500, 503, 504, 505, 506, 507, 508, 509, 510, 511, 512, 513, 514, 515, 516, 517, 518, 519, 520, 521, 522, 523, 524, 525, 527, 529, 530, 531, 532, 533, 534, 535, 536, 537, 538, 539, 540, 541, 542, 545, 548, 549, 552, 553, 554, 555, 556, 557, 558, 559, 563, 564, 565, 566, 567, 568, 569, 570, 573, 574, 575, 576, 578, 581, 583, 586, 587, 591, 592, 593, 594, 595, 596, 597, 598, 599, 600, 601, 602, 603, 604, 605, 606, 607, 608, 610, 611, 626, 627, 628, 629, 630, 631, 632, 634, 635, 636, 638, 639, 645, 647, 648, 649, 650, 651, 652, 653, 654, 655, 656, 657, 658, 659, 660, 661, 662, 663, 664, 665, 666, 667, 668, 669, 670, 671, 672, 673, 674, 675, 676, 677, 678, 679, 681, 682, 683, 684, 686, 690, 691, 693, 694, 695, 696, 697, 698, 699, 700, 701, 702, 703, 704, 706, 711, 712, 713, 714, 715, 716, 722, 724, 726, 727, 728, 744, 749, 755, 760, 762, 776, 783, 800, 815, 816, 819, 822, 824, 826, 829, 832, 835, 838, 847, 849, 857, 858, 863, 873, 874, 887, 888, 889, 893, 894, 914, 922, 923, 947, 949, 952, 953, 954, 955, 956, 957, 958, 959, 960, 961, 962, 963, 964, 965, 966, 967, 968, 969, 970, 971, 972, 973, 974, 975, 976, 977, 978, 979, 980, 981, 982, 983, 984, 988, 989, 990, 991, 992, 993, 994, 995, 996, 997, 998, 999, 1000]
               static let verbIDs: Set<Int> = [4, 6, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 203, 236, 239, 253, 265, 268, 269, 270, 273, 316, 317, 318, 319, 320, 321, 322, 323, 324, 325, 327, 328, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 341, 342, 344, 348, 349, 350, 351, 352, 353, 354, 355, 356, 357, 360, 361, 366, 378, 388, 392, 399, 403, 418, 420, 433, 436, 437, 438, 440, 450, 470, 471, 472, 473, 492, 501, 502, 526, 528, 543, 544, 546, 547, 550, 551, 560, 561, 562, 571, 572, 577, 579, 580, 584, 585, 588, 589, 590, 609, 615, 616, 622, 633, 637, 641, 643, 646, 680, 685, 688, 689, 692, 705, 707, 708, 709, 719, 729, 730, 731, 732, 733, 734, 735, 736, 737, 738, 739, 740, 741, 742, 743, 745, 746, 747, 748, 750, 751, 752, 753, 754, 756, 757, 758, 759, 761, 763, 764, 765, 766, 767, 768, 769, 770, 771, 772, 773, 774, 775, 777, 778, 779, 780, 781, 782, 784, 785, 786, 787, 788, 789, 790, 791, 792, 793, 794, 795, 796, 797, 798, 799, 801, 802, 803, 804, 805, 806, 807, 808, 809, 810, 811, 812, 813, 814, 817, 818, 820, 821, 823, 825, 827, 828, 830, 831, 833, 834, 836, 837, 839, 840, 841, 842, 843, 844, 845, 846, 848, 850, 851, 852, 853, 854, 855, 856, 859, 860, 861, 862, 864, 865, 866, 867, 868, 869, 870, 871, 872, 875, 876, 877, 878, 879, 880, 881, 882, 883, 884, 885, 886, 890, 891, 892, 895, 896, 897, 898, 899, 900, 901, 902, 903, 904, 905, 906, 907, 908, 909, 910, 911, 912, 913, 939, 951, 985, 987]
@@ -245,7 +245,7 @@ workflows:
               static let conjIDs: Set<Int> = [926, 931, 946]
               static let pronIDs: Set<Int> = [928]
               static let interjIDs: Set<Int> = [1, 2, 3, 5, 7, 8]
-          
+
               static func tag(for id: Int) -> String? {
                   if verbIDs.contains(id) { return "Động từ" }
                   if nounIDs.contains(id) { return "Danh từ" }
@@ -258,7 +258,7 @@ workflows:
                   return nil
               }
           }
-          
+
           struct WordItem: Codable, Identifiable, Hashable {
               let id: Int
               let word: String
@@ -268,7 +268,7 @@ workflows:
               var isCustom: Bool?
               var pos: String?
               var exVi: String?
-          
+
               var grammarTag: String {
                   if let pos, !pos.isEmpty { return pos }
                   if let catalogTag = WordPOSCatalog.tag(for: id) { return catalogTag }
@@ -287,11 +287,11 @@ workflows:
                   }
                   return "Từ vựng"
               }
-          
+
               var vietnamesePhonetic: String {
                   VietnamesePhoneticHelper.transliterate(word: word, ipa: ipa)
               }
-          
+
               var endingSoundTip: String? {
                   let cleaned = ipa
                       .replacingOccurrences(of: "/", with: "")
@@ -324,7 +324,7 @@ workflows:
                   }
                   return nil
               }
-          
+
               var mouthShapeTips: [String] {
                   var tips: [String] = []
                   if ipa.contains("ˈ") {
@@ -372,7 +372,7 @@ workflows:
                   return tips
               }
           }
-          
+
           enum VietnamesePhoneticHelper {
               private static let overrides: [String: String] = [
                   "hello": "hơ-LÔU",
@@ -467,14 +467,14 @@ workflows:
                   "product": "PRO-đắc-t",
                   "carry": "KE-ri"
               ]
-          
+
               private enum IPAToken {
                   case vowel(String)
                   case consonant(String)
                   case stress(Bool)
                   case separator
               }
-          
+
               static func transliterate(word: String, ipa: String) -> String {
                   let lower = word.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
                   if lower.contains(" ") {
@@ -491,20 +491,20 @@ workflows:
                       .replacingOccurrences(of: ")", with: "")
                       .trimmingCharacters(in: .whitespacesAndNewlines)
                   guard !raw.isEmpty else { return lower }
-          
+
                   let tokens = tokenize(raw)
                   let syllables = splitSyllables(tokens)
                   let rendered = syllables.map { renderSyllable($0) }.filter { !$0.isEmpty }
                   return rendered.isEmpty ? lower : rendered.joined(separator: "-")
               }
-          
+
               private static let multiVowels = [
                   "aɪə", "aʊə", "eɪ", "aɪ", "ɔɪ", "oʊ", "əʊ", "aʊ",
                   "iː", "uː", "ɑː", "ɔː", "ɜː", "ɝ", "ɚ", "ɪə", "eə", "ʊə"
               ]
               private static let singleVowels: Set<Character> = ["i", "ɪ", "e", "ɛ", "æ", "ɑ", "ɒ", "ɔ", "ʊ", "u", "ʌ", "ə", "ɜ", "a", "o"]
               private static let multiConsonants = ["tʃ", "dʒ", "kw", "tr", "dr", "pl", "bl", "kl", "gl", "pr", "br", "kr", "gr", "fr", "fl", "sl", "sm", "sn", "sp", "st", "sk", "sw", "θr", "ʃr"]
-          
+
               private static func tokenize(_ s: String) -> [IPAToken] {
                   var tokens: [IPAToken] = []
                   var i = s.startIndex
@@ -534,7 +534,7 @@ workflows:
                           break
                       }
                       if matched { continue }
-          
+
                       if singleVowels.contains(ch) {
                           tokens.append(.vowel(String(ch)))
                           i = s.index(after: i)
@@ -547,33 +547,33 @@ workflows:
                           break
                       }
                       if matched { continue }
-          
+
                       tokens.append(.consonant(String(ch)))
                       i = s.index(after: i)
                   }
                   return tokens
               }
-          
+
               private struct Syllable {
                   var stressed: Bool = false
                   var onsets: [String] = []
                   var vowel: String = ""
                   var codas: [String] = []
               }
-          
+
               private static func splitSyllables(_ tokens: [IPAToken]) -> [Syllable] {
                   var result: [Syllable] = []
                   var current = Syllable()
                   var pendingStress = false
                   var pendingConsonants: [String] = []
-          
+
                   func flushCurrent() {
                       if !current.vowel.isEmpty || !current.onsets.isEmpty || !current.codas.isEmpty {
                           result.append(current)
                       }
                       current = Syllable()
                   }
-          
+
                   for tok in tokens {
                       switch tok {
                       case .stress(let primary):
@@ -621,7 +621,7 @@ workflows:
                           }
                       }
                   }
-          
+
                   if !pendingConsonants.isEmpty {
                       if current.vowel.isEmpty {
                           current.onsets.append(contentsOf: pendingConsonants)
@@ -646,7 +646,7 @@ workflows:
                   flushCurrent()
                   return result
               }
-          
+
               private static let onsetMap: [String: String] = [
                   "p": "p", "b": "b", "t": "t", "d": "đ", "k": "c", "g": "g", "ɡ": "g",
                   "f": "ph", "v": "v", "θ": "th", "ð": "đ", "s": "x", "z": "d",
@@ -658,7 +658,7 @@ workflows:
                   "sn": "xn", "sp": "xp", "st": "xt", "sk": "xk", "sw": "xw",
                   "θr": "thr", "ʃr": "sr"
               ]
-          
+
               private static let vowelMap: [String: String] = [
                   "iː": "i", "i": "i", "ɪ": "i",
                   "e": "e", "ɛ": "e", "æ": "e",
@@ -671,14 +671,14 @@ workflows:
                   "aɪə": "ai-ơ", "aʊə": "ao-ơ",
                   "ɪə": "i-ơ", "eə": "e-ơ", "ʊə": "u-ơ"
               ]
-          
+
               private static let codaMap: [String: String] = [
                   "p": "p", "b": "b", "t": "t", "d": "đ", "k": "c", "g": "g", "ɡ": "g",
                   "f": "f", "v": "v", "θ": "th", "ð": "đ", "s": "x", "z": "z",
                   "ʃ": "s", "ʒ": "gi", "m": "m", "n": "n", "ŋ": "ng", "l": "ồ",
                   "r": "r", "tʃ": "ch", "dʒ": "j"
               ]
-          
+
               private static func renderSyllable(_ s: Syllable) -> String {
                   let onsetStr = s.onsets.map { onsetMap[$0] ?? $0 }.joined()
                   var vowelStr = vowelMap[s.vowel] ?? s.vowel
@@ -700,7 +700,7 @@ workflows:
                   return s.stressed ? raw.uppercased() : raw
               }
           }
-          
+
           struct WordReviewState: Codable, Hashable {
               let wordID: Int
               var box: Int
@@ -709,7 +709,7 @@ workflows:
               var lapses: Int
               var lastReviewedAt: Date
               var nextReviewAt: Date
-          
+
               static func initial(wordID: Int) -> WordReviewState {
                   WordReviewState(
                       wordID: wordID,
@@ -721,7 +721,7 @@ workflows:
                       nextReviewAt: Date()
                   )
               }
-          
+
               var statusLabel: String {
                   switch box {
                   case 0: return "Cần ôn ngay"
@@ -733,14 +733,14 @@ workflows:
                   }
               }
           }
-          
+
           struct LessonInfo: Identifiable, Hashable {
               let id: Int
               let title: String
               let subtitle: String
               let words: [WordItem]
           }
-          
+
           enum LessonCatalog {
               private static let topicTitles: [(Range<Int>, String)] = [
                   (0..<50, "Chào hỏi, Thời gian & Gia đình"),
@@ -754,14 +754,14 @@ workflows:
                   (620..<730, "Đàm phán, Hợp đồng & Báo giá"),
                   (730..<1000, "Động từ giao tiếp & Xử lý tình huống")
               ]
-          
+
               static func topicName(for startIndex: Int) -> String {
                   for (range, name) in topicTitles {
                       if range.contains(startIndex) { return name }
                   }
                   return "Từ vựng thực hành"
               }
-          
+
               static func buildLessons(from allWords: [WordItem]) -> [LessonInfo] {
                   let builtIn = allWords.filter { !($0.isCustom ?? false) }
                   let custom = allWords.filter { $0.isCustom ?? false }
@@ -793,7 +793,7 @@ workflows:
                   return lessons
               }
           }
-          
+
           struct PhraseItem: Identifiable, Hashable {
               let id: Int
               let category: String
@@ -803,7 +803,7 @@ workflows:
               let vi: String
               var alternatives: [String] = []
           }
-          
+
           enum PhraseCatalog {
               static let all: [PhraseItem] = [
                   PhraseItem(id: 1, category: "Chào hỏi", en: "Good morning, how are you today?", ipa: "/ɡʊd ˈmɔːrnɪŋ haʊ ɑːr juː təˈdeɪ/", phonetic: "gút MO-ning, hao a iu tơ-ĐÂY?", vi: "Chào buổi sáng, hôm nay bạn khỏe không?", alternatives: ["Good afternoon", "Good evening"]),
@@ -813,7 +813,7 @@ workflows:
                   PhraseItem(id: 5, category: "Chào hỏi", en: "Sorry, I did not catch that.", ipa: "/ˈsɑːri aɪ dɪd nɑːt kætʃ ðæt/", phonetic: "XO-ri, ai đít not két-ch đát", vi: "Xin lỗi, tôi chưa nghe rõ câu đó.", alternatives: ["I don't understand", "Could you repeat?"]),
                   PhraseItem(id: 6, category: "Chào hỏi", en: "See you tomorrow morning.", ipa: "/siː juː təˈmɑːroʊ ˈmɔːrnɪŋ/", phonetic: "xi iu tơ-MO-rôu MO-ning", vi: "Hẹn gặp bạn sáng mai nhé.", alternatives: ["next week", "this afternoon"]),
                   PhraseItem(id: 7, category: "Chào hỏi", en: "Have a great weekend!", ipa: "/hæv ə ɡreɪt ˈwiːkend/", phonetic: "he-v ơ g-rây-t WÍC-ken-đ!", vi: "Chúc cuối tuần vui vẻ!", alternatives: ["Have a nice day", "Have a safe trip"]),
-          
+
                   PhraseItem(id: 8, category: "Gia đình & Hằng ngày", en: "I live with my family in Ho Chi Minh City.", ipa: "/aɪ lɪv wɪð maɪ ˈfæməli/", phonetic: "ai lív wít-th mai FE-mơ-li...", vi: "Tôi sống cùng gia đình ở TP. Hồ Chí Minh.", alternatives: ["with my parents", "with my wife and kids"]),
                   PhraseItem(id: 9, category: "Gia đình & Hằng ngày", en: "What time do you wake up?", ipa: "/wɑːt taɪm duː juː weɪk ʌp/", phonetic: "wót tam đu iu wây-k ắp?", vi: "Mấy giờ bạn thức dậy?", alternatives: ["go to work", "have lunch"]),
                   PhraseItem(id: 10, category: "Gia đình & Hằng ngày", en: "I usually go to work at eight.", ipa: "/aɪ ˈjuːʒuəli ɡoʊ tuː wɜːrk æt eɪt/", phonetic: "ai IU-ruờ-li gôu tu wớc-k ét ây-t", vi: "Tôi thường đi làm lúc 8 giờ.", alternatives: ["at seven thirty", "at nine"]),
@@ -821,7 +821,7 @@ workflows:
                   PhraseItem(id: 12, category: "Gia đình & Hằng ngày", en: "Let me check my schedule.", ipa: "/let miː tʃek maɪ ˈskedʒuːl/", phonetic: "lét mi chéc-k mai XKE-duồ", vi: "Để tôi kiểm tra lịch của mình đã.", alternatives: ["check my phone", "check my calendar"]),
                   PhraseItem(id: 13, category: "Gia đình & Hằng ngày", en: "Call me when you get home.", ipa: "/kɔːl miː wen juː ɡet hoʊm/", phonetic: "col mi wen iu gét hôm", vi: "Về tới nhà thì gọi cho tôi nhé.", alternatives: ["Message me", "Text me"]),
                   PhraseItem(id: 14, category: "Gia đình & Hằng ngày", en: "I need some rest tonight.", ipa: "/aɪ niːd sʌm rest təˈnaɪt/", phonetic: "ai nít-đ xăm rét-xt tơ-NAI-t", vi: "Tối nay tôi cần nghỉ ngơi một chút.", alternatives: ["some coffee", "some water"]),
-          
+
                   PhraseItem(id: 15, category: "Đồ ăn & Quán xá", en: "Can I see the menu, please?", ipa: "/kæn aɪ siː ðə ˈmenjuː pliːz/", phonetic: "ken ai xi đơ ME-niu, p-LI-z?", vi: "Cho tôi xem thực đơn được không?", alternatives: ["see the wine list", "have some water"]),
                   PhraseItem(id: 16, category: "Đồ ăn & Quán xá", en: "I would like a cup of iced coffee.", ipa: "/aɪ wʊd laɪk ə kʌp ʌv aɪst ˈkɔːfi/", phonetic: "ai wút lai-k ơ cắp ợp ai-xt CO-phi", vi: "Tôi muốn gọi một ly cà phê đá.", alternatives: ["a bottle of water", "a hot tea"]),
                   PhraseItem(id: 17, category: "Đồ ăn & Quán xá", en: "No sugar and less ice, please.", ipa: "/noʊ ˈʃʊɡər ænd les aɪs pliːz/", phonetic: "nôu SU-gờ en lét-x ai-x, p-LI-z", vi: "Không đường và ít đá giúp tôi nhé.", alternatives: ["less spicy", "no onion"]),
@@ -829,7 +829,7 @@ workflows:
                   PhraseItem(id: 19, category: "Đồ ăn & Quán xá", en: "Could we have the bill, please?", ipa: "/kʊd wiː hæv ðə bɪl pliːz/", phonetic: "cút wi he-v đơ biu, p-LI-z?", vi: "Cho chúng tôi xin hóa đơn tính tiền nhé?", alternatives: ["pay by card", "pay in cash"]),
                   PhraseItem(id: 20, category: "Đồ ăn & Quán xá", en: "Can I pay by credit card?", ipa: "/kæn aɪ peɪ baɪ ˈkredɪt kɑːrd/", phonetic: "ken ai pây bai K-RE-đít ca-đ?", vi: "Tôi thanh toán bằng thẻ tín dụng được không?", alternatives: ["by QR code", "by bank transfer"]),
                   PhraseItem(id: 21, category: "Đồ ăn & Quán xá", en: "Keep the change, thank you.", ipa: "/kiːp ðə tʃeɪndʒ θæŋk juː/", phonetic: "kíp đơ chên-j, thanh-k iu", vi: "Không cần thối lại đâu, cảm ơn bạn.", alternatives: ["Everything was great"]),
-          
+
                   PhraseItem(id: 22, category: "Hỏi đường & Mua sắm", en: "How much does this one cost?", ipa: "/haʊ mʌtʃ dʌz ðɪs wʌn kɔːst/", phonetic: "hao mắt-ch đơ-z đít wăn cót-xt?", vi: "Cái này giá bao nhiêu tiền?", alternatives: ["How much is this?", "What is the price?"]),
                   PhraseItem(id: 23, category: "Hỏi đường & Mua sắm", en: "Do you have a cheaper option?", ipa: "/duː juː hæv ə ˈtʃiːpər ˈɑːpʃən/", phonetic: "đu iu he-v ơ CHI-pờ OP-shờn?", vi: "Bạn có lựa chọn nào rẻ hơn không?", alternatives: ["a bigger size", "another color"]),
                   PhraseItem(id: 24, category: "Hỏi đường & Mua sắm", en: "Can I try this on?", ipa: "/kæn aɪ traɪ ðɪs ɑːn/", phonetic: "ken ai trai đít on?", vi: "Tôi thử cái này được không?", alternatives: ["check this item", "open the box"]),
@@ -837,7 +837,7 @@ workflows:
                   PhraseItem(id: 26, category: "Hỏi đường & Mua sắm", en: "Go straight and turn left.", ipa: "/ɡoʊ streɪt ænd tɜːrn left/", phonetic: "gôu x-TRÂY-t en tơn lét-ft", vi: "Đi thẳng rồi rẽ trái.", alternatives: ["turn right", "cross the street"]),
                   PhraseItem(id: 27, category: "Hỏi đường & Mua sắm", en: "I am just looking around, thanks.", ipa: "/aɪ æm dʒʌst ˈlʊkɪŋ əˈraʊnd θæŋks/", phonetic: "ai em dắt-xt LÚC-king ơ-RAO-đ, thanh-x", vi: "Tôi chỉ đang xem qua thôi, cảm ơn.", alternatives: ["I'll think about it"]),
                   PhraseItem(id: 28, category: "Hỏi đường & Mua sắm", en: "Does it come with a warranty?", ipa: "/dʌz ɪt kʌm wɪð ə ˈwɔːrənti/", phonetic: "đơ-z ít căm wít-th ơ WO-rờn-ti?", vi: "Sản phẩm này có kèm bảo hành không?", alternatives: ["with a charger", "with a cable"]),
-          
+
                   PhraseItem(id: 29, category: "Công việc & Văn phòng", en: "Let us start the meeting now.", ipa: "/let ʌs stɑːrt ðə ˈmiːtɪŋ naʊ/", phonetic: "lét ơ-x x-TÁT đơ MI-ting nao", vi: "Chúng ta bắt đầu cuộc họp ngay bây giờ nhé.", alternatives: ["take a 5-minute break", "review the plan"]),
                   PhraseItem(id: 30, category: "Công việc & Văn phòng", en: "Please send me the file by email.", ipa: "/pliːz send miː ðə faɪl baɪ ˈiːmeɪl/", phonetic: "p-LI-z xen-đ mi đơ phai-ồ bai I-mêu", vi: "Vui lòng gửi cho tôi tệp này qua email.", alternatives: ["send me the report", "send me the contract"]),
                   PhraseItem(id: 31, category: "Công việc & Văn phòng", en: "I will check and update you soon.", ipa: "/aɪ wɪl tʃek ænd ʌpˈdeɪt juː suːn/", phonetic: "ai wiu chéc-k en ắp-ĐÂY-t iu xun", vi: "Tôi sẽ kiểm tra và báo lại bạn sớm.", alternatives: ["confirm with my team", "reply this afternoon"]),
@@ -845,7 +845,7 @@ workflows:
                   PhraseItem(id: 33, category: "Công việc & Văn phòng", en: "When is the deadline for this task?", ipa: "/wen ɪz ðə ˈdedlaɪn fɔːr ðɪs tæsk/", phonetic: "wen iz đơ ĐÉT-lai pho đít tát-xk?", vi: "Hạn chót cho đầu việc này là khi nào?", alternatives: ["for this order", "for this project"]),
                   PhraseItem(id: 34, category: "Công việc & Văn phòng", en: "I agree with your suggestion.", ipa: "/aɪ əˈɡriː wɪð jʊr səɡˈdʒestʃən/", phonetic: "ai ơ-G-RI wít-th io xơ-JÉT-chờn", vi: "Tôi đồng ý với đề xuất của bạn.", alternatives: ["your plan", "your price"]),
                   PhraseItem(id: 35, category: "Công việc & Văn phòng", en: "Thank you for your quick support.", ipa: "/θæŋk juː fɔːr jʊr kwɪk səˈpɔːrt/", phonetic: "thanh-k iu pho io kuíc-k xơ-PÓT", vi: "Cảm ơn sự hỗ trợ nhanh chóng của bạn.", alternatives: ["your hard work", "your patience"]),
-          
+
                   PhraseItem(id: 36, category: "Thu mua & NCC", en: "Please send us your latest quotation.", ipa: "/pliːz send ʌs jʊr ˈleɪtɪst kwoʊˈteɪʃən/", phonetic: "p-LI-z xen-đ ơ-x io LÂY-tịt-xt kuôu-TÂY-shờn", vi: "Vui lòng gửi cho chúng tôi bảng báo giá mới nhất.", alternatives: ["latest catalog", "price list"]),
                   PhraseItem(id: 37, category: "Thu mua & NCC", en: "What is your minimum order quantity?", ipa: "/wɑːt ɪz jʊr ˈmɪnɪməm ˈɔːrdər ˈkwɑːntəti/", phonetic: "wót iz io MI-ni-mờm O-đờ KUON-tơ-ti?", vi: "Số lượng đặt hàng tối thiểu (MOQ) của bạn là bao nhiêu?", alternatives: ["production lead time", "payment term"]),
                   PhraseItem(id: 38, category: "Thu mua & NCC", en: "Can you offer a better price for bulk orders?", ipa: "/kæn juː ˈɔːfər ə ˈbetər praɪs fɔːr bʌlk ˈɔːrdərz/", phonetic: "ken iu O-phơ ơ BE-tờ p-RAI-x pho bắc-k O-đờ-z?", vi: "Bạn có thể báo giá tốt hơn cho đơn số lượng lớn không?", alternatives: ["for long-term orders", "for 1,000 units"]),
@@ -857,14 +857,14 @@ workflows:
                   PhraseItem(id: 44, category: "Thu mua & NCC", en: "We will place the purchase order this week.", ipa: "/wiː wɪl pleɪs ðə ˈpɜːrtʃəs ˈɔːrdər ðɪs wiːk/", phonetic: "wi wiu p-LÂY-x đơ PƠ-chợt-x O-đờ đít wíc-k", vi: "Chúng tôi sẽ lên đơn đặt hàng trong tuần này.", alternatives: ["next Monday", "after sample approval"])
               ]
           }
-          
+
           enum LearnerLevel: String, Codable, CaseIterable {
               case beginner = "beginner"
               case elementary = "elementary"
               case intermediate = "intermediate"
               case upper = "upper"
               case advanced = "advanced"
-          
+
               var title: String {
                   switch self {
                   case .beginner: return "Người mới (A0 - Mất gốc)"
@@ -874,7 +874,7 @@ workflows:
                   case .advanced: return "Nâng cao (B2+)"
                   }
               }
-          
+
               var shortLabel: String {
                   switch self {
                   case .beginner: return "Mất gốc (A0)"
@@ -884,7 +884,7 @@ workflows:
                   case .advanced: return "Nâng cao (B2+)"
                   }
               }
-          
+
               var teachingRule: String {
                   switch self {
                   case .beginner:
@@ -900,7 +900,7 @@ workflows:
                   }
               }
           }
-          
+
           struct MistakeRecord: Codable, Identifiable, Hashable {
               let id: UUID
               var pattern: String
@@ -909,9 +909,9 @@ workflows:
               var count: Int
               var lastSeenAt: Date
               var resolvedCount: Int
-          
+
               var isResolved: Bool { resolvedCount >= 2 }
-          
+
               init(
                   id: UUID = UUID(),
                   pattern: String,
@@ -930,7 +930,7 @@ workflows:
                   self.resolvedCount = resolvedCount
               }
           }
-          
+
           struct LearnerMemoryProfile: Codable {
               var manualLevel: LearnerLevel? = nil
               var mistakes: [MistakeRecord] = []
@@ -941,7 +941,7 @@ workflows:
               var dailyGrammarDate: String? = nil
               var companionNotes: [String]? = nil
           }
-          
+
           struct DailyReportMetrics {
               let masteredCount: Int
               let totalWordsCount: Int
@@ -956,7 +956,7 @@ workflows:
               let level: LearnerLevel
               let isAutoLevel: Bool
           }
-          
+
           struct LexiNoteBackup: Codable {
               var formatVersion: Int = 1
               var exportedAt: Date = Date()
@@ -971,27 +971,27 @@ workflows:
               var dailyDateString: String
               var learnerProfile: LearnerMemoryProfile? = nil
           }
-          
+
           struct BackupFileDocument: FileDocument {
               static var readableContentTypes: [UTType] { [.json] }
               var data: Data
-          
+
               init(data: Data = Data()) {
                   self.data = data
               }
-          
+
               init(configuration: ReadConfiguration) throws {
                   data = configuration.file.regularFileContents ?? Data()
               }
-          
+
               func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
                   FileWrapper(regularFileWithContents: data)
               }
           }
-          
+
           enum KeychainHelper {
               private static let service = "com.tuvung1000.app.secrets"
-          
+
               static func save(key: String, value: String) {
                   let data = Data(value.utf8)
                   let query: [String: Any] = [
@@ -1006,7 +1006,7 @@ workflows:
                   newItem[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
                   SecItemAdd(newItem as CFDictionary, nil)
               }
-          
+
               static func load(key: String) -> String? {
                   let query: [String: Any] = [
                       kSecClass as String: kSecClassGenericPassword,
@@ -1021,7 +1021,7 @@ workflows:
                   return String(data: data, encoding: .utf8)
               }
           }
-          
+
           struct SavedChatMessage: Codable, Identifiable {
               let id: UUID
               let isUser: Bool
@@ -1034,7 +1034,7 @@ workflows:
               var saveWordEn: String? = nil
               var saveWordVi: String? = nil
           }
-          
+
           struct DailyStudyPlan {
               let headline: String
               let vocabTask: String
@@ -1044,7 +1044,7 @@ workflows:
               let aiContextPrompt: String
               let weakWords: [WordItem]
           }
-          
+
           class WordStore: ObservableObject {
               static let appGroupID = "group.com.tuvung1000.shared"
               private let masteredKey = "mastered_word_ids_v1"
@@ -1069,7 +1069,7 @@ workflows:
               @Published var savedAIChat: [SavedChatMessage] = []
               @Published var learnerProfile = LearnerMemoryProfile()
               private let lastAutoBackupKey = "last_auto_backup_date_v1"
-          
+
               @Published var allWords: [WordItem] = []
               @Published var masteredIDs: Set<Int> = []
               @Published var currentWord: WordItem = WordItem(id: 1, word: "Hello", ipa: "/həˈloʊ/", vi: "Xin chào", ex: "Hello, how are you?", exVi: "Xin chào, bạn khỏe không?")
@@ -1093,9 +1093,9 @@ workflows:
               }
               @Published var lastAutoBackupDate: Date? = nil
               let dailyTarget: Int = 10
-          
+
               var palette: ThemePalette { selectedTheme.palette }
-          
+
               var geminiAPIKey: String {
                   get {
                       if let kc = KeychainHelper.load(key: apiKeyKeychainAccount), !kc.isEmpty {
@@ -1115,21 +1115,21 @@ workflows:
                       objectWillChange.send()
                   }
               }
-          
+
               private var groupDefaults: UserDefaults? {
                   UserDefaults(suiteName: Self.appGroupID)
               }
-          
+
               private func readValue<T>(forKey key: String) -> T? {
                   if let v = groupDefaults?.object(forKey: key) as? T { return v }
                   return UserDefaults.standard.object(forKey: key) as? T
               }
-          
+
               private func writeValue(_ value: Any?, forKey key: String) {
                   groupDefaults?.set(value, forKey: key)
                   UserDefaults.standard.set(value, forKey: key)
               }
-          
+
               init() {
                   loadWords()
                   loadProgress()
@@ -1154,18 +1154,18 @@ workflows:
                       self.learnerProfile.dailySpeakingTurns = 0
                   }
               }
-          
+
               var lessons: [LessonInfo] {
                   LessonCatalog.buildLessons(from: allWords)
               }
-          
+
               var currentLesson: LessonInfo? {
                   let list = lessons
                   guard !list.isEmpty else { return nil }
                   let safeIdx = min(max(0, currentLessonIndex), list.count - 1)
                   return list[safeIdx]
               }
-          
+
               var dueReviewWords: [WordItem] {
                   let now = Date()
                   return allWords.filter { word in
@@ -1179,11 +1179,11 @@ workflows:
                       return ra < rb
                   }
               }
-          
+
               func reviewState(for wordID: Int) -> WordReviewState? {
                   wordReviews[wordID]
               }
-          
+
               func loadWords() {
                   var base: [WordItem] = []
                   if let url = Bundle.main.url(forResource: "words", withExtension: "json"),
@@ -1198,7 +1198,7 @@ workflows:
                   }
                   allWords = base + custom
               }
-          
+
               func loadProgress() {
                   if let arr: [Int] = readValue(forKey: masteredKey) {
                       masteredIDs = Set(arr)
@@ -1230,27 +1230,20 @@ workflows:
                   }
                   var addedMissingSRS = false
                   for w in allWords where (w.isCustom ?? false) && wordReviews[w.id] == nil && !masteredIDs.contains(w.id) {
-                      wordReviews[w.id] = WordReviewState(
-                          wordID: w.id,
-                          box: 0,
-                          nextReviewAt: Date(),
-                          correctCount: 0,
-                          lapseCount: 0,
-                          lastReviewedAt: nil
-                      )
+                      wordReviews[w.id] = WordReviewState.initial(wordID: w.id)
                       addedMissingSRS = true
                   }
                   if addedMissingSRS {
                       saveReviews()
                   }
               }
-          
+
               private func todayKey() -> String {
                   let f = DateFormatter()
                   f.dateFormat = "yyyy-MM-dd"
                   return f.string(from: Date())
               }
-          
+
               private func refreshDailyCountersIfNeeded() {
                   let today = todayKey()
                   let savedDate: String = readValue(forKey: dailyDateKey) ?? ""
@@ -1262,7 +1255,7 @@ workflows:
                       writeValue(today, forKey: dailyDateKey)
                   }
               }
-          
+
               func touchStreak() {
                   refreshDailyCountersIfNeeded()
                   let today = todayKey()
@@ -1281,14 +1274,14 @@ workflows:
                       writeValue(streakCount, forKey: streakKey)
                   }
               }
-          
+
               func recordReview(wordID: Int, remembered: Bool) {
                   refreshDailyCountersIfNeeded()
                   var state = wordReviews[wordID] ?? WordReviewState.initial(wordID: wordID)
                   let wasReviewedBefore = wordReviews[wordID] != nil
                   let now = Date()
                   state.lastReviewedAt = now
-          
+
                   if remembered {
                       state.reps += 1
                       state.box = min(5, state.box + 1)
@@ -1318,7 +1311,7 @@ workflows:
                       state.nextReviewAt = now
                       masteredIDs.remove(wordID)
                   }
-          
+
                   wordReviews[wordID] = state
                   saveReviews()
                   saveMastered()
@@ -1326,12 +1319,12 @@ workflows:
                   performAutoBackupIfNeeded(force: false)
                   WidgetCenter.shared.reloadAllTimelines()
               }
-          
+
               func toggleMastered(_ id: Int) {
                   let willMaster = !masteredIDs.contains(id)
                   recordReview(wordID: id, remembered: willMaster)
               }
-          
+
               func selectLesson(at index: Int) {
                   let list = lessons
                   guard !list.isEmpty else { return }
@@ -1343,7 +1336,7 @@ workflows:
                       currentWord = first
                   }
               }
-          
+
               func nextWordInLesson() {
                   guard let lesson = currentLesson, !lesson.words.isEmpty else {
                       nextRandomWord()
@@ -1352,7 +1345,7 @@ workflows:
                   lessonWordCursor = (lessonWordCursor + 1) % lesson.words.count
                   currentWord = lesson.words[lessonWordCursor]
               }
-          
+
               func nextDueReviewWord() {
                   let due = dueReviewWords
                   if let next = due.first(where: { $0.id != currentWord.id }) ?? due.first {
@@ -1361,7 +1354,7 @@ workflows:
                       nextRandomWord()
                   }
               }
-          
+
               func nextRandomWord() {
                   guard !allWords.isEmpty else { return }
                   let unmastered = allWords.filter { !masteredIDs.contains($0.id) }
@@ -1370,7 +1363,7 @@ workflows:
                       currentWord = picked
                   }
               }
-          
+
               func selectWord(id: Int) {
                   if let found = allWords.first(where: { $0.id == id }) {
                       currentWord = found
@@ -1384,13 +1377,13 @@ workflows:
                       }
                   }
               }
-          
+
               func wordExists(_ text: String) -> Bool {
                   let key = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
                   guard !key.isEmpty else { return false }
                   return allWords.contains { $0.word.lowercased() == key }
               }
-          
+
               func addCustomWord(word: String, ipa: String, vi: String, ex: String, pos: String, enrollInSRS: Bool = true) {
                   let nextID = max(1001, (allWords.map(\.id).max() ?? 1000) + 1)
                   let cleanIPA = ipa.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1407,21 +1400,14 @@ workflows:
                   allWords.append(item)
                   saveCustomWords()
                   if enrollInSRS {
-                      wordReviews[item.id] = WordReviewState(
-                          wordID: item.id,
-                          box: 0,
-                          nextReviewAt: Date(),
-                          correctCount: 0,
-                          lapseCount: 0,
-                          lastReviewedAt: nil
-                      )
+                      wordReviews[item.id] = WordReviewState.initial(wordID: item.id)
                       saveReviews()
                   }
                   currentWord = item
                   performAutoBackupIfNeeded(force: false)
                   WidgetCenter.shared.reloadAllTimelines()
               }
-          
+
               func exportBackupData() -> Data? {
                   let custom = allWords.filter { $0.isCustom ?? false }
                   let backup = LexiNoteBackup(
@@ -1441,7 +1427,7 @@ workflows:
                   encoder.dateEncodingStrategy = .iso8601
                   return try? encoder.encode(backup)
               }
-          
+
               func importBackupData(_ data: Data) -> Result<(mastered: Int, reviews: Int, custom: Int), Error> {
                   let decoder = JSONDecoder()
                   decoder.dateDecodingStrategy = .iso8601
@@ -1455,24 +1441,24 @@ workflows:
                       }
                       allWords = builtIn + custom
                       saveCustomWords()
-          
+
                       masteredIDs = Set(backup.masteredIDs)
                       saveMastered()
-          
+
                       wordReviews = Dictionary(uniqueKeysWithValues: backup.wordReviews.map { ($0.wordID, $0) })
                       saveReviews()
-          
+
                       streakCount = max(1, backup.streakCount)
                       writeValue(streakCount, forKey: streakKey)
                       writeValue(backup.lastStudyDateString, forKey: lastDateKey)
-          
+
                       dailyNewCount = backup.dailyNewCount
                       dailyReviewCount = backup.dailyReviewCount
                       writeValue(dailyNewCount, forKey: dailyNewKey)
                       writeValue(dailyReviewCount, forKey: dailyReviewKey)
                       writeValue(backup.dailyDateString, forKey: dailyDateKey)
                       refreshDailyCountersIfNeeded()
-          
+
                       if let restoredProfile = backup.learnerProfile {
                           learnerProfile = restoredProfile
                           saveLearnerProfile()
@@ -1484,18 +1470,18 @@ workflows:
                       return .failure(error)
                   }
               }
-          
-          
+
+
               var autoBackupFileURL: URL? {
                   FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?
                       .appendingPathComponent("LexiNote_AutoBackup.json")
               }
-          
+
               var hasLocalAutoBackup: Bool {
                   guard let url = autoBackupFileURL else { return false }
                   return FileManager.default.fileExists(atPath: url.path)
               }
-          
+
               func performAutoBackupIfNeeded(force: Bool) {
                   guard autoBackupEnabled, let url = autoBackupFileURL else { return }
                   if !force && autoBackupFrequency == .daily, let last = lastAutoBackupDate {
@@ -1511,7 +1497,7 @@ workflows:
                       // Ignore transient file write errors
                   }
               }
-          
+
               func restoreFromAutoBackup() -> Result<(mastered: Int, reviews: Int, custom: Int), Error> {
                   guard let url = autoBackupFileURL,
                         let data = try? Data(contentsOf: url) else {
@@ -1519,17 +1505,17 @@ workflows:
                   }
                   return importBackupData(data)
               }
-          
+
               private func saveMastered() {
                   writeValue(Array(masteredIDs), forKey: masteredKey)
               }
-          
+
               private func saveReviews() {
                   if let data = try? JSONEncoder().encode(Array(wordReviews.values)) {
                       writeValue(data, forKey: reviewsKey)
                   }
               }
-          
+
               func weakWords(limit: Int = 5) -> [WordItem] {
                   let weakStates = wordReviews.values
                       .filter { $0.lapses > 0 }
@@ -1540,13 +1526,13 @@ workflows:
                   let byID = Dictionary(uniqueKeysWithValues: allWords.map { ($0.id, $0) })
                   return weakStates.compactMap { byID[$0.wordID] }.prefix(limit).map { $0 }
               }
-          
+
               func saveLearnerProfile() {
                   if let data = try? JSONEncoder().encode(learnerProfile) {
                       UserDefaults.standard.set(data, forKey: learnerProfileKey)
                   }
               }
-          
+
               func effectiveLearnerLevel() -> (level: LearnerLevel, isAuto: Bool) {
                   if let manual = learnerProfile.manualLevel {
                       return (manual, false)
@@ -1555,7 +1541,7 @@ workflows:
                   let totalReps = wordReviews.values.reduce(0) { $0 + $1.reps }
                   let totalLapses = wordReviews.values.reduce(0) { $0 + $1.lapses }
                   let accuracy = totalReps + totalLapses > 0 ? Double(totalReps) / Double(totalReps + totalLapses) : 0.0
-          
+
                   if mastered >= 650 && accuracy >= 0.85 {
                       return (.advanced, true)
                   } else if mastered >= 400 && accuracy >= 0.78 {
@@ -1568,12 +1554,12 @@ workflows:
                       return (.beginner, true)
                   }
               }
-          
+
               func setManualLevel(_ level: LearnerLevel?) {
                   learnerProfile.manualLevel = level
                   saveLearnerProfile()
               }
-          
+
               func incrementSpeakingTurns() {
                   let today = todayKey()
                   if learnerProfile.dailySpeakingDate != today {
@@ -1583,7 +1569,7 @@ workflows:
                   learnerProfile.dailySpeakingTurns += 1
                   saveLearnerProfile()
               }
-          
+
               func incrementGrammarTurns() {
                   let today = todayKey()
                   if learnerProfile.dailyGrammarDate != today {
@@ -1593,12 +1579,12 @@ workflows:
                   learnerProfile.dailyGrammarTurns = (learnerProfile.dailyGrammarTurns ?? 0) + 1
                   saveLearnerProfile()
               }
-          
+
               func grammarTurnsToday() -> Int {
                   let today = todayKey()
                   return learnerProfile.dailyGrammarDate == today ? (learnerProfile.dailyGrammarTurns ?? 0) : 0
               }
-          
+
               func recordCompanionNote(_ raw: String) {
                   let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
                   guard !trimmed.isEmpty, trimmed.count <= 120 else { return }
@@ -1612,7 +1598,7 @@ workflows:
                   learnerProfile.companionNotes = notes
                   saveLearnerProfile()
               }
-          
+
               func deleteCompanionNote(at index: Int) {
                   var notes = learnerProfile.companionNotes ?? []
                   guard notes.indices.contains(index) else { return }
@@ -1620,7 +1606,7 @@ workflows:
                   learnerProfile.companionNotes = notes
                   saveLearnerProfile()
               }
-          
+
               func recordAICoachMistake(_ note: String, category: String = "Ngữ pháp", source: String = "Gia sư AI") {
                   let clean = note.trimmingCharacters(in: .whitespacesAndNewlines)
                   guard !clean.isEmpty else { return }
@@ -1632,7 +1618,7 @@ workflows:
                       aiCoachMistakes = Array(aiCoachMistakes.prefix(8))
                   }
                   UserDefaults.standard.set(aiCoachMistakes, forKey: aiMistakesKey)
-          
+
                   if let mIdx = learnerProfile.mistakes.firstIndex(where: { $0.pattern.lowercased() == clean.lowercased() }) {
                       learnerProfile.mistakes[mIdx].count += 1
                       learnerProfile.mistakes[mIdx].lastSeenAt = Date()
@@ -1650,7 +1636,7 @@ workflows:
                   }
                   saveLearnerProfile()
               }
-          
+
               func markMistakePracticed(id: UUID, correct: Bool) {
                   guard let idx = learnerProfile.mistakes.firstIndex(where: { $0.id == id }) else { return }
                   if correct {
@@ -1662,19 +1648,19 @@ workflows:
                   }
                   saveLearnerProfile()
               }
-          
+
               func deleteMistake(id: UUID) {
                   learnerProfile.mistakes.removeAll { $0.id == id }
                   saveLearnerProfile()
               }
-          
+
               func clearLearnerProfile() {
                   learnerProfile = LearnerMemoryProfile(dailySpeakingDate: todayKey())
                   aiCoachMistakes = []
                   UserDefaults.standard.removeObject(forKey: aiMistakesKey)
                   saveLearnerProfile()
               }
-          
+
               func prioritizedActiveMistakes(limit: Int = 5) -> [MistakeRecord] {
                   learnerProfile.mistakes
                       .filter { !$0.isResolved }
@@ -1685,7 +1671,7 @@ workflows:
                       .prefix(limit)
                       .map { $0 }
               }
-          
+
               func dailyReportMetrics() -> DailyReportMetrics {
                   let lvl = effectiveLearnerLevel()
                   let turns = learnerProfile.dailySpeakingDate == todayKey() ? learnerProfile.dailySpeakingTurns : 0
@@ -1704,7 +1690,7 @@ workflows:
                       isAutoLevel: lvl.isAuto
                   )
               }
-          
+
               func saveAIChatMessages(_ msgs: [SavedChatMessage]) {
                   let trimmed = Array(msgs.suffix(24))
                   savedAIChat = trimmed
@@ -1712,16 +1698,16 @@ workflows:
                       UserDefaults.standard.set(data, forKey: aiChatKey)
                   }
               }
-          
+
               func shouldAutoGreetAIToday() -> Bool {
                   let key = todayKey()
                   return UserDefaults.standard.string(forKey: aiGreetingDayKey) != key
               }
-          
+
               func markAIGreetedToday() {
                   UserDefaults.standard.set(todayKey(), forKey: aiGreetingDayKey)
               }
-          
+
               func dailyStudyPlan() -> DailyStudyPlan {
                   let dueList = dueReviewWords
                   let dueCount = dueList.count
@@ -1730,7 +1716,7 @@ workflows:
                   let lessonTitle = lesson?.title ?? "Bài 1"
                   let totalToday = dailyNewCount + dailyReviewCount
                   let remainingToday = max(0, dailyTarget - totalToday)
-          
+
                   let dayIndex = (Calendar.current.ordinality(of: .day, in: .year, for: Date()) ?? 1) % 7
                   let focusTopics: [(grammar: String, speak: String)] = [
                       ("Luyện cặp âm cuối /t/ vs /d/ (Wait – Bed) trong tab Ngữ pháp.", "Nói 3 câu ngắn dùng thì Hiện tại đơn về thói quen buổi sáng."),
@@ -1742,7 +1728,7 @@ workflows:
                       ("Ôn Hiện tại hoàn thành (have/has + V3): I have sent the quote.", "Tổng kết tuần: Làm 10 câu Quiz kiểm tra lại các từ đã học.")
                   ]
                   let focus = focusTopics[dayIndex]
-          
+
                   let vocabTask: String
                   if dueCount > 0 {
                       vocabTask = "Ôn \(min(dueCount, 10)) từ SRS đến hạn (đang có \(dueCount) từ) + học \(max(3, min(remainingToday, 8))) từ ở \(lessonTitle)."
@@ -1751,21 +1737,21 @@ workflows:
                   } else {
                       vocabTask = "Bạn đã đạt mục tiêu hôm nay (\(totalToday)/\(dailyTarget) từ)! Ôn nhẹ thêm ở \(lessonTitle) nếu muốn."
                   }
-          
+
                   let headline: String
                   if dueCount > 0 {
                       headline = "Ôn \(dueCount) từ SRS • \(lessonTitle)"
                   } else {
                       headline = "Học \(lessonTitle) • Còn \(remainingToday) từ mục tiêu"
                   }
-          
+
                   let priorityWords = weakList.isEmpty ? (dueList.isEmpty ? (lesson?.words ?? []) : dueList) : weakList
                   let sampleWords = priorityWords.prefix(4).map { "\($0.word) (\($0.vi))" }.joined(separator: ", ")
                   let weakSummary = weakList.isEmpty ? "none" : weakList.map { $0.word }.joined(separator: ", ")
                   let activeMistakes = prioritizedActiveMistakes(limit: 3)
                   let mistakesSummary = activeMistakes.isEmpty ? "none" : activeMistakes.map { "\($0.pattern) (x\($0.count))" }.joined(separator: "; ")
                   let lvl = effectiveLearnerLevel().level
-          
+
                   let notificationBody: String
                   if remainingToday == 0 {
                       notificationBody = "Tuyệt vời! Hôm nay bạn đã hoàn thành mục tiêu \(dailyTarget) từ (chuỗi \(streakCount) ngày). Mai mình giữ nhịp tiếp nhé!"
@@ -1777,13 +1763,13 @@ workflows:
                   } else {
                       notificationBody = "Hôm nay học \(lessonTitle): \(focus.grammar) Mở LexiNote để AI gợi ý bài tập nhé!"
                   }
-          
+
                   let speakingToday = learnerProfile.dailySpeakingDate == todayKey() ? learnerProfile.dailySpeakingTurns : 0
                   let grammarToday = grammarTurnsToday()
                   let notesList = learnerProfile.companionNotes ?? []
                   let notesSummary = notesList.isEmpty ? "none" : notesList.prefix(6).joined(separator: "; ")
                   let aiContextPrompt = "Companion memory about learner: [\(notesSummary)]. Learner level: \(lvl.shortLabel). Today's progress: new words \(dailyNewCount), reviewed \(dailyReviewCount), total today \(totalToday)/\(dailyTarget) (remaining \(remainingToday) words to reach today's goal), AI speaking turns today: \(speakingToday), grammar quiz answers today: \(grammarToday). Overall stats: mastered \(masteredIDs.count)/\(allWords.count) words, streak \(streakCount) days, SRS due right now: \(dueCount), current lesson: \(lessonTitle). Weak/often-forgotten words: [\(weakSummary)]. Recurring active mistakes: [\(mistakesSummary)]. Sample words today: [\(sampleWords)]. Today's suggested plan: Vocab: \(vocabTask) | Grammar: \(focus.grammar) | Speaking: \(focus.speak)"
-          
+
                   return DailyStudyPlan(
                       headline: headline,
                       vocabTask: vocabTask,
@@ -1794,7 +1780,7 @@ workflows:
                       weakWords: weakList
                   )
               }
-          
+
               func resetLearningProgress() {
                   masteredIDs = []
                   wordReviews = [:]
@@ -1803,7 +1789,7 @@ workflows:
                   dailyNewCount = 0
                   dailyReviewCount = 0
                   streakCount = 1
-          
+
                   writeValue([Int](), forKey: masteredKey)
                   if let emptyData = try? JSONEncoder().encode([WordReviewState]()) {
                       writeValue(emptyData, forKey: reviewsKey)
@@ -1813,20 +1799,20 @@ workflows:
                   writeValue(0, forKey: dailyReviewKey)
                   writeValue(1, forKey: streakKey)
                   writeValue(todayKey(), forKey: dailyDateKey)
-          
+
                   learnerProfile.dailySpeakingTurns = 0
                   learnerProfile.dailySpeakingDate = todayKey()
                   learnerProfile.dailyGrammarTurns = 0
                   learnerProfile.dailyGrammarDate = todayKey()
                   saveLearnerProfile()
-          
+
                   if let firstWord = lessons.first?.words.first ?? allWords.first {
                       currentWord = firstWord
                   }
                   WidgetCenter.shared.reloadAllTimelines()
                   performAutoBackupIfNeeded(force: true)
               }
-          
+
               private func saveCustomWords() {
                   let custom = allWords.filter { $0.isCustom ?? false }
                   if let data = try? JSONEncoder().encode(custom) {
@@ -1841,19 +1827,19 @@ workflows:
           import AVFoundation
           import Speech
           import UIKit
-          
+
           final class SpeechSpeaker: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
               static let shared = SpeechSpeaker()
               private let synthesizer = AVSpeechSynthesizer()
               @Published var isSpeaking: Bool = false
-          
+
               static let normalRate: Float = 0.48
               static let slowRate: Float = 0.32
               static let defaultVietnameseRate: Float = 0.53
-          
+
               private var pendingUtteranceCount: Int = 0
               private var completionHandler: (() -> Void)? = nil
-          
+
               @Published var englishVoiceIdentifier: String {
                   didSet { UserDefaults.standard.set(englishVoiceIdentifier, forKey: "lexinote_en_voice_id") }
               }
@@ -1876,7 +1862,7 @@ workflows:
                   didSet { UserDefaults.standard.set(soundEffectsEnabled, forKey: "lexinote_sound_fx") }
               }
               @Published var levelRateOffset: Float = 0.0
-          
+
               var regionShortLabel: String {
                   switch preferredEnglishRegion {
                   case "en-GB": return "Anh (UK)"
@@ -1884,7 +1870,7 @@ workflows:
                   default: return "Mỹ (US)"
                   }
               }
-          
+
               override init() {
                   self.englishVoiceIdentifier = UserDefaults.standard.string(forKey: "lexinote_en_voice_id") ?? ""
                   self.vietnameseVoiceIdentifier = UserDefaults.standard.string(forKey: "lexinote_vi_voice_id") ?? ""
@@ -1906,7 +1892,7 @@ workflows:
                   super.init()
                   synthesizer.delegate = self
               }
-          
+
               static func availableVoices(forPrefix prefix: String) -> [AVSpeechSynthesisVoice] {
                   AVSpeechSynthesisVoice.speechVoices()
                       .filter { $0.language.lowercased().hasPrefix(prefix.lowercased()) }
@@ -1917,7 +1903,7 @@ workflows:
                           return $0.name < $1.name
                       }
               }
-          
+
               static func voiceDisplayName(_ voice: AVSpeechSynthesisVoice) -> String {
                   let tag: String
                   switch voice.quality {
@@ -1927,13 +1913,13 @@ workflows:
                   }
                   return "\(voice.name) (\(voice.language))\(tag)"
               }
-          
+
               func effectiveEnglishRate(requestedRate: Float) -> Float {
                   guard requestedRate == SpeechSpeaker.normalRate else { return requestedRate }
                   let base = englishRate + (adaptiveEnglishRate ? levelRateOffset : 0.0)
                   return min(0.62, max(0.36, base))
               }
-          
+
               private func resolveVoice(for language: String) -> AVSpeechSynthesisVoice? {
                   if language.lowercased().hasPrefix("vi") {
                       let customVi = vietnameseVoiceIdentifier.isEmpty ? nil : AVSpeechSynthesisVoice(identifier: vietnameseVoiceIdentifier)
@@ -1944,7 +1930,7 @@ workflows:
                       return customEn ?? AVSpeechSynthesisVoice(language: regionLang) ?? AVSpeechSynthesisVoice(language: language) ?? AVSpeechSynthesisVoice(language: "en-US") ?? AVSpeechSynthesisVoice(language: "en-GB")
                   }
               }
-          
+
               private func splitIntoSentences(_ text: String) -> [String] {
                   var sentences: [String] = []
                   var current = ""
@@ -1960,20 +1946,20 @@ workflows:
                   if !rem.isEmpty { sentences.append(rem) }
                   return sentences.isEmpty ? [text] : sentences
               }
-          
+
               private func splitBilingualSegments(_ sentence: String) -> [(text: String, isEnglish: Bool)] {
                   let viChars = CharacterSet(charactersIn: "ăâđêôơưĂÂĐÊÔƠƯàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵÀÁẢÃẠẰẮẲẴẶẦẤẨẪẬÈÉẺẼẸỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌỒỐỔỖỘỜỚỞỠỢÙÚỦŨỤỪỨỬỮỰỲÝỶỸỴ")
                   let tokens = sentence.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
                   var segments: [(text: String, isEnglish: Bool)] = []
                   var buffer: [String] = []
                   var bufferIsEn: Bool? = nil
-          
+
                   for tok in tokens {
                       let lettersOnly = tok.unicodeScalars.filter { CharacterSet.letters.contains($0) }
                       let hasVi = tok.rangeOfCharacter(from: viChars) != nil
                       let isPureAsciiLetters = !hasVi && lettersOnly.count >= 2 && lettersOnly.allSatisfy { $0.isASCII }
                       let tokIsEn = isPureAsciiLetters
-          
+
                       if let cur = bufferIsEn, cur == tokIsEn {
                           buffer.append(tok)
                       } else {
@@ -1989,29 +1975,29 @@ workflows:
                   }
                   return segments
               }
-          
+
               func speak(_ text: String, rate: Float = SpeechSpeaker.normalRate, language: String = "en-US", onComplete: (() -> Void)? = nil) {
                   let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
                   guard !trimmed.isEmpty else {
                       onComplete?()
                       return
                   }
-          
+
                   completionHandler = nil
                   pendingUtteranceCount = 0
                   if synthesizer.isSpeaking {
                       synthesizer.stopSpeaking(at: .immediate)
                   }
-          
+
                   let session = AVAudioSession.sharedInstance()
                   try? session.setCategory(.playback, mode: .default, options: [.duckOthers])
                   try? session.overrideOutputAudioPort(.speaker)
                   try? session.setActive(true)
-          
+
                   let isViPrimary = language.lowercased().hasPrefix("vi")
                   let sentences = splitIntoSentences(trimmed)
                   var utterances: [AVSpeechUtterance] = []
-          
+
                   for (sIdx, sentence) in sentences.enumerated() {
                       let isLastSentence = (sIdx == sentences.count - 1)
                       let u = AVSpeechUtterance(string: sentence)
@@ -2032,29 +2018,29 @@ workflows:
                       }
                       utterances.append(u)
                   }
-          
+
                   guard !utterances.isEmpty else {
                       onComplete?()
                       return
                   }
-          
+
                   completionHandler = onComplete
                   pendingUtteranceCount = utterances.count
                   for u in utterances {
                       synthesizer.speak(u)
                   }
               }
-          
+
               func stop() {
                   completionHandler = nil
                   pendingUtteranceCount = 0
                   synthesizer.stopSpeaking(at: .immediate)
               }
-          
+
               func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
                   DispatchQueue.main.async { self.isSpeaking = true }
               }
-          
+
               func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
                   DispatchQueue.main.async {
                       self.pendingUtteranceCount = max(0, self.pendingUtteranceCount - 1)
@@ -2066,7 +2052,7 @@ workflows:
                       }
                   }
               }
-          
+
               func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
                   DispatchQueue.main.async {
                       self.pendingUtteranceCount = 0
@@ -2075,17 +2061,17 @@ workflows:
                   }
               }
           }
-          
+
           enum PronunciationSoundType {
               case success
               case warning
               case error
           }
-          
+
           final class PronunciationFeedbackPlayer {
               static let shared = PronunciationFeedbackPlayer()
               private var player: AVAudioPlayer?
-          
+
               func play(_ type: PronunciationSoundType) {
                   let gen = UINotificationFeedbackGenerator()
                   switch type {
@@ -2093,9 +2079,9 @@ workflows:
                   case .warning: gen.notificationOccurred(.warning)
                   case .error: gen.notificationOccurred(.error)
                   }
-          
+
                   guard SpeechSpeaker.shared.soundEffectsEnabled else { return }
-          
+
                   let notes: [(freq: Double, dur: Double)]
                   switch type {
                   case .success:
@@ -2114,7 +2100,7 @@ workflows:
                       self.player = p
                   } catch {}
               }
-          
+
               private func buildWavData(notes: [(freq: Double, dur: Double)]) -> Data? {
                   let sampleRate = 22050
                   var samples: [Int16] = []
@@ -2156,13 +2142,13 @@ workflows:
                   return data
               }
           }
-          
+
           struct SpokenWordDiff: Identifiable {
               let id = UUID()
               let word: String
               let matched: Bool
           }
-          
+
           final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDelegate {
               @Published var isRecording: Bool = false
               @Published var recognizedText: String = ""
@@ -2173,7 +2159,7 @@ workflows:
               @Published var isPlayingRecording: Bool = false
               @Published var missingEnding: String? = nil
               @Published var wordDiffs: [SpokenWordDiff] = []
-          
+
               private let audioEngine = AVAudioEngine()
               private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
               private var recognitionTask: SFSpeechRecognitionTask?
@@ -2184,11 +2170,11 @@ workflows:
               private var recordingFile: AVAudioFile? = nil
               private var playbackPlayer: AVAudioPlayer? = nil
               private var lastLevelUpdate: TimeInterval = 0
-          
+
               private var recordingURL: URL {
                   FileManager.default.temporaryDirectory.appendingPathComponent("lexinote_last_rec.caf")
               }
-          
+
               deinit {
                   if audioEngine.isRunning {
                       audioEngine.stop()
@@ -2199,7 +2185,7 @@ workflows:
                   recordingFile = nil
                   playbackPlayer?.stop()
               }
-          
+
               private static let homophones: [String: Set<String>] = [
                   "buy": ["by", "bye"], "by": ["buy", "bye"], "bye": ["buy", "by"],
                   "right": ["write"], "write": ["right"],
@@ -2224,13 +2210,13 @@ workflows:
                   "red": ["read"], "read": ["red"],
                   "eye": ["i"], "i": ["eye"]
               ]
-          
+
               func startRecording(targetWord: String) {
                   if isRecording {
                       stopAndEvaluate()
                       return
                   }
-          
+
                   stopPlayback()
                   SpeechSpeaker.shared.stop()
                   currentTarget = targetWord
@@ -2243,7 +2229,7 @@ workflows:
                   minSegmentConfidence = 1.0
                   audioLevels = Array(repeating: 0.1, count: 16)
                   isFinalized = false
-          
+
                   SFSpeechRecognizer.requestAuthorization { authStatus in
                       DispatchQueue.main.async {
                           guard authStatus == .authorized else {
@@ -2266,12 +2252,12 @@ workflows:
                       }
                   }
               }
-          
+
               private func beginAudioSession() {
                   recognitionTask?.cancel()
                   recognitionTask = nil
                   try? FileManager.default.removeItem(at: recordingURL)
-          
+
                   let session = AVAudioSession.sharedInstance()
                   do {
                       try session.setCategory(.playAndRecord, mode: .measurement, options: [.duckOthers, .defaultToSpeaker])
@@ -2280,20 +2266,20 @@ workflows:
                       feedbackMessage = "Không thể mở Micro: \(error.localizedDescription)"
                       return
                   }
-          
+
                   let request = SFSpeechAudioBufferRecognitionRequest()
                   request.shouldReportPartialResults = true
                   self.recognitionRequest = request
-          
+
                   let inputNode = audioEngine.inputNode
                   let format = inputNode.outputFormat(forBus: 0)
                   recordingFile = try? AVAudioFile(forWriting: recordingURL, settings: format.settings)
-          
+
                   inputNode.removeTap(onBus: 0)
                   inputNode.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
                       request.append(buffer)
                       try? self?.recordingFile?.write(from: buffer)
-          
+
                       let now = Date().timeIntervalSinceReferenceDate
                       guard let self = self, now - self.lastLevelUpdate >= 0.07 else { return }
                       self.lastLevelUpdate = now
@@ -2305,7 +2291,7 @@ workflows:
                           self.audioLevels = next
                       }
                   }
-          
+
                   audioEngine.prepare()
                   do {
                       try audioEngine.start()
@@ -2316,7 +2302,7 @@ workflows:
                       restoreSpeakerSession()
                       return
                   }
-          
+
                   recognitionTask = speechRecognizer?.recognitionTask(with: request) { [weak self] result, error in
                       guard let self else { return }
                       DispatchQueue.main.async {
@@ -2338,7 +2324,7 @@ workflows:
                       }
                   }
               }
-          
+
               private func computeRMSLevel(buffer: AVAudioPCMBuffer) -> Float {
                   guard let channelData = buffer.floatChannelData else { return 0.1 }
                   let frameLength = Int(buffer.frameLength)
@@ -2353,7 +2339,7 @@ workflows:
                   let scaled = min(1.0, max(0.08, rms * 11.0))
                   return scaled
               }
-          
+
               func stopAndEvaluate() {
                   guard !isFinalized else { return }
                   isFinalized = true
@@ -2372,7 +2358,7 @@ workflows:
                   restoreSpeakerSession()
                   evaluatePronunciation()
               }
-          
+
               func playLastRecording() {
                   if isPlayingRecording {
                       stopPlayback()
@@ -2393,30 +2379,30 @@ workflows:
                       isPlayingRecording = false
                   }
               }
-          
+
               func stopPlayback() {
                   playbackPlayer?.stop()
                   playbackPlayer = nil
                   isPlayingRecording = false
               }
-          
+
               func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
                   DispatchQueue.main.async {
                       self.isPlayingRecording = false
                   }
               }
-          
+
               private func restoreSpeakerSession() {
                   let session = AVAudioSession.sharedInstance()
                   try? session.setCategory(.playback, mode: .default, options: [.duckOthers])
                   try? session.overrideOutputAudioPort(.speaker)
                   try? session.setActive(true)
               }
-          
+
               private func evaluatePronunciation() {
                   missingEnding = nil
                   wordDiffs = []
-          
+
                   let targetNorm = normalize(currentTarget)
                   let spokenNorm = normalize(recognizedText)
                   guard !spokenNorm.isEmpty else {
@@ -2425,16 +2411,16 @@ workflows:
                       PronunciationFeedbackPlayer.shared.play(.error)
                       return
                   }
-          
+
                   let targetTokens = targetNorm.split(separator: " ").map(String.init)
                   let spokenTokens = spokenNorm.split(separator: " ").map(String.init)
-          
+
                   // Single-word strict evaluation
                   if targetTokens.count == 1 {
                       let targetWord = targetTokens[0]
                       let spokenWord = spokenTokens.first ?? ""
                       let isHomophone = (spokenTokens.count == 1) && (Self.homophones[targetWord]?.contains(spokenWord) ?? false)
-          
+
                       if spokenNorm == targetWord || isHomophone {
                           if minSegmentConfidence > 0 && minSegmentConfidence < 0.55 {
                               let confPct = Int(minSegmentConfidence * 100)
@@ -2450,7 +2436,7 @@ workflows:
                           }
                           return
                       }
-          
+
                       // Detect dropped ending sounds (-s, -es, -ed, -t, -d, -k, -p, -z, -f, -v)
                       let rawSim = similarity(targetWord, spokenWord)
                       if targetWord.hasPrefix(spokenWord), targetWord.count > spokenWord.count, (targetWord.count - spokenWord.count) <= 2 {
@@ -2461,7 +2447,7 @@ workflows:
                           PronunciationFeedbackPlayer.shared.play(.warning)
                           return
                       }
-          
+
                       if let lastTarget = targetWord.last,
                          spokenWord.last != lastTarget,
                          "tdkpszfve".contains(lastTarget),
@@ -2472,7 +2458,7 @@ workflows:
                           PronunciationFeedbackPlayer.shared.play(.warning)
                           return
                       }
-          
+
                       // Cap score below 0.85 whenever spoken != target
                       let capped = min(0.82, rawSim)
                       matchScore = capped
@@ -2485,7 +2471,7 @@ workflows:
                       }
                       return
                   }
-          
+
                   // Multi-word evaluation with word-by-word diff
                   let diffs = targetTokens.map { tok in
                       SpokenWordDiff(word: tok, matched: spokenTokens.contains(tok))
@@ -2496,7 +2482,7 @@ workflows:
                   let charSim = similarity(targetNorm, spokenNorm)
                   let finalScore = (0.72 * ratio) + (0.28 * charSim)
                   matchScore = finalScore
-          
+
                   if finalScore >= 0.85 && matchedCount == targetTokens.count {
                       feedbackMessage = "Tuyệt vời! Bạn đọc cả câu rất chuẩn (\(Int(finalScore * 100))%)."
                       PronunciationFeedbackPlayer.shared.play(.success)
@@ -2511,12 +2497,12 @@ workflows:
                       PronunciationFeedbackPlayer.shared.play(.error)
                   }
               }
-          
+
               private func normalize(_ s: String) -> String {
                   var text = s.lowercased()
                       .replacingOccurrences(of: "’", with: "'")
                       .trimmingCharacters(in: .whitespacesAndNewlines)
-          
+
                   let contractions: [(String, String)] = [
                       ("i'm", "i am"), ("you're", "you are"), ("we're", "we are"), ("they're", "they are"),
                       ("he's", "he is"), ("she's", "she is"), ("it's", "it is"), ("that's", "that is"),
@@ -2527,7 +2513,7 @@ workflows:
                   for (c, full) in contractions {
                       text = text.replacingOccurrences(of: c, with: full)
                   }
-          
+
                   let formatter = NumberFormatter()
                   formatter.locale = Locale(identifier: "en_US")
                   formatter.numberStyle = .spellOut
@@ -2541,7 +2527,7 @@ workflows:
                   }
                   return mapped.joined(separator: " ")
               }
-          
+
               private func similarity(_ a: String, _ b: String) -> Double {
                   if a == b { return 1.0 }
                   let aArr = Array(a), bArr = Array(b)
@@ -2559,27 +2545,27 @@ workflows:
                   return max(0, 1.0 - Double(dp[aArr.count][bArr.count]) / Double(max(aArr.count, bArr.count)))
               }
           }
-          
+
           final class VoiceInputManager: ObservableObject {
               @Published var isRecording: Bool = false
               @Published var transcript: String = ""
               @Published var errorMessage: String? = nil
               @Published var inputLanguage: String = "en-US"
-          
+
               private let audioEngine = AVAudioEngine()
               private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
               private var recognitionTask: SFSpeechRecognitionTask?
               private var activeRecognizer: SFSpeechRecognizer? {
                   SFSpeechRecognizer(locale: Locale(identifier: inputLanguage)) ?? SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
               }
-          
+
               func toggleLanguage() {
                   inputLanguage = (inputLanguage == "en-US") ? "vi-VN" : "en-US"
               }
               private var silenceTimer: Timer?
               private var onFinalResult: ((String) -> Void)?
               private var didEmitResult: Bool = false
-          
+
               deinit {
                   silenceTimer?.invalidate()
                   if audioEngine.isRunning {
@@ -2589,7 +2575,7 @@ workflows:
                   recognitionRequest?.endAudio()
                   recognitionTask?.cancel()
               }
-          
+
               func start(onFinal: @escaping (String) -> Void) {
                   if isRecording {
                       stopAndCommit()
@@ -2600,7 +2586,7 @@ workflows:
                   self.transcript = ""
                   self.errorMessage = nil
                   self.didEmitResult = false
-          
+
                   SFSpeechRecognizer.requestAuthorization { status in
                       DispatchQueue.main.async {
                           guard status == .authorized else {
@@ -2623,11 +2609,11 @@ workflows:
                       }
                   }
               }
-          
+
               private func beginSession() {
                   recognitionTask?.cancel()
                   recognitionTask = nil
-          
+
                   let session = AVAudioSession.sharedInstance()
                   do {
                       try session.setCategory(.playAndRecord, mode: .measurement, options: [.duckOthers, .defaultToSpeaker])
@@ -2636,18 +2622,18 @@ workflows:
                       errorMessage = "Không thể mở Micro."
                       return
                   }
-          
+
                   let request = SFSpeechAudioBufferRecognitionRequest()
                   request.shouldReportPartialResults = true
                   self.recognitionRequest = request
-          
+
                   let inputNode = audioEngine.inputNode
                   let format = inputNode.outputFormat(forBus: 0)
                   inputNode.removeTap(onBus: 0)
                   inputNode.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
                       request.append(buffer)
                   }
-          
+
                   audioEngine.prepare()
                   do {
                       try audioEngine.start()
@@ -2657,7 +2643,7 @@ workflows:
                       restoreSpeakerSession()
                       return
                   }
-          
+
                   recognitionTask = activeRecognizer?.recognitionTask(with: request) { [weak self] result, error in
                       guard let self else { return }
                       DispatchQueue.main.async {
@@ -2676,14 +2662,14 @@ workflows:
                       }
                   }
               }
-          
+
               private func resetSilenceTimer() {
                   silenceTimer?.invalidate()
                   silenceTimer = Timer.scheduledTimer(withTimeInterval: 1.15, repeats: false) { [weak self] _ in
                       self?.stopAndCommit()
                   }
               }
-          
+
               func stopAndCommit() {
                   guard !didEmitResult else { return }
                   didEmitResult = true
@@ -2699,14 +2685,14 @@ workflows:
                   recognitionTask = nil
                   isRecording = false
                   restoreSpeakerSession()
-          
+
                   let final = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
                   if !final.isEmpty {
                       onFinalResult?(final)
                   }
                   onFinalResult = nil
               }
-          
+
               private func restoreSpeakerSession() {
                   let session = AVAudioSession.sharedInstance()
                   try? session.setCategory(.playback, mode: .default, options: [.duckOthers])
@@ -2720,7 +2706,7 @@ workflows:
           import SwiftUI
           import UniformTypeIdentifiers
           import UserNotifications
-          
+
           struct NotificationLogItem: Codable, Identifiable {
               let id: UUID
               let date: Date
@@ -2728,10 +2714,10 @@ workflows:
               let title: String
               let detail: String
               var isRead: Bool? = nil
-          
+
               var isUnread: Bool { !(isRead ?? false) }
           }
-          
+
           final class StudyReminderManager: ObservableObject {
               @Published var isEnabled: Bool {
                   didSet { UserDefaults.standard.set(isEnabled, forKey: "study_reminder_enabled") }
@@ -2750,10 +2736,10 @@ workflows:
               @Published var pendingSummary: String = "Đang kiểm tra..."
               @Published var deliveredCount: Int = 0
               @Published var hasUnreadError: Bool = false
-          
+
               private let notificationID = "lexinote.daily.study.reminder"
               private let logsKey = "lexinote_reminder_logs_v1"
-          
+
               init() {
                   self.isEnabled = UserDefaults.standard.bool(forKey: "study_reminder_enabled")
                   let hour = UserDefaults.standard.object(forKey: "study_reminder_hour") as? Int ?? 20
@@ -2765,7 +2751,7 @@ workflows:
                   loadLogs()
                   refreshDiagnostics()
               }
-          
+
               private func loadLogs() {
                   guard let data = UserDefaults.standard.data(forKey: logsKey),
                         let decoded = try? JSONDecoder().decode([NotificationLogItem].self, from: data) else {
@@ -2773,17 +2759,17 @@ workflows:
                   }
                   self.logs = decoded
               }
-          
+
               var unreadCount: Int {
                   logs.filter { $0.isUnread }.count
               }
-          
+
               private func saveLogs() {
                   if let data = try? JSONEncoder().encode(logs) {
                       UserDefaults.standard.set(data, forKey: logsKey)
                   }
               }
-          
+
               private func appendLog(kind: String, title: String, detail: String) {
                   let item = NotificationLogItem(id: UUID(), date: Date(), kind: kind, title: title, detail: detail, isRead: false)
                   logs.insert(item, at: 0)
@@ -2795,14 +2781,14 @@ workflows:
                   }
                   saveLogs()
               }
-          
+
               func markAsRead(_ id: UUID) {
                   if let idx = logs.firstIndex(where: { $0.id == id }) {
                       logs[idx].isRead = true
                       saveLogs()
                   }
               }
-          
+
               func markAllAsRead() {
                   for idx in logs.indices {
                       logs[idx].isRead = true
@@ -2810,17 +2796,17 @@ workflows:
                   hasUnreadError = false
                   saveLogs()
               }
-          
+
               func clearLogs() {
                   logs = []
                   hasUnreadError = false
                   UserDefaults.standard.removeObject(forKey: logsKey)
               }
-          
+
               func markViewed() {
                   hasUnreadError = false
               }
-          
+
               func refreshDiagnostics() {
                   let center = UNUserNotificationCenter.current()
                   center.getNotificationSettings { settings in
@@ -2871,7 +2857,7 @@ workflows:
                       }
                   }
               }
-          
+
               func exportDiagnosticsText() -> String {
                   let df = DateFormatter()
                   df.dateFormat = "dd/MM HH:mm:ss"
@@ -2889,7 +2875,7 @@ workflows:
                   }
                   return lines.joined(separator: "\n")
               }
-          
+
               func setEnabled(_ enabled: Bool, plan: DailyStudyPlan) {
                   isEnabled = enabled
                   statusMessage = ""
@@ -2902,7 +2888,7 @@ workflows:
                       refreshDiagnostics()
                   }
               }
-          
+
               func requestAndSchedule(plan: DailyStudyPlan) {
                   let center = UNUserNotificationCenter.current()
                   center.requestAuthorization(options: [.alert, .sound, .badge]) { granted, err in
@@ -2923,7 +2909,7 @@ workflows:
                       }
                   }
               }
-          
+
               func refreshScheduleIfNeeded(plan: DailyStudyPlan) {
                   guard isEnabled else {
                       refreshDiagnostics()
@@ -2942,16 +2928,16 @@ workflows:
                       }
                   }
               }
-          
+
               private func scheduleDaily(plan: DailyStudyPlan) {
                   let center = UNUserNotificationCenter.current()
                   center.removePendingNotificationRequests(withIdentifiers: [notificationID])
-          
+
                   let content = UNMutableNotificationContent()
                   content.title = "LexiNote • Đến giờ học tiếng Anh!"
                   content.body = plan.notificationBody
                   content.sound = .default
-          
+
                   let comps = Calendar.current.dateComponents([.hour, .minute], from: reminderTime)
                   let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: true)
                   let request = UNNotificationRequest(identifier: notificationID, content: content, trigger: trigger)
@@ -2971,7 +2957,7 @@ workflows:
                       }
                   }
               }
-          
+
               func sendTestNotification(plan: DailyStudyPlan) {
                   let center = UNUserNotificationCenter.current()
                   center.requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
@@ -3006,11 +2992,11 @@ workflows:
                   }
               }
           }
-          
+
           struct LiveWaveformView: View {
               let levels: [Float]
               let color: Color
-          
+
               var body: some View {
                   HStack(spacing: 3) {
                       ForEach(Array(levels.enumerated()), id: \.offset) { _, lvl in
@@ -3023,12 +3009,12 @@ workflows:
                   .animation(.easeOut(duration: 0.08), value: levels)
               }
           }
-          
+
           struct PronunciationResultDetailsView: View {
               @ObservedObject var checker: PronunciationChecker
               let target: String
               let pal: ThemePalette
-          
+
               var body: some View {
                   VStack(alignment: .leading, spacing: 6) {
                       if let missing = checker.missingEnding, !missing.isEmpty {
@@ -3045,7 +3031,7 @@ workflows:
                           }
                           .font(.subheadline.bold())
                       }
-          
+
                       if !checker.wordDiffs.isEmpty {
                           ScrollView(.horizontal, showsIndicators: false) {
                               HStack(spacing: 5) {
@@ -3061,7 +3047,7 @@ workflows:
                               }
                           }
                       }
-          
+
                       if checker.hasRecordedAudio {
                           Button {
                               checker.playLastRecording()
@@ -3082,7 +3068,7 @@ workflows:
                   }
               }
           }
-          
+
           struct ContentView: View {
               @StateObject private var store = WordStore()
               @StateObject private var reminderManager = StudyReminderManager()
@@ -3090,26 +3076,26 @@ workflows:
               @State private var selectedTab: Int = 0
               @State private var studyMode: StudyMode = .lesson
               @State private var showSettings: Bool = false
-          
+
               var body: some View {
                   let pal = store.palette
                   TabView(selection: $selectedTab) {
                       StudyTabView(studyMode: $studyMode, selectedTab: $selectedTab, showSettings: $showSettings, reminderManager: reminderManager)
                           .tabItem { Label("Học tập", systemImage: "book.fill") }
                           .tag(0)
-          
+
                       PhrasebookView(showSettings: $showSettings)
                           .tabItem { Label("Mẫu câu", systemImage: "text.bubble.fill") }
                           .tag(1)
-          
+
                       AIChatCoachView(showSettings: $showSettings)
                           .tabItem { Label("Gia sư", systemImage: "sparkles") }
                           .tag(2)
-          
+
                       PracticeTabView(selectedTab: $selectedTab, showSettings: $showSettings)
                           .tabItem { Label("Luyện tập", systemImage: "target") }
                           .tag(3)
-          
+
                       GrammarAndPhonicsTabView(showSettings: $showSettings)
                           .tabItem { Label("Ngữ pháp", systemImage: "text.book.closed.fill") }
                           .tag(4)
@@ -3150,13 +3136,13 @@ workflows:
                   }
               }
           }
-          
+
           enum StudyMode: String, CaseIterable {
               case lesson = "Theo bài"
               case srs = "Ôn SRS"
               case random = "Ngẫu nhiên"
           }
-          
+
           struct StudyTabView: View {
               @EnvironmentObject var store: WordStore
               @StateObject private var speaker = SpeechSpeaker.shared
@@ -3171,15 +3157,15 @@ workflows:
               @State private var showMouthTips = false
               @State private var hideMeaningMode = false
               @State private var isRevealed = false
-          
+
               private var pal: ThemePalette { store.palette }
-          
+
               var body: some View {
                   NavigationStack {
                       ScrollView {
                           VStack(spacing: 10) {
                               compactLessonAndGoalStrip
-          
+
                               HStack(spacing: 8) {
                                   Picker("Chế độ", selection: $studyMode) {
                                       Text("Theo bài").tag(StudyMode.lesson)
@@ -3187,7 +3173,7 @@ workflows:
                                       Text("Ngẫu nhiên").tag(StudyMode.random)
                                   }
                                   .pickerStyle(.segmented)
-          
+
                                   Button {
                                       hideMeaningMode.toggle()
                                       isRevealed = false
@@ -3215,7 +3201,7 @@ workflows:
                                       store.nextRandomWord()
                                   }
                               }
-          
+
                               if studyMode == .lesson, let lesson = store.currentLesson, store.lessonWordCursor == lesson.words.count - 1 {
                                   let hasNext = store.currentLessonIndex + 1 < store.lessons.count
                                   HStack {
@@ -3243,16 +3229,16 @@ workflows:
                                   .background(pal.green.opacity(0.14))
                                   .cornerRadius(10)
                               }
-          
+
                               dailyPlanBanner
                               wordCard
                               audioButtons
                               micButton
-          
+
                               if !checker.feedbackMessage.isEmpty {
                                   feedbackBanner
                               }
-          
+
                               srsActionButtons
                           }
                           .padding(.horizontal)
@@ -3284,7 +3270,7 @@ workflows:
                                           .foregroundColor(reminderManager.hasUnreadError ? .red : (hasUnread || reminderManager.isEnabled ? pal.accent : pal.muted))
                                   }
                                   .accessibilityLabel("Nhật ký thông báo")
-          
+
                                   HStack(spacing: 4) {
                                       Image(systemName: "flame.fill").foregroundColor(.orange)
                                       Text("\(store.streakCount) ngày").font(.caption.bold()).foregroundColor(pal.ink)
@@ -3315,13 +3301,13 @@ workflows:
                       }
                   }
               }
-          
+
               private var compactLessonAndGoalStrip: some View {
                   let totalToday = store.dailyNewCount + store.dailyReviewCount
                   let progress = min(1.0, Double(totalToday) / Double(store.dailyTarget))
                   let lessonTitle = store.currentLesson?.title ?? "Bài 1"
                   let lessonCount = store.currentLesson?.words.count ?? 10
-          
+
                   return HStack(spacing: 10) {
                       VStack(alignment: .leading, spacing: 4) {
                           Text(studyMode == .lesson ? "\(lessonTitle) (\(store.lessonWordCursor + 1)/\(lessonCount))" : studyMode.rawValue)
@@ -3356,12 +3342,12 @@ workflows:
                   .overlay(RoundedRectangle(cornerRadius: 12).stroke(pal.border, lineWidth: 1))
                   .cornerRadius(12)
               }
-          
+
               private var wordCard: some View {
                   let item = store.currentWord
                   let isMastered = store.masteredIDs.contains(item.id)
                   let shouldMask = hideMeaningMode && !isRevealed
-          
+
                   return VStack(alignment: .leading, spacing: 9) {
                       HStack(spacing: 6) {
                           Text("#\(item.id)")
@@ -3371,7 +3357,7 @@ workflows:
                               .background(pal.cardSub)
                               .foregroundColor(pal.muted)
                               .cornerRadius(6)
-          
+
                           Text(item.grammarTag)
                               .font(.caption.bold())
                               .padding(.horizontal, 8)
@@ -3379,9 +3365,9 @@ workflows:
                               .background(pal.accent.opacity(0.14))
                               .foregroundColor(pal.accent)
                               .cornerRadius(6)
-          
+
                           Spacer()
-          
+
                           Button {
                               store.toggleMastered(item.id)
                           } label: {
@@ -3394,11 +3380,11 @@ workflows:
                                   .cornerRadius(20)
                           }
                       }
-          
+
                       Text(item.word)
                           .font(.system(size: 34, weight: .bold))
                           .foregroundColor(pal.ink)
-          
+
                       if shouldMask {
                           Button {
                               withAnimation(.easeInOut(duration: 0.2)) {
@@ -3431,11 +3417,11 @@ workflows:
                                   .background(pal.cardSub)
                                   .cornerRadius(8)
                           }
-          
+
                           Text(item.vi)
                               .font(.title3.bold())
                               .foregroundColor(pal.green)
-          
+
                           VStack(alignment: .leading, spacing: 3) {
                               Text(item.ex)
                                   .font(.subheadline)
@@ -3451,7 +3437,7 @@ workflows:
                           .frame(maxWidth: .infinity, alignment: .leading)
                           .background(pal.cardSub)
                           .cornerRadius(10)
-          
+
                           if let endingTip = item.endingSoundTip {
                               HStack(spacing: 6) {
                                   Image(systemName: "speaker.wave.2.circle.fill")
@@ -3466,7 +3452,7 @@ workflows:
                               .background(pal.cardSub)
                               .cornerRadius(8)
                           }
-          
+
                           DisclosureGroup("Mẹo khẩu hình IPA", isExpanded: $showMouthTips) {
                               VStack(alignment: .leading, spacing: 4) {
                                   ForEach(item.mouthShapeTips, id: \.self) { tip in
@@ -3480,7 +3466,7 @@ workflows:
                           .font(.caption.bold())
                           .foregroundColor(pal.accent)
                       }
-          
+
                       if let rev = store.reviewState(for: item.id) {
                           HStack(spacing: 4) {
                               Image(systemName: "clock.arrow.circlepath")
@@ -3495,7 +3481,7 @@ workflows:
                   .overlay(RoundedRectangle(cornerRadius: 16).stroke(pal.border, lineWidth: 1))
                   .cornerRadius(16)
               }
-          
+
               private var audioButtons: some View {
                   HStack(spacing: 8) {
                       Button {
@@ -3512,7 +3498,7 @@ workflows:
                               .overlay(RoundedRectangle(cornerRadius: 12).stroke(pal.border, lineWidth: 1))
                               .cornerRadius(12)
                       }
-          
+
                       Button {
                           speaker.speak(store.currentWord.word, rate: SpeechSpeaker.normalRate)
                       } label: {
@@ -3526,7 +3512,7 @@ workflows:
                               .foregroundColor(pal.accent)
                               .cornerRadius(12)
                       }
-          
+
                       Button {
                           speaker.speak(store.currentWord.ex, rate: SpeechSpeaker.normalRate)
                       } label: {
@@ -3543,7 +3529,7 @@ workflows:
                       }
                   }
               }
-          
+
               private var micButton: some View {
                   VStack(spacing: 8) {
                       Button {
@@ -3560,13 +3546,13 @@ workflows:
                           .foregroundColor(checker.isRecording ? .red : pal.green)
                           .cornerRadius(12)
                       }
-          
+
                       if checker.isRecording {
                           LiveWaveformView(levels: checker.audioLevels, color: .red)
                       }
                   }
               }
-          
+
               private var feedbackBanner: some View {
                   let score = checker.matchScore ?? 0
                   let pct = Int(score * 100)
@@ -3585,7 +3571,7 @@ workflows:
                   .background(color.opacity(0.12))
                   .cornerRadius(12)
               }
-          
+
               private var srsActionButtons: some View {
                   HStack(spacing: 10) {
                       Button {
@@ -3603,7 +3589,7 @@ workflows:
                               .overlay(RoundedRectangle(cornerRadius: 12).stroke(pal.border, lineWidth: 1))
                               .cornerRadius(12)
                       }
-          
+
                       Button {
                           store.recordReview(wordID: store.currentWord.id, remembered: true)
                           advanceWord()
@@ -3620,7 +3606,7 @@ workflows:
                       }
                   }
               }
-          
+
               private var dailyPlanBanner: some View {
                   let pal = store.palette
                   let plan = store.dailyStudyPlan()
@@ -3645,7 +3631,7 @@ workflows:
                           }
                       }
                       .buttonStyle(.plain)
-          
+
                       if showDailyPlanCard {
                           VStack(alignment: .leading, spacing: 5) {
                               Text("1. Từ vựng: \(plan.vocabTask)")
@@ -3661,7 +3647,7 @@ workflows:
                                   .background(pal.cardSub)
                                   .foregroundColor(pal.ink)
                                   .cornerRadius(7)
-          
+
                                   Button("Hỏi Gia sư AI") {
                                       selectedTab = 2
                                   }
@@ -3684,7 +3670,7 @@ workflows:
                   .overlay(RoundedRectangle(cornerRadius: 12).stroke(pal.border, lineWidth: 1))
                   .cornerRadius(12)
               }
-          
+
               private func advanceWord() {
                   if checker.isRecording {
                       checker.stopAndEvaluate()
@@ -3703,12 +3689,12 @@ workflows:
                   }
               }
           }
-          
+
           struct LessonPickerSheet: View {
               @EnvironmentObject var store: WordStore
               @Environment(\.dismiss) var dismiss
               @Binding var selectedMode: StudyMode
-          
+
               var body: some View {
                   let pal = store.palette
                   NavigationStack {
@@ -3754,7 +3740,7 @@ workflows:
                   }
               }
           }
-          
+
           struct IrregularVerbItem: Identifiable {
               let id = UUID()
               let v1: String
@@ -3764,7 +3750,7 @@ workflows:
               let example: String
               let note: String
           }
-          
+
           struct GrammarAndPhonicsTabView: View {
               @EnvironmentObject var store: WordStore
               @Binding var showSettings: Bool
@@ -3779,14 +3765,14 @@ workflows:
               @State private var verbQuizIndex: Int = 0
               @State private var verbQuizScore: Int = 0
               @State private var verbQuizSelected: String? = nil
-          
+
               private struct VerbQuizQ {
                   let prompt: String
                   let options: [String]
                   let answer: String
                   let explain: String
               }
-          
+
               private let verbQuizQuestions: [VerbQuizQ] = [
                   VerbQuizQ(prompt: "Quá khứ (V2) của 'send' (gửi) là gì?", options: ["sended", "sent", "send"], answer: "sent", explain: "send – sent – sent (đổi d → t)."),
                   VerbQuizQ(prompt: "Dạng V3 (Hoàn thành) của 'see' là gì?", options: ["saw", "seen", "seed"], answer: "seen", explain: "see – saw – seen. VD: Have you seen it?"),
@@ -3794,7 +3780,7 @@ workflows:
                   VerbQuizQ(prompt: "Đuôi '-ed' trong 'checked' đọc là âm gì?", options: ["/ɪd/", "/t/", "/d/"], answer: "/t/", explain: "check kết thúc bằng âm vô thanh /k/ nên đọc là /t/."),
                   VerbQuizQ(prompt: "Đuôi '-ed' trong 'wanted' đọc là âm gì?", options: ["/ɪd/", "/t/", "/d/"], answer: "/ɪd/", explain: "Từ tận cùng bằng t hoặc d luôn đọc thêm âm tiết /ɪd/.")
               ]
-          
+
               let pastTenseRules: [(String, String, String)] = [
                   ("Quá khứ đơn (S + V2 / -ed)", "I sent the email yesterday. Did you check?", "Dùng cho việc đã xảy ra & kết thúc hẳn (yesterday, last week). Câu hỏi/phủ định mượn Did / Didn't + V1."),
                   ("Hiện tại hoàn thành (S + have/has + V3)", "I have sent the quote. Have you checked yet?", "Dùng V3 để nói việc đã làm xong tới hiện tại (already, yet, just)."),
@@ -3802,7 +3788,7 @@ workflows:
                   ("Đuôi -ed đọc là /t/ (âm vô thanh)", "checked, shipped, worked", "Từ kết thúc bằng p, k, f, s, sh, ch đọc nhẹ thành /t/ ở cuối."),
                   ("Đuôi -ed đọc là /d/ (âm còn lại)", "ordered, confirmed, called", "Các âm hữu thanh còn lại đọc rung nhẹ thành /d/ ở cuối.")
               ]
-          
+
               let irregularVerbs: [IrregularVerbItem] = [
                   IrregularVerbItem(v1: "be (am/is/are)", v2: "was / were", v3: "been", vi: "thì, là, ở", example: "I was busy yesterday.", note: "I/He/She/It dùng was; You/We/They dùng were"),
                   IrregularVerbItem(v1: "begin", v2: "began", v3: "begun", vi: "bắt đầu", example: "The meeting began at 9 AM.", note: "Đổi nguyên âm i → a → u"),
@@ -3846,7 +3832,7 @@ workflows:
                   IrregularVerbItem(v1: "understand", v2: "understood", v3: "understood", vi: "hiểu", example: "Yes, I understood.", note: "Giống nhóm stand → stood"),
                   IrregularVerbItem(v1: "write", v2: "wrote", v3: "written", vi: "viết", example: "I wrote an email.", note: "Câm w ở đầu, V3 đọc /ˈrɪtən/")
               ]
-          
+
               private func normalizeSearch(_ s: String) -> String {
                   s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "vi_VN"))
                       .replacingOccurrences(of: "đ", with: "d")
@@ -3854,7 +3840,7 @@ workflows:
                       .trimmingCharacters(in: .whitespacesAndNewlines)
                       .lowercased()
               }
-          
+
               private var filteredVerbs: [IrregularVerbItem] {
                   let q = normalizeSearch(verbQuery)
                   if q.isEmpty { return irregularVerbs }
@@ -3865,7 +3851,7 @@ workflows:
                       normalizeSearch($0.vi).contains(q)
                   }
               }
-          
+
               let endingPairs: [(String, String, String, String)] = [
                   ("/t/ vs /d/", "Wait", "Wait /wây-t/ vs Bed /be-đ/", "Bật hơi nhẹ âm /t/, rung nhẹ âm /d/ ở cuối"),
                   ("/k/ vs /g/", "Check", "Check /chéc-k/ vs Bag /beg/", "Chạm cuống lưỡi bật âm /k/ ở cuối"),
@@ -3875,7 +3861,7 @@ workflows:
                   ("/θ/ vs /ð/", "Thank", "Thank /thanh-k/ vs This /đít/", "Đặt đầu lưỡi giữa 2 hàm răng"),
                   ("/f/ vs /v/", "Safe", "Safe /xây-f/ vs Save /xây-v/", "Răng trên chạm môi dưới")
               ]
-          
+
               let phonicsRules: [(String, String, String, String)] = [
                   ("Chữ 'e' câm ở cuối", "Make, Time, Note", "Make, Time, Note, Price", "Nguyên âm đứng trước đọc dài thành /eɪ, aɪ, oʊ/"),
                   ("Cụm '-tion'", "Quotation, Information", "Quotation, Information", "Luôn đọc là '-shờn' (/ʃən/)"),
@@ -3884,7 +3870,7 @@ workflows:
                   ("Đuôi '-le'", "People, Table, Sample", "People, Table, Sample", "Đọc thành âm '-pồ / -bồ'"),
                   ("Cụm 'qu-'", "Quick, Quality, Question", "Quick, Quality, Question", "Luôn đọc thành 'qu-' (/kw/)")
               ]
-          
+
               let grammarFrames: [(String, String, String)] = [
                   ("1. Khung câu cơ bản (S + V + O)", "I need two samples. We check the price.", "Chủ ngữ + Động từ + Tân ngữ. Luôn phải có Động từ."),
                   ("2. Hiện tại đơn (Thói quen / Sự thật)", "I work at 8 AM. He sends the report.", "Ngôi He/She/It thêm -s/-es vào sau động từ."),
@@ -3893,7 +3879,7 @@ workflows:
                   ("5. Câu hỏi lịch sự (Nhờ vả)", "Could you send me the file?", "Dùng 'Could you + V...' hoặc 'Can I + V...'."),
                   ("6. Giới từ Thời gian & Nơi chốn", "at 8 AM, on Monday, in July, in Hanoi", "AT (giờ) • ON (ngày/thứ) • IN (tháng/năm/thành phố).")
               ]
-          
+
               var body: some View {
                   let pal = store.palette
                   NavigationStack {
@@ -3908,7 +3894,7 @@ workflows:
                           .padding(.horizontal)
                           .padding(.vertical, 8)
                           .background(pal.bg)
-          
+
                           List {
                               if tab == 0 {
                                   Section("6 khung ngữ pháp giao tiếp cho người mất gốc") {
@@ -3988,7 +3974,7 @@ workflows:
                                       }
                                       .listRowBackground(pal.card)
                                   }
-          
+
                                   Section {
                                       Button {
                                           withAnimation {
@@ -4012,7 +3998,7 @@ workflows:
                                       }
                                       .buttonStyle(.plain)
                                       .listRowBackground(pal.card)
-          
+
                                       if showVerbQuiz {
                                           let q = verbQuizQuestions[min(verbQuizIndex, verbQuizQuestions.count - 1)]
                                           VStack(alignment: .leading, spacing: 8) {
@@ -4028,7 +4014,7 @@ workflows:
                                               Text(q.prompt)
                                                   .font(.subheadline.bold())
                                                   .foregroundColor(pal.ink)
-          
+
                                               HStack(spacing: 8) {
                                                   ForEach(q.options, id: \.self) { opt in
                                                       let isPicked = verbQuizSelected == opt
@@ -4056,7 +4042,7 @@ workflows:
                                                       .buttonStyle(.plain)
                                                   }
                                               }
-          
+
                                               if verbQuizSelected != nil {
                                                   Text(q.explain)
                                                       .font(.caption2)
@@ -4086,7 +4072,7 @@ workflows:
                                           .listRowBackground(pal.card)
                                       }
                                   }
-          
+
                                   Section("\(filteredVerbs.count) động từ bất quy tắc V1 – V2 – V3 thông dụng") {
                                       ForEach(filteredVerbs) { item in
                                           let cleanV1 = item.v1.components(separatedBy: " ").first ?? item.v1
@@ -4110,7 +4096,7 @@ workflows:
                                                           .cornerRadius(6)
                                                   }
                                                   .buttonStyle(.plain)
-          
+
                                                   Button {
                                                       activeVerbKey = item.v1
                                                       checker.startRecording(targetWord: cleanV2)
@@ -4135,13 +4121,13 @@ workflows:
                                                       .background(pal.cardSub)
                                                       .cornerRadius(7)
                                               }
-          
+
                                               HStack(spacing: 6) {
                                                   verbBadge(label: "V1", value: item.v1, color: pal.ink, bg: pal.cardSub)
                                                   verbBadge(label: "V2", value: item.v2, color: pal.accent, bg: pal.accent.opacity(0.12))
                                                   verbBadge(label: "V3", value: item.v3, color: pal.green, bg: pal.green.opacity(0.12))
                                               }
-          
+
                                               HStack {
                                                   Text("VD: \(item.example)")
                                                       .font(.caption)
@@ -4156,7 +4142,7 @@ workflows:
                                                   }
                                                   .buttonStyle(.plain)
                                               }
-          
+
                                               Text(item.note)
                                                   .font(.caption2)
                                                   .foregroundColor(pal.muted)
@@ -4184,7 +4170,7 @@ workflows:
                                                           .cornerRadius(6)
                                                   }
                                                   .buttonStyle(.plain)
-          
+
                                                   Button {
                                                       activePairKey = pair
                                                       checker.startRecording(targetWord: targetWord)
@@ -4202,7 +4188,7 @@ workflows:
                                               }
                                               Text(ex).font(.caption.bold()).foregroundColor(pal.ink)
                                               Text(tip).font(.caption2).foregroundColor(pal.muted)
-          
+
                                               if activePairKey == pair && !checker.feedbackMessage.isEmpty {
                                                   Text(checker.feedbackMessage)
                                                       .font(.caption2)
@@ -4283,7 +4269,7 @@ workflows:
                       }
                   }
               }
-          
+
               private func verbBadge(label: String, value: String, color: Color, bg: Color) -> some View {
                   VStack(alignment: .leading, spacing: 2) {
                       Text(label)
@@ -4302,7 +4288,7 @@ workflows:
                   .cornerRadius(7)
               }
           }
-          
+
           struct PhrasebookView: View {
               @EnvironmentObject var store: WordStore
               @Binding var showSettings: Bool
@@ -4310,7 +4296,7 @@ workflows:
               @StateObject private var checker = PronunciationChecker()
               @State private var selectedCategory: String = "Tất cả"
               @State private var activePhraseID: Int? = nil
-          
+
               private var categories: [String] {
                   var cats = ["Tất cả"]
                   for p in PhraseCatalog.all where !cats.contains(p.category) {
@@ -4318,12 +4304,12 @@ workflows:
                   }
                   return cats
               }
-          
+
               private var filteredPhrases: [PhraseItem] {
                   if selectedCategory == "Tất cả" { return PhraseCatalog.all }
                   return PhraseCatalog.all.filter { $0.category == selectedCategory }
               }
-          
+
               var body: some View {
                   let pal = store.palette
                   NavigationStack {
@@ -4347,7 +4333,7 @@ workflows:
                               .padding(.vertical, 10)
                           }
                           .background(pal.bg)
-          
+
                           List(filteredPhrases) { phrase in
                               VStack(alignment: .leading, spacing: 8) {
                                   HStack {
@@ -4363,15 +4349,15 @@ workflows:
                                           .font(.caption2)
                                           .foregroundColor(pal.muted)
                                   }
-          
+
                                   Text(phrase.en)
                                       .font(.headline)
                                       .foregroundColor(pal.ink)
-          
+
                                   Text(phrase.ipa)
                                       .font(.caption.monospaced())
                                       .foregroundColor(pal.accent)
-          
+
                                   Text("Đọc bồi: \(phrase.phonetic)")
                                       .font(.caption.bold())
                                       .foregroundColor(pal.ink)
@@ -4379,17 +4365,17 @@ workflows:
                                       .padding(.vertical, 4)
                                       .background(pal.cardSub)
                                       .cornerRadius(6)
-          
+
                                   Text(phrase.vi)
                                       .font(.subheadline.bold())
                                       .foregroundColor(pal.green)
-          
+
                                   if !phrase.alternatives.isEmpty {
                                       Text("Thay thế nhanh: " + phrase.alternatives.joined(separator: " • "))
                                           .font(.caption2)
                                           .foregroundColor(pal.muted)
                                   }
-          
+
                                   HStack(spacing: 8) {
                                       Button {
                                           speaker.speak(phrase.en, rate: SpeechSpeaker.slowRate)
@@ -4403,7 +4389,7 @@ workflows:
                                               .cornerRadius(8)
                                       }
                                       .buttonStyle(.plain)
-          
+
                                       Button {
                                           speaker.speak(phrase.en, rate: SpeechSpeaker.normalRate)
                                       } label: {
@@ -4416,7 +4402,7 @@ workflows:
                                               .cornerRadius(8)
                                       }
                                       .buttonStyle(.plain)
-          
+
                                       Button {
                                           activePhraseID = phrase.id
                                           checker.startRecording(targetWord: phrase.en)
@@ -4432,7 +4418,7 @@ workflows:
                                       }
                                       .buttonStyle(.plain)
                                   }
-          
+
                                   if activePhraseID == phrase.id && !checker.feedbackMessage.isEmpty {
                                       Text(checker.feedbackMessage)
                                           .font(.caption)
@@ -4470,7 +4456,7 @@ workflows:
                   }
               }
           }
-          
+
           struct ChatMessage: Identifiable {
               let id: UUID
               let isUser: Bool
@@ -4482,7 +4468,7 @@ workflows:
               let explainVi: String?
               let saveWordEn: String?
               let saveWordVi: String?
-          
+
               init(
                   id: UUID = UUID(),
                   isUser: Bool,
@@ -4507,7 +4493,7 @@ workflows:
                   self.saveWordVi = saveWordVi
               }
           }
-          
+
           struct GeminiTutorPayload: Decodable {
               let reply_en: String
               let reply_vi: String
@@ -4520,7 +4506,7 @@ workflows:
               let mistake_note_vi: String?
               let memory_note_vi: String?
           }
-          
+
           struct AIChatCoachView: View {
               @EnvironmentObject var store: WordStore
               @Binding var showSettings: Bool
@@ -4529,7 +4515,7 @@ workflows:
               @StateObject private var coachChecker = PronunciationChecker()
               @State private var activeCorrectionMsgID: UUID? = nil
               @State private var hasLoadedHistory: Bool = false
-          
+
               @State private var messages: [ChatMessage] = []
               @State private var inputText: String = ""
               @State private var scenario: String = "Giao tiếp hằng ngày"
@@ -4550,18 +4536,18 @@ workflows:
               @State private var handsFreeMode: Bool = false
               @State private var expandedExplainIDs: Set<UUID> = []
               @FocusState private var isInputFocused: Bool
-          
+
               private let scenarios = [
                   "Giao tiếp hằng ngày",
                   "Đàm phán giá với NCC",
                   "Hỏi mẫu & MOQ phụ kiện",
                   "Phỏng vấn Thu mua"
               ]
-          
+
               private var scenarioOptions: [String] {
                   scenarios.contains(scenario) ? scenarios : ([scenario] + scenarios)
               }
-          
+
               var body: some View {
                   let pal = store.palette
                   NavigationStack {
@@ -4583,7 +4569,7 @@ workflows:
                                           .cornerRadius(8)
                                   }
                                   .buttonStyle(.plain)
-          
+
                                   Button {
                                       beginnerMode.toggle()
                                   } label: {
@@ -4597,9 +4583,9 @@ workflows:
                                           .cornerRadius(8)
                                   }
                                   .buttonStyle(.plain)
-          
+
                                   Spacer()
-          
+
                                   Button {
                                       handsFreeMode.toggle()
                                       if !handsFreeMode && voice.isRecording {
@@ -4620,7 +4606,7 @@ workflows:
                                           .cornerRadius(8)
                                   }
                                   .buttonStyle(.plain)
-          
+
                                   Button {
                                       consolidateSessionMemory()
                                   } label: {
@@ -4636,7 +4622,7 @@ workflows:
                                   .buttonStyle(.plain)
                                   .disabled(isLoading || messages.count < 2)
                               }
-          
+
                               // Tầng 2: 3 nút chính + Menu Công cụ (vừa khít 1 màn hình, không cuộn ngang)
                               HStack(spacing: 6) {
                                   Button {
@@ -4655,7 +4641,7 @@ workflows:
                                   }
                                   .buttonStyle(.plain)
                                   .disabled(isLoading)
-          
+
                                   Button {
                                       showDrillSheet = true
                                   } label: {
@@ -4669,7 +4655,7 @@ workflows:
                                           .cornerRadius(8)
                                   }
                                   .buttonStyle(.plain)
-          
+
                                   Button {
                                       showEmailSheet = true
                                   } label: {
@@ -4683,7 +4669,7 @@ workflows:
                                           .cornerRadius(8)
                                   }
                                   .buttonStyle(.plain)
-          
+
                                   Menu {
                                       Button {
                                           showTranslateSheet = true
@@ -4752,7 +4738,7 @@ workflows:
                           .padding(.horizontal)
                           .padding(.vertical, 6)
                           .background(pal.bg)
-          
+
                           ScrollViewReader { proxy in
                               ScrollView {
                                   LazyVStack(spacing: 10) {
@@ -4788,7 +4774,7 @@ workflows:
                                   }
                               }
                           }
-          
+
                           if let err = errorNotice ?? voice.errorMessage {
                               HStack(spacing: 8) {
                                   Text(err)
@@ -4807,7 +4793,7 @@ workflows:
                               .padding(.vertical, 4)
                               .background(pal.bg)
                           }
-          
+
                           if voice.isRecording {
                               HStack {
                                   Text(voice.transcript.isEmpty ? (voice.inputLanguage == "vi-VN" ? "Đang nghe tiếng Việt..." : "Đang nghe tiếng Anh...") : voice.transcript)
@@ -4824,7 +4810,7 @@ workflows:
                               .padding(.vertical, 6)
                               .background(Color.red.opacity(0.12))
                           }
-          
+
                           HStack(spacing: 8) {
                               Button {
                                   voice.toggleLanguage()
@@ -4839,7 +4825,7 @@ workflows:
                               }
                               .buttonStyle(.plain)
                               .disabled(voice.isRecording)
-          
+
                               Button {
                                   isInputFocused = false
                                   voice.start { spoken in
@@ -4852,7 +4838,7 @@ workflows:
                                       .foregroundColor(voice.isRecording ? .red : pal.green)
                                       .padding(6)
                               }
-          
+
                               TextField(voice.inputLanguage == "vi-VN" ? "Nói hoặc nhập tiếng Việt..." : "Nhập tiếng Anh hoặc tiếng Việt...", text: $inputText)
                                   .focused($isInputFocused)
                                   .submitLabel(.send)
@@ -4865,7 +4851,7 @@ workflows:
                                       isInputFocused = false
                                       sendMessage(inputText)
                                   }
-          
+
                               Button {
                                   isInputFocused = false
                                   sendMessage(inputText)
@@ -5037,7 +5023,7 @@ workflows:
                       }
                   }
               }
-          
+
               private func chatBubble(_ msg: ChatMessage) -> some View {
                   let pal = store.palette
                   return HStack {
@@ -5046,13 +5032,13 @@ workflows:
                           Text(msg.text)
                               .font(.subheadline)
                               .foregroundColor(msg.isUser ? .white : pal.ink)
-          
+
                           if let vi = msg.viTranslation, !vi.isEmpty {
                               Text(vi)
                                   .font(.caption)
                                   .foregroundColor(msg.isUser ? .white.opacity(0.85) : pal.muted)
                           }
-          
+
                           if !msg.isUser, let corrected = msg.correctedEn, !corrected.isEmpty {
                               VStack(alignment: .leading, spacing: 4) {
                                   HStack(spacing: 6) {
@@ -5092,7 +5078,7 @@ workflows:
                                   Text(corrected)
                                       .font(.caption.bold())
                                       .foregroundColor(pal.ink)
-          
+
                                   if let natural = msg.naturalEn, !natural.isEmpty {
                                       HStack(spacing: 6) {
                                           Text("Tự nhiên hơn: \(natural)")
@@ -5108,7 +5094,7 @@ workflows:
                                           }
                                       }
                                   }
-          
+
                                   if let explain = msg.explainVi, !explain.isEmpty {
                                       Button {
                                           withAnimation {
@@ -5124,7 +5110,7 @@ workflows:
                                               .foregroundColor(pal.accent)
                                       }
                                       .buttonStyle(.plain)
-          
+
                                       if expandedExplainIDs.contains(msg.id) {
                                           Text(explain)
                                               .font(.caption2)
@@ -5134,7 +5120,7 @@ workflows:
                                               .cornerRadius(6)
                                       }
                                   }
-          
+
                                   if activeCorrectionMsgID == msg.id && !coachChecker.feedbackMessage.isEmpty {
                                       Text(coachChecker.feedbackMessage)
                                           .font(.caption2)
@@ -5145,7 +5131,7 @@ workflows:
                               .background(pal.cardSub)
                               .cornerRadius(8)
                           }
-          
+
                           if !msg.isUser, let wEn = msg.saveWordEn, !wEn.isEmpty, let wVi = msg.saveWordVi, !wVi.isEmpty {
                               let alreadySaved = store.wordExists(wEn)
                               Button {
@@ -5164,7 +5150,7 @@ workflows:
                               .buttonStyle(.plain)
                               .disabled(alreadySaved)
                           }
-          
+
                           if !msg.isUser {
                               HStack(spacing: 12) {
                                   Button {
@@ -5201,7 +5187,7 @@ workflows:
                       if !msg.isUser { Spacer() }
                   }
               }
-          
+
               private func loadAndAutoGreetIfNeeded() {
                   if !hasLoadedHistory {
                       hasLoadedHistory = true
@@ -5222,7 +5208,7 @@ workflows:
                           }
                       }
                   }
-          
+
                   if store.shouldAutoGreetAIToday() || messages.isEmpty {
                       store.markAIGreetedToday()
                       let plan = store.dailyStudyPlan()
@@ -5248,7 +5234,7 @@ workflows:
                       }
                   }
               }
-          
+
               private func requestDailyCoaching() {
                   isInputFocused = false
                   errorNotice = nil
@@ -5259,7 +5245,7 @@ workflows:
                       viTranslation: nil,
                       suggestion: nil
                   ))
-          
+
                   let apiKey = store.geminiAPIKey
                   guard !apiKey.isEmpty else {
                       let offlineMsg = ChatMessage(
@@ -5272,7 +5258,7 @@ workflows:
                       speaker.speak(offlineMsg.text, rate: SpeechSpeaker.normalRate)
                       return
                   }
-          
+
                   activeTask?.cancel()
                   let reqSession = activeSessionID
                   isLoading = true
@@ -5285,18 +5271,18 @@ workflows:
                   3. In next_hint_en: Provide 1 simple sample English answer (5-8 words) the learner can say back.
                   Respond in JSON matching the schema.
                   """
-          
+
                   guard let url = URL(string: "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent") else {
                       isLoading = false
                       return
                   }
-          
+
                   var req = URLRequest(url: url)
                   req.httpMethod = "POST"
                   req.timeoutInterval = 20
                   req.setValue("application/json", forHTTPHeaderField: "Content-Type")
                   req.setValue(apiKey, forHTTPHeaderField: "x-goog-api-key")
-          
+
                   let body: [String: Any] = [
                       "contents": [["parts": [["text": prompt]]]],
                       "generationConfig": [
@@ -5317,7 +5303,7 @@ workflows:
                       ]
                   ]
                   req.httpBody = try? JSONSerialization.data(withJSONObject: body)
-          
+
                   let task = URLSession.shared.dataTask(with: req) { data, _, error in
                       DispatchQueue.main.async {
                           guard reqSession == self.activeSessionID else { return }
@@ -5356,14 +5342,14 @@ workflows:
                   activeTask = task
                   task.resume()
               }
-          
+
               private func consolidateSessionMemory() {
                   let recent = messages.suffix(8).map { ($0.isUser ? "User: " : "AI: ") + $0.text }.joined(separator: " | ")
                   let weak = store.weakWords(limit: 2).map(\.word).joined(separator: ", ")
                   let fallbackSummary = weak.isEmpty
                       ? "Đã luyện \(scenario) (\(store.dailyNewCount + store.dailyReviewCount) từ hôm nay)."
                       : "Đã luyện \(scenario); cần chú ý thêm từ: \(weak)."
-          
+
                   let apiKey = store.geminiAPIKey
                   guard !apiKey.isEmpty else {
                       store.recordCompanionNote(fallbackSummary)
@@ -5375,7 +5361,7 @@ workflows:
                       ))
                       return
                   }
-          
+
                   isLoading = true
                   let prompt = """
                   Summarize the learner's key progress or pattern from this short session into 1 concise Vietnamese memory note (under 14 words) so you remember it next time:
@@ -5429,7 +5415,7 @@ workflows:
                       }
                   }.resume()
               }
-          
+
               private func applySelectedTopic(_ topic: CoachTopicItem) {
                   activeTask?.cancel()
                   activeTask = nil
@@ -5452,7 +5438,7 @@ workflows:
                   messages = [opening]
                   speaker.speak(opening.text, rate: SpeechSpeaker.normalRate)
               }
-          
+
               private func startQuickChallenge() {
                   activeTask?.cancel()
                   activeTask = nil
@@ -5499,7 +5485,7 @@ workflows:
                   messages.append(challengeMsg)
                   speaker.speak(challengeMsg.text, rate: SpeechSpeaker.normalRate)
               }
-          
+
               private func resetConversation() {
                   if scenarios.contains(scenario) { activeRoleHint = nil }
                   activeTask?.cancel()
@@ -5548,7 +5534,7 @@ workflows:
                   }
                   messages = [opening]
               }
-          
+
               private func syncSpeakerLevelOffset() {
                   switch store.effectiveLearnerLevel().level {
                   case .beginner: speaker.levelRateOffset = -0.03
@@ -5558,7 +5544,7 @@ workflows:
                   case .advanced: speaker.levelRateOffset = 0.06
                   }
               }
-          
+
               private func isLikelyVietnamese(_ text: String) -> Bool {
                   let viChars = CharacterSet(charactersIn: "ăâđêôơưĂÂĐÊÔƠƯàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵÀÁẢÃẠẰẮẲẴẶẦẤẨẪẬÈÉẺẼẸỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌỒỐỔỖỘỜỚỞỠỢÙÚỦŨỤỪỨỬỮỰỲÝỶỸỴ")
                   if text.rangeOfCharacter(from: viChars) != nil {
@@ -5568,7 +5554,7 @@ workflows:
                   let keywords = [" toi ", " minh ", " ban ", " khong ", " chua ", " duoc ", " hom nay ", " ngu phap ", " thong ke ", " tieng viet ", " tai sao ", " giup ", " noi ", " hoc "]
                   return keywords.contains { lower.contains($0) }
               }
-          
+
               private func sendMessage(_ raw: String, appendUserBubble: Bool = true) {
                   let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
                   guard !trimmed.isEmpty else { return }
@@ -5584,7 +5570,7 @@ workflows:
                   }
                   lastPromptText = trimmed
                   errorNotice = nil
-          
+
                   activeTask?.cancel()
                   let reqSession = activeSessionID
                   isLoading = true
@@ -5626,18 +5612,18 @@ workflows:
                   - Companion Memory Rule: Only if the learner shares a new lasting goal, work context, preference, or learning habit worth remembering on future days, put a concise Vietnamese note (under 12 words) in memory_note_vi; otherwise leave memory_note_vi empty.
                   Respond in JSON matching the schema.
                   """
-          
+
                   guard let url = URL(string: "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent") else {
                       isLoading = false
                       return
                   }
-          
+
                   var req = URLRequest(url: url)
                   req.httpMethod = "POST"
                   req.timeoutInterval = 20
                   req.setValue("application/json", forHTTPHeaderField: "Content-Type")
                   req.setValue(apiKey, forHTTPHeaderField: "x-goog-api-key")
-          
+
                   let body: [String: Any] = [
                       "contents": [["parts": [["text": prompt]]]],
                       "generationConfig": [
@@ -5663,7 +5649,7 @@ workflows:
                       ]
                   ]
                   req.httpBody = try? JSONSerialization.data(withJSONObject: body)
-          
+
                   let task = URLSession.shared.dataTask(with: req) { data, response, err in
                       DispatchQueue.main.async {
                           guard reqSession == self.activeSessionID else { return }
@@ -5732,15 +5718,15 @@ workflows:
                   task.resume()
               }
           }
-          
-          
+
+
           struct CoachEmailResult: Decodable {
               let chat_msg_en: String
               let email_subject: String
               let email_body: String
               let notes_vi: String
           }
-          
+
           struct CoachEmailWriterSheet: View {
               @EnvironmentObject var store: WordStore
               @Environment(\.dismiss) var dismiss
@@ -5750,14 +5736,14 @@ workflows:
               @State private var isLoading: Bool = false
               @State private var copiedTag: String? = nil
               @FocusState private var isFocused: Bool
-          
+
               private let templates = [
                   "Hỏi báo giá và MOQ cho 1.000 ốp lưng từ tính",
                   "Giục NCC gửi hàng đúng hẹn thứ Sáu tuần này",
                   "Báo có 20 sản phẩm bị trầy xước và xin đổi bù",
                   "Xác nhận đã chuyển khoản cọc 30% đơn hàng"
               ]
-          
+
               var body: some View {
                   let pal = store.palette
                   NavigationStack {
@@ -5767,7 +5753,7 @@ workflows:
                                   .lineLimit(2...5)
                                   .focused($isFocused)
                                   .listRowBackground(pal.card)
-          
+
                               Button {
                                   generateEmail()
                               } label: {
@@ -5787,7 +5773,7 @@ workflows:
                               .disabled(isLoading || draftInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                               .listRowBackground(pal.card)
                           }
-          
+
                           Section("Mẫu Thu mua hay dùng") {
                               ForEach(templates, id: \.self) { tpl in
                                   Button {
@@ -5807,7 +5793,7 @@ workflows:
                                   .listRowBackground(pal.card)
                               }
                           }
-          
+
                           if let res = result {
                               Section("1. Nhắn nhanh (WeChat / Zalo / WhatsApp)") {
                                   VStack(alignment: .leading, spacing: 8) {
@@ -5824,7 +5810,7 @@ workflows:
                                                   .foregroundColor(pal.green)
                                           }
                                           .buttonStyle(.plain)
-          
+
                                           Button {
                                               speaker.speak(res.chat_msg_en, rate: SpeechSpeaker.normalRate)
                                           } label: {
@@ -5838,7 +5824,7 @@ workflows:
                                   .padding(.vertical, 4)
                                   .listRowBackground(pal.card)
                               }
-          
+
                               Section("2. Email trang trọng gửi NCC") {
                                   VStack(alignment: .leading, spacing: 8) {
                                       Text("Subject: \(res.email_subject)")
@@ -5857,7 +5843,7 @@ workflows:
                                                   .foregroundColor(pal.green)
                                           }
                                           .buttonStyle(.plain)
-          
+
                                           Button {
                                               speaker.speak(res.email_body, rate: SpeechSpeaker.normalRate)
                                           } label: {
@@ -5871,7 +5857,7 @@ workflows:
                                   .padding(.vertical, 4)
                                   .listRowBackground(pal.card)
                               }
-          
+
                               if !res.notes_vi.isEmpty {
                                   Section("3. Lưu ý từ vựng & cách viết") {
                                       Text(res.notes_vi)
@@ -5898,7 +5884,7 @@ workflows:
                       .onDisappear { speaker.stop() }
                   }
               }
-          
+
               private func generateEmail() {
                   let trimmed = draftInput.trimmingCharacters(in: .whitespacesAndNewlines)
                   guard !trimmed.isEmpty else { return }
@@ -5964,7 +5950,7 @@ workflows:
                       }
                   }.resume()
               }
-          
+
               private func offlineEmailFallback(_ text: String) -> CoachEmailResult {
                   let low = text.lowercased()
                   if low.contains("lỗi") || low.contains("trầy") {
@@ -5983,7 +5969,7 @@ workflows:
                   )
               }
           }
-          
+
           struct NotificationCenterSheet: View {
               @EnvironmentObject var store: WordStore
               @ObservedObject var reminderManager: StudyReminderManager
@@ -5991,13 +5977,13 @@ workflows:
               @Environment(\.dismiss) var dismiss
               @State private var copiedLogs: Bool = false
               @State private var filterMode: Int = 0 // 0: Tất cả, 1: Chưa đọc, 2: Đã đọc
-          
+
               private var timeFormatter: DateFormatter {
                   let df = DateFormatter()
                   df.dateFormat = "dd/MM HH:mm:ss"
                   return df
               }
-          
+
               private var filteredLogs: [NotificationLogItem] {
                   switch filterMode {
                   case 1: return reminderManager.logs.filter { $0.isUnread }
@@ -6005,13 +5991,13 @@ workflows:
                   default: return reminderManager.logs
                   }
               }
-          
+
               var body: some View {
                   let pal = store.palette
                   let totalCount = reminderManager.logs.count
                   let unreadCount = reminderManager.unreadCount
                   let readCount = max(0, totalCount - unreadCount)
-          
+
                   NavigationStack {
                       List {
                           Section {
@@ -6022,7 +6008,7 @@ workflows:
                               }
                               .pickerStyle(.segmented)
                               .listRowBackground(pal.card)
-          
+
                               HStack(spacing: 8) {
                                   Button {
                                       reminderManager.markAllAsRead()
@@ -6037,7 +6023,7 @@ workflows:
                                   }
                                   .buttonStyle(.plain)
                                   .disabled(unreadCount == 0)
-          
+
                                   Button {
                                       reminderManager.sendTestNotification(plan: store.dailyStudyPlan())
                                   } label: {
@@ -6050,7 +6036,7 @@ workflows:
                                           .cornerRadius(8)
                                   }
                                   .buttonStyle(.plain)
-          
+
                                   Button {
                                       onOpenSettings()
                                   } label: {
@@ -6065,7 +6051,7 @@ workflows:
                                   .buttonStyle(.plain)
                               }
                               .listRowBackground(pal.card)
-          
+
                               if !reminderManager.statusMessage.isEmpty {
                                   Text(reminderManager.statusMessage)
                                       .font(.caption)
@@ -6075,7 +6061,7 @@ workflows:
                           } header: {
                               Text("Bộ lọc & Thao tác")
                           }
-          
+
                           Section("Nhật ký thông báo (\(filteredLogs.count))") {
                               if filteredLogs.isEmpty {
                                   Text(filterMode == 1 ? "Không có thông báo nào chưa đọc." : (filterMode == 2 ? "Chưa có thông báo nào đã đọc." : "Chưa có nhật ký thông báo nào."))
@@ -6128,7 +6114,7 @@ workflows:
                                       .buttonStyle(.plain)
                                       .listRowBackground(item.isUnread ? pal.accent.opacity(0.06) : pal.card)
                                   }
-          
+
                                   Button {
                                       UIPasteboard.general.string = reminderManager.exportDiagnosticsText()
                                       copiedLogs = true
@@ -6139,7 +6125,7 @@ workflows:
                                   }
                                   .buttonStyle(.plain)
                                   .listRowBackground(pal.card)
-          
+
                                   Button(role: .destructive) {
                                       reminderManager.clearLogs()
                                   } label: {
@@ -6165,7 +6151,7 @@ workflows:
                       }
                   }
               }
-          
+
               private func badgeColor(_ kind: String) -> Color {
                   switch kind {
                   case "Lỗi": return .red
@@ -6176,11 +6162,11 @@ workflows:
                   }
               }
           }
-          
+
           struct ReleaseNotesSheet: View {
               @EnvironmentObject var store: WordStore
               @Environment(\.dismiss) var dismiss
-          
+
               var body: some View {
                   let pal = store.palette
                   NavigationStack {
@@ -6197,7 +6183,7 @@ workflows:
                               .padding(.vertical, 4)
                               .listRowBackground(pal.card)
                           }
-          
+
                           Section("v2.1.7 (Build 35)") {
                               VStack(alignment: .leading, spacing: 6) {
                                   Text("• Sửa lỗi lưu từ vào SRS: bấm '+ Lưu vào SRS' từ Gia sư AI nay đưa thẳng từ vào hàng đợi ôn tập SRS (kể cả các từ AI bạn đã lưu trước đó).")
@@ -6208,7 +6194,7 @@ workflows:
                               .padding(.vertical, 4)
                               .listRowBackground(pal.card)
                           }
-          
+
                           Section("v2.1.6 (Build 34)") {
                               VStack(alignment: .leading, spacing: 6) {
                                   Text("• Đọc song ngữ EN–VI thông minh: tự tách từ tiếng Anh xen trong câu tiếng Việt để đọc đúng giọng bản xứ nối tiếp liền mạch.")
@@ -6222,7 +6208,7 @@ workflows:
                               .padding(.vertical, 4)
                               .listRowBackground(pal.card)
                           }
-          
+
                           Section("v2.1.5 (Build 33)") {
                               VStack(alignment: .leading, spacing: 6) {
                                   Text("• Thêm mục Cài đặt → Giọng đọc & Tốc độ AI: chọn giọng tiếng Việt / tiếng Anh có sẵn trên iPhone, chỉnh tốc độ riêng cho từng ngôn ngữ và bấm Nghe thử ngay.")
@@ -6233,7 +6219,7 @@ workflows:
                               .padding(.vertical, 4)
                               .listRowBackground(pal.card)
                           }
-          
+
                           Section("v2.1.4 (Build 32)") {
                               VStack(alignment: .leading, spacing: 6) {
                                   Text("• Gia sư AI hiểu & trả lời tiếng Việt chuẩn: tự nhận biết khi bạn nói hoặc gõ tiếng Việt, trả lời trực tiếp bằng tiếng Việt (cả chữ lẫn giọng đọc) và không báo sai thống kê học tập.")
@@ -6246,7 +6232,7 @@ workflows:
                               .padding(.vertical, 4)
                               .listRowBackground(pal.card)
                           }
-          
+
                           Section("v2.1.3 (Build 31)") {
                               VStack(alignment: .leading, spacing: 6) {
                                   Text("Bộ 5 nâng cấp Gia sư AI Thông minh (100% Free):")
@@ -6265,7 +6251,7 @@ workflows:
                               .padding(.vertical, 4)
                               .listRowBackground(pal.card)
                           }
-          
+
                           Section("v2.0.4 – v2.0.5 (Build 26–27)") {
                               VStack(alignment: .leading, spacing: 5) {
                                   Text("• Thêm 3 skills: Dịch & Nói chuẩn, Luyện phát âm yếu (offline), Thử thách 60s.")
@@ -6275,7 +6261,7 @@ workflows:
                               .foregroundColor(pal.muted)
                               .listRowBackground(pal.card)
                           }
-          
+
                           Section("v2.0.0 – v2.0.3 (Build 22–25)") {
                               VStack(alignment: .leading, spacing: 5) {
                                   Text("• Trí nhớ Bạn đồng hành (Lexi), cấp độ A0–B2+, Luyện lỗi sai, Báo cáo ngày.")
@@ -6298,7 +6284,7 @@ workflows:
                   }
               }
           }
-          
+
           struct CoachTopicItem: Identifiable {
               let id = UUID()
               let category: String
@@ -6309,14 +6295,14 @@ workflows:
               let hintEn: String
               let rolePrompt: String
           }
-          
+
           struct CoachTopicPickerSheet: View {
               @EnvironmentObject var store: WordStore
               @Environment(\.dismiss) var dismiss
               let onSelect: (CoachTopicItem) -> Void
               @State private var customTopic: String = ""
               @FocusState private var isCustomFocused: Bool
-          
+
               private let curatedTopics: [CoachTopicItem] = [
                   // 1. Thu mua & Nhà cung cấp (AI = Supplier, User = Buyer)
                   CoachTopicItem(
@@ -6467,7 +6453,7 @@ workflows:
                       rolePrompt: "roleplay as a warm friend making dinner plans"
                   )
               ]
-          
+
               private var categories: [String] {
                   var seen = Set<String>()
                   var result: [String] = []
@@ -6477,7 +6463,7 @@ workflows:
                   }
                   return result
               }
-          
+
               var body: some View {
                   let pal = store.palette
                   NavigationStack {
@@ -6504,7 +6490,7 @@ workflows:
                               }
                               .listRowBackground(pal.card)
                           }
-          
+
                           ForEach(categories, id: \.self) { cat in
                               Section(cat) {
                                   ForEach(curatedTopics.filter { $0.category == cat }) { item in
@@ -6543,7 +6529,7 @@ workflows:
                       }
                   }
               }
-          
+
               private func startCustomTopic() {
                   let trimmed = customTopic.trimmingCharacters(in: .whitespacesAndNewlines)
                   guard !trimmed.isEmpty else { return }
@@ -6561,14 +6547,14 @@ workflows:
                   dismiss()
               }
           }
-          
+
           struct CoachTranslateResult: Decodable {
               let simple_en: String
               let pro_en: String
               let phonetic_vi: String
               let tip_vi: String
           }
-          
+
           struct CoachTranslateSheet: View {
               @EnvironmentObject var store: WordStore
               @Environment(\.dismiss) var dismiss
@@ -6579,14 +6565,14 @@ workflows:
               @State private var isLoading: Bool = false
               @State private var errText: String? = nil
               @FocusState private var isFocused: Bool
-          
+
               private let quickSamples = [
                   "Bạn có thể gửi báo giá tốt hơn cho 1.000 cái không?",
                   "Cho mình xin 2 mẫu thử để kiểm tra chất lượng nhé.",
                   "Thời gian giao hàng mất bao lâu vậy?",
                   "Mình đã nhận được hàng, cảm ơn bạn nhiều."
               ]
-          
+
               var body: some View {
                   let pal = store.palette
                   NavigationStack {
@@ -6596,7 +6582,7 @@ workflows:
                                   .lineLimit(2...4)
                                   .focused($isFocused)
                                   .listRowBackground(pal.card)
-          
+
                               Button {
                                   translateNow()
                               } label: {
@@ -6618,7 +6604,7 @@ workflows:
                               .disabled(isLoading || viInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                               .listRowBackground(pal.card)
                           }
-          
+
                           Section("Mẫu nhanh hay dùng") {
                               ForEach(quickSamples, id: \.self) { sample in
                                   Button {
@@ -6638,7 +6624,7 @@ workflows:
                                   .listRowBackground(pal.card)
                               }
                           }
-          
+
                           if let errText {
                               Section {
                                   Text(errText)
@@ -6647,7 +6633,7 @@ workflows:
                                       .listRowBackground(pal.card)
                               }
                           }
-          
+
                           if let res = result {
                               Section("1. Câu đơn giản (Dễ nói, dễ nhớ)") {
                                   VStack(alignment: .leading, spacing: 8) {
@@ -6668,7 +6654,7 @@ workflows:
                                                   .foregroundColor(.orange)
                                           }
                                           .buttonStyle(.plain)
-          
+
                                           Button {
                                               speaker.speak(res.simple_en, rate: SpeechSpeaker.normalRate)
                                           } label: {
@@ -6677,7 +6663,7 @@ workflows:
                                                   .foregroundColor(pal.accent)
                                           }
                                           .buttonStyle(.plain)
-          
+
                                           Button {
                                               if checker.isRecording {
                                                   checker.stopAndEvaluate()
@@ -6701,7 +6687,7 @@ workflows:
                                   .padding(.vertical, 4)
                                   .listRowBackground(pal.card)
                               }
-          
+
                               Section("2. Câu lịch sự chuyên nghiệp") {
                                   VStack(alignment: .leading, spacing: 8) {
                                       Text(res.pro_en)
@@ -6749,7 +6735,7 @@ workflows:
                       }
                   }
               }
-          
+
               private func translateNow() {
                   let trimmed = viInput.trimmingCharacters(in: .whitespacesAndNewlines)
                   guard !trimmed.isEmpty else { return }
@@ -6816,7 +6802,7 @@ workflows:
                       }
                   }.resume()
               }
-          
+
               private func offlineFallback(for text: String) -> CoachTranslateResult {
                   let low = text.lowercased()
                   if low.contains("giá") || low.contains("báo giá") {
@@ -6849,7 +6835,7 @@ workflows:
                   )
               }
           }
-          
+
           struct PronouncePracticeItem: Identifiable {
               let id = UUID()
               let word: String
@@ -6858,7 +6844,7 @@ workflows:
               let vi: String
               let tip: String
           }
-          
+
           struct CoachPronunciationSheet: View {
               @EnvironmentObject var store: WordStore
               @Environment(\.dismiss) var dismiss
@@ -6866,7 +6852,7 @@ workflows:
               @StateObject private var checker = PronunciationChecker()
               @State private var index: Int = 0
               @State private var items: [PronouncePracticeItem] = []
-          
+
               var body: some View {
                   let pal = store.palette
                   NavigationStack {
@@ -6889,11 +6875,11 @@ workflows:
                                           .foregroundColor(pal.green)
                                           .cornerRadius(6)
                                   }
-          
+
                                   Text(current.word)
                                       .font(.largeTitle.bold())
                                       .foregroundColor(pal.ink)
-          
+
                                   HStack(spacing: 10) {
                                       Text(current.ipa)
                                           .font(.subheadline)
@@ -6904,15 +6890,15 @@ workflows:
                                               .foregroundColor(pal.accent)
                                       }
                                   }
-          
+
                                   Text(current.vi)
                                       .font(.headline)
                                       .foregroundColor(pal.green)
-          
+
                                   Text("Mẹo phát âm: \(current.tip)")
                                       .font(.caption)
                                       .foregroundColor(pal.muted)
-          
+
                                   HStack(spacing: 12) {
                                       Button {
                                           speaker.speak(current.word, rate: SpeechSpeaker.slowRate)
@@ -6926,7 +6912,7 @@ workflows:
                                               .cornerRadius(10)
                                       }
                                       .buttonStyle(.plain)
-          
+
                                       Button {
                                           speaker.speak(current.word, rate: SpeechSpeaker.normalRate)
                                       } label: {
@@ -6940,7 +6926,7 @@ workflows:
                                       }
                                       .buttonStyle(.plain)
                                   }
-          
+
                                   Button {
                                       if checker.isRecording {
                                           checker.stopAndEvaluate()
@@ -6961,7 +6947,7 @@ workflows:
                                       .cornerRadius(12)
                                   }
                                   .buttonStyle(.plain)
-          
+
                                   if checker.isRecording {
                                       LiveWaveformView(levels: checker.audioLevels, color: .red)
                                   }
@@ -6981,7 +6967,7 @@ workflows:
                               .background(pal.card)
                               .cornerRadius(16)
                               .overlay(RoundedRectangle(cornerRadius: 16).stroke(pal.border, lineWidth: 1))
-          
+
                               HStack(spacing: 12) {
                                   Button {
                                       if index > 0 {
@@ -7000,7 +6986,7 @@ workflows:
                                   }
                                   .buttonStyle(.plain)
                                   .disabled(index == 0)
-          
+
                                   Button {
                                       if index + 1 < items.count {
                                           index += 1
@@ -7041,7 +7027,7 @@ workflows:
                       }
                   }
               }
-          
+
               private func loadItems() {
                   var list: [PronouncePracticeItem] = store.weakWords(limit: 4).map { w in
                       PronouncePracticeItem(
@@ -7067,11 +7053,11 @@ workflows:
                   items = list
               }
           }
-          
+
           struct LearnerProfileSheet: View {
               @EnvironmentObject var store: WordStore
               @Environment(\.dismiss) var dismiss
-          
+
               var body: some View {
                   let pal = store.palette
                   let lvlInfo = store.effectiveLearnerLevel()
@@ -7092,7 +7078,7 @@ workflows:
                               }
                               .listRowBackground(pal.card)
                           }
-          
+
                           Section("Từ hay quên cần ưu tiên (\(store.weakWords(limit: 8).count))") {
                               let weak = store.weakWords(limit: 8)
                               if weak.isEmpty {
@@ -7117,7 +7103,7 @@ workflows:
                                   }
                               }
                           }
-          
+
                           Section("Ghi chú bạn đồng hành đang nhớ (\((store.learnerProfile.companionNotes ?? []).count))") {
                               let notes = store.learnerProfile.companionNotes ?? []
                               if notes.isEmpty {
@@ -7145,7 +7131,7 @@ workflows:
                                   }
                               }
                           }
-          
+
                           Section("Lỗi cá nhân AI đang ghi nhớ (\(store.learnerProfile.mistakes.count))") {
                               if store.learnerProfile.mistakes.isEmpty {
                                   Text("Chưa ghi nhận lỗi lặp lại nào.")
@@ -7177,7 +7163,7 @@ workflows:
                                   }
                               }
                           }
-          
+
                           if !store.learnerProfile.mistakes.isEmpty || store.learnerProfile.manualLevel != nil {
                               Section {
                                   Button("Xóa toàn bộ trí nhớ cá nhân AI", role: .destructive) {
@@ -7199,7 +7185,7 @@ workflows:
                   }
               }
           }
-          
+
           struct MistakeDrillQuestion: Identifiable, Decodable {
               var id = UUID()
               let prompt: String
@@ -7207,28 +7193,28 @@ workflows:
               let answer: String
               let explanation_vi: String
               let example_en: String
-          
+
               enum CodingKeys: String, CodingKey {
                   case prompt, options, answer, explanation_vi, example_en
               }
           }
-          
+
           struct MistakeDrillPayload: Decodable {
               let questions: [MistakeDrillQuestion]
           }
-          
+
           struct ErrorDrillSheet: View {
               @EnvironmentObject var store: WordStore
               @Environment(\.dismiss) var dismiss
               @StateObject private var speaker = SpeechSpeaker.shared
-          
+
               @State private var questions: [MistakeDrillQuestion] = []
               @State private var currentIndex: Int = 0
               @State private var selectedOption: String? = nil
               @State private var score: Int = 0
               @State private var isLoading: Bool = false
               @State private var statusText: String = ""
-          
+
               var body: some View {
                   let pal = store.palette
                   NavigationStack {
@@ -7256,17 +7242,17 @@ workflows:
                                               .font(.caption.bold())
                                               .foregroundColor(pal.green)
                                       }
-          
+
                                       if !statusText.isEmpty {
                                           Text(statusText)
                                               .font(.caption2)
                                               .foregroundColor(pal.accent)
                                       }
-          
+
                                       Text(q.prompt)
                                           .font(.headline)
                                           .foregroundColor(pal.ink)
-          
+
                                       ForEach(q.options, id: \.self) { opt in
                                           let isPicked = selectedOption == opt
                                           let isRight = opt == q.answer
@@ -7302,7 +7288,7 @@ workflows:
                                           }
                                           .buttonStyle(.plain)
                                       }
-          
+
                                       if selectedOption != nil {
                                           VStack(alignment: .leading, spacing: 6) {
                                               Text(q.explanation_vi)
@@ -7324,7 +7310,7 @@ workflows:
                                           .padding(10)
                                           .background(pal.cardSub)
                                           .cornerRadius(10)
-          
+
                                           Button {
                                               if currentIndex + 1 < questions.count {
                                                   currentIndex += 1
@@ -7365,17 +7351,17 @@ workflows:
                       }
                   }
               }
-          
+
               private func loadDrills() {
                   let mistakes = store.prioritizedActiveMistakes(limit: 4)
                   let weak = store.weakWords(limit: 4)
                   let apiKey = store.geminiAPIKey
-          
+
                   guard !apiKey.isEmpty, (!mistakes.isEmpty || !weak.isEmpty) else {
                       buildOfflineDrills(mistakes: mistakes, weak: weak)
                       return
                   }
-          
+
                   isLoading = true
                   let mistakeList = mistakes.map { $0.pattern }.joined(separator: "; ")
                   let weakList = weak.map { "\($0.word) (\($0.vi))" }.joined(separator: ", ")
@@ -7386,12 +7372,12 @@ workflows:
                   Each question must have: prompt (in Vietnamese/English), 3 concise options, exact answer matching one option, explanation_vi (short Vietnamese explanation), and example_en (short natural English sentence).
                   Return JSON matching schema.
                   """
-          
+
                   guard let url = URL(string: "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent") else {
                       buildOfflineDrills(mistakes: mistakes, weak: weak)
                       return
                   }
-          
+
                   var req = URLRequest(url: url)
                   req.httpMethod = "POST"
                   req.timeoutInterval = 20
@@ -7425,7 +7411,7 @@ workflows:
                       ]
                   ]
                   req.httpBody = try? JSONSerialization.data(withJSONObject: body)
-          
+
                   URLSession.shared.dataTask(with: req) { data, _, _ in
                       DispatchQueue.main.async {
                           self.isLoading = false
@@ -7446,7 +7432,7 @@ workflows:
                       }
                   }.resume()
               }
-          
+
               private func buildOfflineDrills(mistakes: [MistakeRecord], weak: [WordItem]) {
                   isLoading = false
                   statusText = "Bài tập nền tảng (chế độ Offline)"
@@ -7477,11 +7463,11 @@ workflows:
                   questions = list
               }
           }
-          
+
           struct DailyReportSheet: View {
               @EnvironmentObject var store: WordStore
               @Environment(\.dismiss) var dismiss
-          
+
               var body: some View {
                   let pal = store.palette
                   let m = store.dailyReportMetrics()
@@ -7496,7 +7482,7 @@ workflows:
                               reportRow(title: "Từ cần ôn SRS hiện tại", value: "\(m.dueSRSCount) từ", pal: pal)
                               reportRow(title: "Chuỗi học liên tục", value: "\(m.streakCount) ngày", pal: pal)
                           }
-          
+
                           Section("Từ hay quên & Lỗi cần chú ý") {
                               if m.weakWords.isEmpty && m.activeMistakes.isEmpty {
                                   Text("Hôm nay bạn chưa ghi nhận điểm yếu nào nổi bật. Tiếp tục giữ nhịp nhé!")
@@ -7518,7 +7504,7 @@ workflows:
                                   }
                               }
                           }
-          
+
                           Section("Đề xuất bước tiếp theo") {
                               VStack(alignment: .leading, spacing: 5) {
                                   Text("1. Từ vựng: \(plan.vocabTask)")
@@ -7541,7 +7527,7 @@ workflows:
                       }
                   }
               }
-          
+
               private func reportRow(title: String, value: String, pal: ThemePalette) -> some View {
                   HStack {
                       Text(title).font(.caption).foregroundColor(pal.muted)
@@ -7551,14 +7537,14 @@ workflows:
                   .listRowBackground(pal.card)
               }
           }
-          
+
           struct PracticeTabView: View {
               @EnvironmentObject var store: WordStore
               @Binding var selectedTab: Int
               @Binding var showSettings: Bool
               @State private var subTab: Int = 0
               @State private var showAddSheet = false
-          
+
               var body: some View {
                   let pal = store.palette
                   NavigationStack {
@@ -7571,7 +7557,7 @@ workflows:
                           .padding(.horizontal)
                           .padding(.vertical, 8)
                           .background(pal.bg)
-          
+
                           if subTab == 0 {
                               StatsAndQuizContent()
                           } else {
@@ -7607,13 +7593,13 @@ workflows:
                   }
               }
           }
-          
+
           struct NotebookListContent: View {
               @EnvironmentObject var store: WordStore
               @Binding var selectedTab: Int
               @State private var searchText: String = ""
               @State private var filterMastered: Int = 0
-          
+
               private var filteredWords: [WordItem] {
                   store.allWords.filter { item in
                       let matchesSearch = searchText.isEmpty ||
@@ -7625,7 +7611,7 @@ workflows:
                       return matchesSearch
                   }
               }
-          
+
               var body: some View {
                   let pal = store.palette
                   VStack(spacing: 0) {
@@ -7638,7 +7624,7 @@ workflows:
                       .padding(.horizontal)
                       .padding(.bottom, 8)
                       .background(pal.bg)
-          
+
                       List(filteredWords) { item in
                           Button {
                               store.selectWord(id: item.id)
@@ -7680,7 +7666,7 @@ workflows:
                   }
               }
           }
-          
+
           struct AddCustomWordSheet: View {
               @EnvironmentObject var store: WordStore
               @Environment(\.dismiss) var dismiss
@@ -7691,7 +7677,7 @@ workflows:
               @State private var ex = ""
               @State private var pos = "Danh từ"
               private let posOptions = ["Danh từ", "Động từ", "Tính từ", "Trạng từ", "Cụm từ"]
-          
+
               var body: some View {
                   let pal = store.palette
                   NavigationStack {
@@ -7747,13 +7733,13 @@ workflows:
                   }
               }
           }
-          
+
           enum QuizMode: Int, CaseIterable {
               case listenToMeaning = 0
               case meaningToWord = 1
               case wordToMeaning = 2
               case dictation = 3
-          
+
               var title: String {
                   switch self {
                   case .listenToMeaning: return "Nghe → Nghĩa"
@@ -7763,11 +7749,11 @@ workflows:
                   }
               }
           }
-          
+
           struct StatsAndQuizContent: View {
               @EnvironmentObject var store: WordStore
               @StateObject private var speaker = SpeechSpeaker.shared
-          
+
               @State private var quizMode: QuizMode = .listenToMeaning
               @State private var onlyLearnedScope: Bool = true
               @State private var quizQuestion: WordItem? = nil
@@ -7780,7 +7766,7 @@ workflows:
               @State private var showSpellingHint: Bool = false
               @State private var quizCorrectCount: Int = 0
               @State private var quizTotalCount: Int = 0
-          
+
               var body: some View {
                   let pal = store.palette
                   ScrollView {
@@ -7813,7 +7799,7 @@ workflows:
                       speaker.stop()
                   }
               }
-          
+
               private var summaryCard: some View {
                   let pal = store.palette
                   let total = max(1, store.allWords.count)
@@ -7839,7 +7825,7 @@ workflows:
                   .overlay(RoundedRectangle(cornerRadius: 14).stroke(pal.border, lineWidth: 1))
                   .cornerRadius(14)
               }
-          
+
               private var quizSection: some View {
                   let pal = store.palette
                   return VStack(alignment: .leading, spacing: 12) {
@@ -7852,7 +7838,7 @@ workflows:
                               .font(.caption.bold())
                               .foregroundColor(pal.green)
                       }
-          
+
                       Toggle("Ưu tiên từ trong các bài đã học", isOn: $onlyLearnedScope)
                           .font(.caption.bold())
                           .foregroundColor(pal.ink)
@@ -7860,7 +7846,7 @@ workflows:
                           .onChange(of: onlyLearnedScope) { _, _ in
                               generateQuiz(autoSpeak: false)
                           }
-          
+
                       LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
                           ForEach(QuizMode.allCases, id: \.rawValue) { m in
                               Button {
@@ -7877,7 +7863,7 @@ workflows:
                               }
                           }
                       }
-          
+
                       if let q = quizQuestion {
                           VStack(alignment: .leading, spacing: 10) {
                               if quizMode == .listenToMeaning || quizMode == .dictation {
@@ -7917,7 +7903,7 @@ workflows:
                                       .font(.caption.monospaced())
                                       .foregroundColor(pal.muted)
                               }
-          
+
                               if quizMode == .dictation {
                                   dictationView(for: q)
                               } else {
@@ -7935,21 +7921,21 @@ workflows:
                   .overlay(RoundedRectangle(cornerRadius: 16).stroke(pal.border, lineWidth: 1))
                   .cornerRadius(16)
               }
-          
+
               private func dictationView(for q: WordItem) -> some View {
                   let pal = store.palette
                   return VStack(alignment: .leading, spacing: 10) {
                       Text("Nghĩa gợi ý: \(q.vi)")
                           .font(.caption.bold())
                           .foregroundColor(pal.muted)
-          
+
                       if showSpellingHint {
                           let firstChar = String(q.word.prefix(1))
                           Text("Gợi ý: Bắt đầu bằng '\(firstChar)...' (\(q.word.count) ký tự)")
                               .font(.caption.bold())
                               .foregroundColor(pal.accent)
                       }
-          
+
                       TextField("Gõ lại từ tiếng Anh bạn nghe được...", text: $dictationInput)
                           .focused($isDictationFocused)
                           .submitLabel(.done)
@@ -7962,7 +7948,7 @@ workflows:
                           .foregroundColor(pal.ink)
                           .cornerRadius(10)
                           .disabled(dictationChecked)
-          
+
                       if !dictationChecked {
                           HStack {
                               Button("Gợi ý chữ đầu") {
@@ -7970,9 +7956,9 @@ workflows:
                               }
                               .font(.caption.bold())
                               .foregroundColor(pal.accent)
-          
+
                               Spacer()
-          
+
                               Button("Kiểm tra") {
                                   isDictationFocused = false
                                   let cleanInput = dictationInput.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -7999,7 +7985,7 @@ workflows:
                           Text(dictationCorrect ? "Chính xác! Từ đúng là \"\(q.word)\"." : "Chưa đúng. Đáp án đúng là: \(q.word) (\(q.ipa))")
                               .font(.subheadline.bold())
                               .foregroundColor(dictationCorrect ? pal.green : .red)
-          
+
                           Button {
                               generateQuiz(autoSpeak: true)
                           } label: {
@@ -8016,7 +8002,7 @@ workflows:
                       }
                   }
               }
-          
+
               private func multipleChoiceView(for q: WordItem) -> some View {
                   let pal = store.palette
                   return VStack(spacing: 8) {
@@ -8029,7 +8015,7 @@ workflows:
                               if isSelected { return Color.red.opacity(0.2) }
                               return pal.cardSub
                           }()
-          
+
                           Button {
                               guard selectedOptionID == nil else { return }
                               selectedOptionID = opt.id
@@ -8057,7 +8043,7 @@ workflows:
                               .cornerRadius(10)
                           }
                       }
-          
+
                       if selectedOptionID != nil {
                           Button {
                               generateQuiz(autoSpeak: quizMode == .listenToMeaning)
@@ -8076,14 +8062,14 @@ workflows:
                       }
                   }
               }
-          
+
               private func generateQuiz(autoSpeak: Bool) {
                   selectedOptionID = nil
                   dictationInput = ""
                   dictationChecked = false
                   dictationCorrect = false
                   showSpellingHint = false
-          
+
                   let pool: [WordItem]
                   if onlyLearnedScope {
                       let lessonIDs = Set(store.currentLesson?.words.map(\.id) ?? [])
@@ -8093,7 +8079,7 @@ workflows:
                   } else {
                       pool = store.allWords
                   }
-          
+
                   let candidates = pool.filter { $0.id != quizQuestion?.id }
                   guard let target = (candidates.isEmpty ? pool : candidates).randomElement() else { return }
                   var opts = [target]
@@ -8101,13 +8087,13 @@ workflows:
                   opts.append(contentsOf: distractors)
                   quizQuestion = target
                   quizOptions = opts.shuffled()
-          
+
                   if autoSpeak {
                       speaker.speak(target.word, rate: SpeechSpeaker.normalRate)
                   }
               }
           }
-          
+
           struct SettingsView: View {
               @EnvironmentObject var store: WordStore
               @ObservedObject var reminderManager: StudyReminderManager
@@ -8116,7 +8102,7 @@ workflows:
               @State private var apiKeyInput: String = ""
               @State private var savedBanner: Bool = false
               @FocusState private var isApiKeyFocused: Bool
-          
+
               @State private var showExporter = false
               @State private var showImporter = false
               @State private var backupDocument = BackupFileDocument()
@@ -8126,26 +8112,26 @@ workflows:
               @State private var showReleaseNotes = false
               @State private var showResetConfirm = false
               @State private var showResetDone = false
-          
+
               private var appVersionText: String {
                   let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.8"
                   let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "36"
                   return "\(ver) (Build \(build))"
               }
-          
+
               private var backupFilename: String {
                   let f = DateFormatter()
                   f.dateFormat = "yyyy-MM-dd"
                   return "LexiNote_Backup_\(f.string(from: Date())).json"
               }
-          
+
               private var lastAutoBackupText: String {
                   guard let d = store.lastAutoBackupDate else { return "Chưa có bản tự động" }
                   let f = DateFormatter()
                   f.dateFormat = "HH:mm dd/MM/yyyy"
                   return f.string(from: d)
               }
-          
+
               var body: some View {
                   let pal = store.palette
                   NavigationStack {
@@ -8174,7 +8160,7 @@ workflows:
                               .padding(.vertical, 4)
                               .listRowBackground(pal.card)
                           }
-          
+
                           Section(
                               header: Text("Giọng đọc & Tốc độ AI"),
                               footer: Text("App tự ưu tiên giọng tiếng Việt Nâng cao nếu máy đã tải. Để nghe tự nhiên nhất như người bản xứ, vào Cài đặt iPhone → Trợ năng → Nội dung được đọc → Giọng nói → Tiếng Việt → tải Linh (Nâng cao).")
@@ -8187,7 +8173,7 @@ workflows:
                                   }
                               }
                               .listRowBackground(pal.card)
-          
+
                               VStack(alignment: .leading, spacing: 6) {
                                   HStack {
                                       Text("Tốc độ tiếng Việt")
@@ -8207,7 +8193,7 @@ workflows:
                                       .tint(pal.accent)
                               }
                               .listRowBackground(pal.card)
-          
+
                               let enVoices = SpeechSpeaker.availableVoices(forPrefix: "en")
                               Picker("Giọng tiếng Anh", selection: $speaker.englishVoiceIdentifier) {
                                   Text("Mặc định (en-US)").tag("")
@@ -8216,7 +8202,7 @@ workflows:
                                   }
                               }
                               .listRowBackground(pal.card)
-          
+
                               VStack(alignment: .leading, spacing: 6) {
                                   HStack {
                                       Text("Tốc độ tiếng Anh")
@@ -8236,16 +8222,16 @@ workflows:
                                       .tint(pal.green)
                               }
                               .listRowBackground(pal.card)
-          
+
                               Toggle("Tự chỉnh tốc độ Anh theo trình độ (A0→B2+)", isOn: $speaker.adaptiveEnglishRate)
                                   .tint(pal.green)
                                   .listRowBackground(pal.card)
-          
+
                               Toggle("Âm thanh chấm phát âm (Đúng / Nhắc / Sai)", isOn: $speaker.soundEffectsEnabled)
                                   .tint(pal.accent)
                                   .listRowBackground(pal.card)
                           }
-          
+
                           Section(
                               header: Text("Nhắc nhở học hằng ngày"),
                               footer: Text("Thông báo sẽ tự cập nhật số từ cần ôn SRS và bài học hôm nay để nhắc bạn giữ chuỗi.")
@@ -8259,7 +8245,7 @@ workflows:
                               }
                               .tint(pal.green)
                               .listRowBackground(pal.card)
-          
+
                               if reminderManager.isEnabled {
                                   DatePicker(
                                       "Giờ nhắc mỗi ngày",
@@ -8274,7 +8260,7 @@ workflows:
                                   )
                                   .listRowBackground(pal.card)
                               }
-          
+
                               Button {
                                   reminderManager.sendTestNotification(plan: store.dailyStudyPlan())
                               } label: {
@@ -8282,14 +8268,14 @@ workflows:
                                       .foregroundColor(pal.accent)
                               }
                               .listRowBackground(pal.card)
-          
+
                               if !reminderManager.statusMessage.isEmpty {
                                   Text(reminderManager.statusMessage)
                                       .font(.caption)
                                       .foregroundColor(reminderManager.permissionDenied ? .red : pal.green)
                                       .listRowBackground(pal.card)
                               }
-          
+
                               if reminderManager.permissionDenied, let url = URL(string: UIApplication.openSettingsURLString) {
                                   Link("Mở Cài đặt iPhone để bật thông báo", destination: url)
                                       .font(.caption.bold())
@@ -8297,7 +8283,7 @@ workflows:
                                       .listRowBackground(pal.card)
                               }
                           }
-          
+
                           Section(
                               header: Text("Sao lưu & Tự động sao lưu (7 ngày)"),
                               footer: Text("Bản tự động lưu tại Tệp → Trên iPhone → LexiNote/LexiNote_AutoBackup.json. Trước khi xóa app cài lại, nên bấm 'Xuất bản sao lưu' lưu thêm 1 bản ra iCloud Drive.")
@@ -8305,7 +8291,7 @@ workflows:
                               Toggle("Tự động sao lưu (.json)", isOn: $store.autoBackupEnabled)
                                   .tint(pal.green)
                                   .listRowBackground(pal.card)
-          
+
                               if store.autoBackupEnabled {
                                   Picker("Tần suất tự động", selection: $store.autoBackupFrequency) {
                                       ForEach(AutoBackupFrequency.allCases, id: \.self) { f in
@@ -8313,7 +8299,7 @@ workflows:
                                       }
                                   }
                                   .listRowBackground(pal.card)
-          
+
                                   HStack {
                                       Text("Sao lưu tự động gần nhất")
                                           .font(.caption)
@@ -8325,7 +8311,7 @@ workflows:
                                   }
                                   .listRowBackground(pal.card)
                               }
-          
+
                               Button {
                                   if let data = store.exportBackupData() {
                                       backupDocument = BackupFileDocument(data: data)
@@ -8336,7 +8322,7 @@ workflows:
                                       .foregroundColor(pal.accent)
                               }
                               .listRowBackground(pal.card)
-          
+
                               Button {
                                   showImporter = true
                               } label: {
@@ -8344,7 +8330,7 @@ workflows:
                                       .foregroundColor(pal.green)
                               }
                               .listRowBackground(pal.card)
-          
+
                               if store.hasLocalAutoBackup {
                                   Button {
                                       switch store.restoreFromAutoBackup() {
@@ -8363,7 +8349,7 @@ workflows:
                                   .listRowBackground(pal.card)
                               }
                           }
-          
+
                           Section(
                               header: Text("Gemini API Key (Bảo mật Keychain)"),
                               footer: Text("API Key được lưu an toàn trong iOS Keychain trên máy, không đưa vào file sao lưu.")
@@ -8387,7 +8373,7 @@ workflows:
                                       .listRowBackground(pal.card)
                               }
                           }
-          
+
                           Section("Thông tin ứng dụng") {
                               HStack {
                                   Text("Ứng dụng")
@@ -8533,14 +8519,14 @@ workflows:
           import WidgetKit
           import SwiftUI
           import AppIntents
-          
+
           enum WidgetThemeOption: String, AppEnum {
               case auto = "auto"
               case paper = "paper"
               case matcha = "matcha"
               case midnight = "midnight"
               case ocean = "ocean"
-          
+
               static var typeDisplayRepresentation: TypeDisplayRepresentation = "Chủ đề Widget"
               static var caseDisplayRepresentations: [WidgetThemeOption: DisplayRepresentation] = [
                   .auto: "Tự động (Theo iPhone)",
@@ -8550,15 +8536,15 @@ workflows:
                   .ocean: "🌊 Deep Ocean"
               ]
           }
-          
+
           struct SelectWidgetThemeIntent: WidgetConfigurationIntent {
               static var title: LocalizedStringResource = "Chủ đề LexiNote"
               static var description = IntentDescription("Chọn màu giao diện riêng cho tiện ích LexiNote.")
-          
+
               @Parameter(title: "Chủ đề giao diện", default: .auto)
               var themeOption: WidgetThemeOption
           }
-          
+
           struct NextWordIntent: AppIntent {
               static var title: LocalizedStringResource = "Đổi từ tiếp theo"
               func perform() async throws -> some IntentResult {
@@ -8566,16 +8552,16 @@ workflows:
                   return .result()
               }
           }
-          
+
           struct WordEntry: TimelineEntry {
               let date: Date
               let item: WordItem
               let themeOption: WidgetThemeOption
           }
-          
+
           struct WordProvider: AppIntentTimelineProvider {
               private let suiteName = "group.com.tuvung1000.shared"
-          
+
               func placeholder(in context: Context) -> WordEntry {
                   WordEntry(
                       date: Date(),
@@ -8583,17 +8569,17 @@ workflows:
                       themeOption: .auto
                   )
               }
-          
+
               func snapshot(for configuration: SelectWidgetThemeIntent, in context: Context) async -> WordEntry {
                   WordEntry(date: Date(), item: loadRandomWord(), themeOption: configuration.themeOption)
               }
-          
+
               func timeline(for configuration: SelectWidgetThemeIntent, in context: Context) async -> Timeline<WordEntry> {
                   let entry = WordEntry(date: Date(), item: loadRandomWord(), themeOption: configuration.themeOption)
                   let next = Calendar.current.date(byAdding: .hour, value: 2, to: Date()) ?? Date().addingTimeInterval(7200)
                   return Timeline(entries: [entry], policy: .after(next))
               }
-          
+
               private func loadRandomWord() -> WordItem {
                   var words: [WordItem] = []
                   if let url = Bundle.main.url(forResource: "words", withExtension: "json"),
@@ -8612,12 +8598,12 @@ workflows:
                       ?? WordItem(id: 1, word: "Hello", ipa: "/həˈloʊ/", vi: "Xin chào", ex: "Hello, how are you?")
               }
           }
-          
+
           struct TuVung1000WidgetView: View {
               @Environment(\.widgetFamily) var family
               @Environment(\.colorScheme) var colorScheme
               var entry: WordEntry
-          
+
               private var activeTheme: LexiNoteTheme {
                   switch entry.themeOption {
                   case .auto:
@@ -8632,7 +8618,7 @@ workflows:
                       return .ocean
                   }
               }
-          
+
               var body: some View {
                   let pal = activeTheme.palette
                   contentView(pal: pal)
@@ -8640,7 +8626,7 @@ workflows:
                           pal.bg
                       }
               }
-          
+
               @ViewBuilder
               private func contentView(pal: ThemePalette) -> some View {
                   switch family {
@@ -8735,13 +8721,13 @@ workflows:
                               }
                               .buttonStyle(.plain)
                           }
-          
+
                           Text(entry.item.word)
                               .font(.title3.bold())
                               .foregroundColor(pal.ink)
                               .lineLimit(1)
                               .minimumScaleFactor(0.68)
-          
+
                           HStack(spacing: 6) {
                               Text(entry.item.ipa)
                                   .font(.caption.monospaced())
@@ -8759,15 +8745,15 @@ workflows:
                                   .lineLimit(1)
                                   .minimumScaleFactor(0.75)
                           }
-          
+
                           Spacer(minLength: 0)
-          
+
                           Text(entry.item.vi)
                               .font(.subheadline.bold())
                               .foregroundColor(pal.green)
                               .lineLimit(1)
                               .minimumScaleFactor(0.8)
-          
+
                           Text(entry.item.ex)
                               .font(.caption)
                               .italic()
@@ -8779,11 +8765,11 @@ workflows:
                   }
               }
           }
-          
+
           @main
           struct TuVung1000Widget: Widget {
               let kind: String = "TuVung1000Widget"
-          
+
               var body: some WidgetConfiguration {
                   AppIntentConfiguration(kind: kind, intent: SelectWidgetThemeIntent.self, provider: WordProvider()) { entry in
                       TuVung1000WidgetView(entry: entry)
