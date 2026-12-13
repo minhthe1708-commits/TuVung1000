@@ -1756,6 +1756,10 @@ struct AIChatCoachView: View {
         "Phỏng vấn Thu mua"
     ]
 
+    private var scenarioOptions: [String] {
+        scenarios.contains(scenario) ? scenarios : ([scenario] + scenarios)
+    }
+
     var body: some View {
         let pal = store.palette
         NavigationStack {
@@ -2066,9 +2070,8 @@ struct AIChatCoachView: View {
                     }
                 }
                 ToolbarItem(placement: .principal) {
-                    let pickerOptions = scenarios.contains(scenario) ? scenarios : ([scenario] + scenarios)
                     Menu {
-                        ForEach(pickerOptions, id: \.self) { option in
+                        ForEach(scenarioOptions, id: \.self) { option in
                             Button {
                                 scenario = option
                             } label: {
@@ -2850,7 +2853,7 @@ struct AIChatCoachView: View {
                     primaryText = payload.reply_vi.isEmpty ? payload.reply_en : payload.reply_vi
                     let enTrim = payload.reply_en.trimmingCharacters(in: .whitespacesAndNewlines)
                     secondaryText = (!enTrim.isEmpty && enTrim != primaryText) ? "Mẫu câu tiếng Anh: \(enTrim)" : nil
-                    speakLang = isLikelyVietnamese(primaryText) ? "vi-VN" : "en-US"
+                    speakLang = self.isLikelyVietnamese(primaryText) ? "vi-VN" : "en-US"
                 } else {
                     primaryText = payload.reply_en.isEmpty ? payload.reply_vi : payload.reply_en
                     secondaryText = payload.reply_vi
