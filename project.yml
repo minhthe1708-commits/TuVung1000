@@ -15,8 +15,8 @@ targets:
       path: TuVung1000App/Info.plist
       properties:
         CFBundleDisplayName: "LexiNote"
-        CFBundleShortVersionString: "2.1.8"
-        CFBundleVersion: "36"
+        CFBundleShortVersionString: "2.2.2"
+        CFBundleVersion: "40"
         UILaunchScreen: {}
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
@@ -35,8 +35,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_VERSION: "5.0"
-        MARKETING_VERSION: "2.1.8"
-        CURRENT_PROJECT_VERSION: "36"
+        MARKETING_VERSION: "2.2.2"
+        CURRENT_PROJECT_VERSION: "40"
     dependencies:
       - target: TuVung1000Widget
 
@@ -51,8 +51,8 @@ targets:
       path: TuVung1000Widget/Info.plist
       properties:
         CFBundleDisplayName: "LexiNote Widget"
-        CFBundleShortVersionString: "2.1.8"
-        CFBundleVersion: "36"
+        CFBundleShortVersionString: "2.2.2"
+        CFBundleVersion: "40"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     entitlements:
@@ -65,5 +65,5 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app.widget
         SWIFT_VERSION: "5.0"
         SKIP_INSTALL: YES
-        MARKETING_VERSION: "2.1.8"
-        CURRENT_PROJECT_VERSION: "36"
+        MARKETING_VERSION: "2.2.2"
+        CURRENT_PROJECT_VERSION: "40"

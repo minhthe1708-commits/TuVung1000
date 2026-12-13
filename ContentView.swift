@@ -312,6 +312,60 @@ struct PronunciationResultDetailsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
+            if checker.isAnalyzingAI {
+                HStack(spacing: 6) {
+                    ProgressView()
+                        .scaleEffect(0.75)
+                    Text("AI đang nghe kỹ từng âm & âm cuối...")
+                        .font(.caption)
+                        .foregroundColor(pal.accent)
+                }
+            }
+
+            if checker.aiJudged {
+                HStack(spacing: 6) {
+                    Label(checker.engineBadge ?? "AI Chấm Khắt Khe", systemImage: "waveform.badge.magnifyingglass")
+                        .font(.caption2.bold())
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(pal.accent.opacity(0.14))
+                        .foregroundColor(pal.accent)
+                        .cornerRadius(6)
+                    if let heard = checker.aiPhoneticHeard, !heard.isEmpty {
+                        Text("Nghe thực tế: \(heard)")
+                            .font(.caption2)
+                            .foregroundColor(pal.muted)
+                            .lineLimit(2)
+                    }
+                }
+            }
+
+            if let tip = checker.aiTipVi, !tip.isEmpty {
+                Text("Mẹo sửa: \(tip)")
+                    .font(.caption)
+                    .foregroundColor(pal.ink)
+                    .padding(8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(pal.accent.opacity(0.08))
+                    .cornerRadius(8)
+            }
+
+            if !checker.phonemeScores.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 5) {
+                        ForEach(checker.phonemeScores) { item in
+                            Text("/\(item.phoneme)/ \(item.score)%")
+                                .font(.caption2.bold())
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 3)
+                                .background(phonemeColor(item.score).opacity(0.14))
+                                .foregroundColor(phonemeColor(item.score))
+                                .cornerRadius(6)
+                        }
+                    }
+                }
+            }
+
             if let missing = checker.missingEnding, !missing.isEmpty {
                 let lower = target.trimmingCharacters(in: .whitespacesAndNewlines)
                 let stem = lower.lowercased().hasSuffix(missing.lowercased())
@@ -361,6 +415,12 @@ struct PronunciationResultDetailsView: View {
                 .buttonStyle(.plain)
             }
         }
+    }
+
+    private func phonemeColor(_ score: Int) -> Color {
+        if score >= 80 { return pal.green }
+        if score >= 60 { return .orange }
+        return .red
     }
 }
 
@@ -1799,6 +1859,7 @@ struct GeminiTutorPayload: Decodable {
     let save_word_en: String?
     let save_word_vi: String?
     let mistake_note_vi: String?
+    let mistake_code: String?
     let memory_note_vi: String?
 }
 
@@ -1887,7 +1948,7 @@ struct AIChatCoachView: View {
                                 voice.stopAndCommit()
                             } else if handsFreeMode && !speaker.isSpeaking && !isLoading && !voice.isRecording {
                                 voice.start { spoken in
-                                    sendMessage(spoken)
+                                    sendMessage(spoken, usedMic: true)
                                 }
                             }
                         } label: {
@@ -2125,7 +2186,7 @@ struct AIChatCoachView: View {
                         isInputFocused = false
                         voice.start { spoken in
                             inputText = spoken
-                            sendMessage(spoken)
+                            sendMessage(spoken, usedMic: true)
                         }
                     } label: {
                         Image(systemName: voice.isRecording ? "stop.circle.fill" : "mic.fill")
@@ -2259,7 +2320,7 @@ struct AIChatCoachView: View {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
                         if handsFreeMode && !speaker.isSpeaking && !isLoading && !voice.isRecording {
                             voice.start { spoken in
-                                sendMessage(spoken)
+                                sendMessage(spoken, usedMic: true)
                             }
                         }
                     }
@@ -2621,7 +2682,12 @@ struct AIChatCoachView: View {
                     return
                 }
                 if let mNote = payload.mistake_note_vi, !mNote.isEmpty {
-                    self.store.recordAICoachMistake(mNote)
+                    self.store.recordAICoachMistake(
+                        mNote,
+                        code: payload.mistake_code,
+                        originalSample: self.lastPromptText,
+                        correctedSample: payload.corrected_en
+                    )
                 }
                 self.messages.append(ChatMessage(
                     isUser: false,
@@ -2850,7 +2916,7 @@ struct AIChatCoachView: View {
         return keywords.contains { lower.contains($0) }
     }
 
-    private func sendMessage(_ raw: String, appendUserBubble: Bool = true) {
+    private func sendMessage(_ raw: String, appendUserBubble: Bool = true, usedMic: Bool = false) {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         let apiKey = store.geminiAPIKey
@@ -2861,7 +2927,7 @@ struct AIChatCoachView: View {
         if appendUserBubble {
             inputText = ""
             messages.append(ChatMessage(isUser: true, text: trimmed, viTranslation: nil, suggestion: nil))
-            store.incrementSpeakingTurns()
+            store.incrementSpeakingTurns(usedMic: usedMic)
         }
         lastPromptText = trimmed
         errorNotice = nil
@@ -2904,6 +2970,7 @@ struct AIChatCoachView: View {
           Provide natural reply_en (staying in character), accurate Vietnamese translation in reply_vi, and next_hint_en.
         Conversation:
         \(historyText)
+        - Mistake Code Rule: Whenever you fill mistake_note_vi, also set mistake_code to ONE canonical snake_case key (e.g. subject_verb_agreement, past_tense, missing_article, preposition_usage, plural_s, word_order, tense_mismatch, verb_form, vocabulary_choice, ending_sound) so repeated mistakes group accurately.
         - Companion Memory Rule: Only if the learner shares a new lasting goal, work context, preference, or learning habit worth remembering on future days, put a concise Vietnamese note (under 12 words) in memory_note_vi; otherwise leave memory_note_vi empty.
         Respond in JSON matching the schema.
         """
@@ -2936,6 +3003,7 @@ struct AIChatCoachView: View {
                         "save_word_en": ["type": "STRING"],
                         "save_word_vi": ["type": "STRING"],
                         "mistake_note_vi": ["type": "STRING"],
+                        "mistake_code": ["type": "STRING"],
                         "memory_note_vi": ["type": "STRING"]
                     ],
                     "required": ["reply_en", "reply_vi", "next_hint_en"]
@@ -2976,7 +3044,12 @@ struct AIChatCoachView: View {
                     return
                 }
                 if let mNote = payload.mistake_note_vi, !mNote.isEmpty {
-                    self.store.recordAICoachMistake(mNote)
+                    self.store.recordAICoachMistake(
+                        mNote,
+                        code: payload.mistake_code,
+                        originalSample: self.lastPromptText,
+                        correctedSample: payload.corrected_en
+                    )
                 }
                 if let memNote = payload.memory_note_vi, !memNote.isEmpty {
                     self.store.recordCompanionNote(memNote)
@@ -3466,7 +3539,57 @@ struct ReleaseNotesSheet: View {
         let pal = store.palette
         NavigationStack {
             List {
-                Section("v2.1.8 (Build 36) — Mới nhất") {
+                Section("v2.2.2 (Build 40) — Mới nhất") {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("• Thêm bộ Phân tích Sóng âm Cục bộ (100% Offline, không cần thẻ Visa hay Key trả phí): đo tần số cao & độ bật âm cuối /t/, /k/, /p/, /s/, /sh/, /ch/ trực tiếp trên iPhone.")
+                        Text("• Kết hợp kiểm tra chéo cùng Gemini AI (miễn phí, không cần thẻ) để bắt lỗi nuốt âm cuối như 'night' → 'nigh' chính xác hơn.")
+                        Text("• Vẫn giữ sẵn tùy chọn Azure Pronunciation Assessment trong Cài đặt nếu bạn có Key sau này.")
+                    }
+                    .font(.caption)
+                    .foregroundColor(pal.ink)
+                    .padding(.vertical, 2)
+                }
+                .listRowBackground(pal.card)
+
+                Section("v2.2.1 (Build 39)") {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("• Tích hợp Azure Pronunciation Assessment (REST API) chấm chuẩn từng âm vị (phoneme) và bắt lỗi nuốt âm cuối cực gắt.")
+                        Text("• Hiển thị điểm từng âm vị (/n/, /aɪ/, /t/...) theo màu Xanh/Cam/Đỏ ngay dưới từ đang luyện.")
+                        Text("• Thêm mục nhập Azure Speech Key & Region trong Cài đặt; tự động dự phòng sang Gemini/Offline nếu chưa nhập Azure Key.")
+                    }
+                    .font(.caption)
+                    .foregroundColor(pal.ink)
+                    .padding(.vertical, 2)
+                }
+                .listRowBackground(pal.card)
+
+                Section("v2.2.0 (Build 38)") {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("• Chuẩn hóa mã lỗi ngữ pháp (mistake_code) và gộp lỗi lặp theo mã chuẩn, giữ ưu tiên lỗi nặng thay vì cắt bỏ theo thứ tự.")
+                        Text("• Gắn đúng ID lỗi cho từng câu bài tập, chấm đúng lỗi đó thay vì đánh dấu nhầm lỗi top.")
+                        Text("• Tự đánh giá trình độ kết hợp thêm tín hiệu hội thoại & bài tập, hạ trần B1 nếu chỉ có dữ liệu từ vựng.")
+                        Text("• Kế hoạch ngày cá nhân hóa theo lỗi đang gặp; tách riêng Lượt trò chuyện & Lượt nói Micro kèm lịch sử 7 ngày.")
+                        Text("• Ghi chú bạn đồng hành hiển thị nguồn, ngày tạo, độ tin cậy & cho phép sửa; vá an toàn Keychain & kiểm tra formatVersion khi nhập sao lưu.")
+                    }
+                    .font(.caption)
+                    .foregroundColor(pal.ink)
+                    .padding(.vertical, 2)
+                }
+                .listRowBackground(pal.card)
+
+                Section("v2.1.9 (Build 37)") {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("• Tích hợp AI nghe trực tiếp file ghi âm (WAV) để chấm phát âm khắt khe: phát hiện chính xác khi bạn nuốt âm cuối như /t/ trong 'night', /d/, /s/, /k/...")
+                        Text("• Hiển thị âm thực tế AI nghe được và mẹo đặt lưỡi/hơi để sửa ngay.")
+                        Text("• Có thể bật/tắt chế độ 'AI nghe & chấm phát âm khắt khe' trong Cài đặt.")
+                    }
+                    .font(.caption)
+                    .foregroundColor(pal.ink)
+                    .padding(.vertical, 2)
+                }
+                .listRowBackground(pal.card)
+
+                Section("v2.1.8 (Build 36)") {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("• Bắt lỗi âm cuối chặt hơn: từ đơn chỉ đạt Chuẩn xác khi khớp hoàn toàn và đủ độ rõ (confidence), tự phát hiện & tô đỏ âm cuối bị thiếu (-s, -ed, -t, -d, -k, -p...).")
                         Text("• 3 âm thanh + rung phản hồi riêng biệt cho Đọc chuẩn, Thiếu âm cuối/Gần đúng và Đọc sai (tắt/bật được trong Cài đặt).")
@@ -4352,6 +4475,8 @@ struct CoachPronunciationSheet: View {
 struct LearnerProfileSheet: View {
     @EnvironmentObject var store: WordStore
     @Environment(\.dismiss) var dismiss
+    @State private var editingNoteID: UUID? = nil
+    @State private var editingNoteText: String = ""
 
     var body: some View {
         let pal = store.palette
@@ -4399,22 +4524,36 @@ struct LearnerProfileSheet: View {
                     }
                 }
 
-                Section("Ghi chú bạn đồng hành đang nhớ (\((store.learnerProfile.companionNotes ?? []).count))") {
-                    let notes = store.learnerProfile.companionNotes ?? []
-                    if notes.isEmpty {
+                Section("Ghi chú bạn đồng hành đang nhớ (\(store.allCompanionNoteItems().count))") {
+                    let noteItems = store.allCompanionNoteItems()
+                    if noteItems.isEmpty {
                         Text("Khi bạn chia sẻ mục tiêu, công việc hoặc thói quen học, bạn đồng hành sẽ tự động ghi nhớ tại đây.")
                             .font(.caption)
                             .foregroundColor(pal.muted)
                             .listRowBackground(pal.card)
                     } else {
-                        ForEach(Array(notes.enumerated()), id: \.offset) { idx, note in
-                            HStack {
-                                Text(note)
-                                    .font(.caption)
-                                    .foregroundColor(pal.ink)
+                        ForEach(noteItems) { item in
+                            HStack(alignment: .top, spacing: 8) {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(item.text)
+                                        .font(.caption.bold())
+                                        .foregroundColor(pal.ink)
+                                    Text("\(item.source) • \(item.createdAt.formatted(date: .abbreviated, time: .omitted)) • Tin cậy \(Int(item.confidence * 100))%")
+                                        .font(.caption2)
+                                        .foregroundColor(pal.muted)
+                                }
                                 Spacer()
                                 Button {
-                                    store.deleteCompanionNote(at: idx)
+                                    editingNoteID = item.id
+                                    editingNoteText = item.text
+                                } label: {
+                                    Image(systemName: "pencil")
+                                        .font(.caption)
+                                        .foregroundColor(pal.accent)
+                                }
+                                .buttonStyle(.plain)
+                                Button {
+                                    store.deleteCompanionNote(id: item.id)
                                 } label: {
                                     Image(systemName: "trash")
                                         .font(.caption)
@@ -4477,6 +4616,19 @@ struct LearnerProfileSheet: View {
                     Button("Đóng") { dismiss() }
                 }
             }
+            .alert("Sửa ghi chú bạn đồng hành", isPresented: Binding(
+                get: { editingNoteID != nil },
+                set: { if !$0 { editingNoteID = nil } }
+            )) {
+                TextField("Nội dung ghi chú...", text: $editingNoteText)
+                Button("Hủy", role: .cancel) { editingNoteID = nil }
+                Button("Lưu") {
+                    if let id = editingNoteID {
+                        store.updateCompanionNote(id: id, newText: editingNoteText)
+                    }
+                    editingNoteID = nil
+                }
+            }
         }
     }
 }
@@ -4488,9 +4640,11 @@ struct MistakeDrillQuestion: Identifiable, Decodable {
     let answer: String
     let explanation_vi: String
     let example_en: String
+    let mistake_code: String?
+    var targetMistakeID: UUID? = nil
 
     enum CodingKeys: String, CodingKey {
-        case prompt, options, answer, explanation_vi, example_en
+        case prompt, options, answer, explanation_vi, example_en, mistake_code
     }
 }
 
@@ -4561,8 +4715,8 @@ struct ErrorDrillSheet: View {
                                     guard selectedOption == nil else { return }
                                     selectedOption = opt
                                     if isRight { score += 1 }
-                                    if let firstMistake = store.prioritizedActiveMistakes(limit: 1).first {
-                                        store.markMistakePracticed(id: firstMistake.id, correct: isRight)
+                                    if let targetID = q.targetMistakeID {
+                                        store.markMistakePracticed(id: targetID, correct: isRight)
                                     }
                                 } label: {
                                     HStack {
@@ -4662,7 +4816,8 @@ struct ErrorDrillSheet: View {
         let weakList = weak.map { "\($0.word) (\($0.vi))" }.joined(separator: ", ")
         let prompt = """
         Create 3 short English multiple-choice correction drills for a Vietnamese beginner.
-        Target mistakes: [\(mistakeList)].
+        Target mistakes (with code): [\(mistakes.map { "\($0.code ?? "general"): \($0.pattern)" }.joined(separator: "; "))].
+        Set mistake_code on each question to the matching mistake code (or "" if general/vocab).
         Weak words: [\(weakList)].
         Each question must have: prompt (in Vietnamese/English), 3 concise options, exact answer matching one option, explanation_vi (short Vietnamese explanation), and example_en (short natural English sentence).
         Return JSON matching schema.
@@ -4695,7 +4850,8 @@ struct ErrorDrillSheet: View {
                                     "options": ["type": "ARRAY", "items": ["type": "STRING"]],
                                     "answer": ["type": "STRING"],
                                     "explanation_vi": ["type": "STRING"],
-                                    "example_en": ["type": "STRING"]
+                                    "example_en": ["type": "STRING"],
+                                    "mistake_code": ["type": "STRING"]
                                 ],
                                 "required": ["prompt", "options", "answer", "explanation_vi", "example_en"]
                             ]
@@ -4719,7 +4875,14 @@ struct ErrorDrillSheet: View {
                    let jsonData = rawText.data(using: .utf8),
                    let payload = try? JSONDecoder().decode(MistakeDrillPayload.self, from: jsonData),
                    !payload.questions.isEmpty {
-                    self.questions = payload.questions
+                    self.questions = payload.questions.map { q in
+                        var copy = q
+                        let qCode = (q.mistake_code ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                        if !qCode.isEmpty {
+                            copy.targetMistakeID = mistakes.first(where: { ($0.code ?? "").lowercased() == qCode })?.id
+                        }
+                        return copy
+                    }
                     self.statusText = "Bài tập được AI tạo riêng từ lỗi sai của bạn."
                 } else {
                     self.buildOfflineDrills(mistakes: mistakes, weak: weak)
@@ -4738,22 +4901,30 @@ struct ErrorDrillSheet: View {
                 options: [w.vi, "Hợp đồng mới", "Thời gian nghỉ"].shuffled(),
                 answer: w.vi,
                 explanation_vi: "'\(w.word)' (\(w.ipa)) có nghĩa là '\(w.vi)'.",
-                example_en: w.ex
+                example_en: w.ex,
+                mistake_code: nil,
+                targetMistakeID: nil
             ))
         }
+        let pastMistakeID = mistakes.first(where: { ($0.code ?? "").contains("past") || ($0.code ?? "").contains("tense") })?.id
         list.append(MistakeDrillQuestion(
             prompt: "Chọn câu đúng thì Quá khứ: 'Hôm qua tôi đã gửi báo giá'",
             options: ["I sent the quote yesterday.", "I send the quote yesterday.", "I am send the quote."],
             answer: "I sent the quote yesterday.",
             explanation_vi: "Quá khứ của 'send' là 'sent' (bất quy tắc).",
-            example_en: "I sent the quote yesterday."
+            example_en: "I sent the quote yesterday.",
+            mistake_code: "past_tense",
+            targetMistakeID: pastMistakeID
         ))
+        let svaMistakeID = mistakes.first(where: { ($0.code ?? "").contains("subject_verb") })?.id
         list.append(MistakeDrillQuestion(
             prompt: "Chọn câu đúng với ngôi He/She: 'Anh ấy làm việc lúc 8 giờ'",
             options: ["He work at 8 AM.", "He works at 8 AM.", "He working at 8 AM."],
             answer: "He works at 8 AM.",
             explanation_vi: "Ngôi He/She/It ở hiện tại đơn phải thêm -s vào sau động từ.",
-            example_en: "He works at 8 AM."
+            example_en: "He works at 8 AM.",
+            mistake_code: "subject_verb_agreement",
+            targetMistakeID: svaMistakeID
         ))
         questions = list
     }
@@ -4773,7 +4944,8 @@ struct DailyReportSheet: View {
                     reportRow(title: "Trình độ hiện tại", value: "\(m.level.shortLabel)\(m.isAutoLevel ? " (Tự động)" : " (Tự chọn)")", pal: pal)
                     reportRow(title: "Từ đã thuộc tích lũy", value: "\(m.masteredCount) / \(m.totalWordsCount)", pal: pal)
                     reportRow(title: "Học mới + Ôn hôm nay", value: "\(m.todayNewCount + m.todayReviewCount) / \(m.dailyTarget) từ", pal: pal)
-                    reportRow(title: "Lượt nói với Gia sư AI hôm nay", value: "\(m.speakingTurnsToday) lượt", pal: pal)
+                    reportRow(title: "Lượt trò chuyện AI hôm nay", value: "\(m.chatTurnsToday) lượt", pal: pal)
+                    reportRow(title: "Lượt nói Micro hôm nay", value: "\(m.micTurnsToday) lượt", pal: pal)
                     reportRow(title: "Từ cần ôn SRS hiện tại", value: "\(m.dueSRSCount) từ", pal: pal)
                     reportRow(title: "Chuỗi học liên tục", value: "\(m.streakCount) ngày", pal: pal)
                 }
@@ -4796,6 +4968,23 @@ struct DailyReportSheet: View {
                                 .font(.caption)
                                 .foregroundColor(pal.accent)
                                 .listRowBackground(pal.card)
+                        }
+                    }
+                }
+
+                if !m.recentHistory.isEmpty {
+                    Section("Xu hướng 7 ngày gần nhất") {
+                        ForEach(m.recentHistory) { day in
+                            HStack {
+                                Text(day.date)
+                                    .font(.caption.bold())
+                                    .foregroundColor(pal.ink)
+                                Spacer()
+                                Text("\(day.vocabCount) từ • \(day.chatTurns) chat • \(day.micTurns) mic")
+                                    .font(.caption2)
+                                    .foregroundColor(pal.muted)
+                            }
+                            .listRowBackground(pal.card)
                         }
                     }
                 }
@@ -5395,7 +5584,10 @@ struct SettingsView: View {
     @ObservedObject private var speaker = SpeechSpeaker.shared
     @Environment(\.dismiss) var dismiss
     @State private var apiKeyInput: String = ""
+    @State private var azureKeyInput: String = ""
+    @State private var azureRegionInput: String = "southeastasia"
     @State private var savedBanner: Bool = false
+    @State private var savedAzureBanner: Bool = false
     @FocusState private var isApiKeyFocused: Bool
 
     @State private var showExporter = false
@@ -5520,6 +5712,14 @@ struct SettingsView: View {
 
                     Toggle("Tự chỉnh tốc độ Anh theo trình độ (A0→B2+)", isOn: $speaker.adaptiveEnglishRate)
                         .tint(pal.green)
+                        .listRowBackground(pal.card)
+
+                    Toggle("Ưu tiên Azure chấm từng âm vị (chuẩn nhất)", isOn: $speaker.azurePronunciationEnabled)
+                        .tint(pal.green)
+                        .listRowBackground(pal.card)
+
+                    Toggle("AI Gemini nghe & chấm phát âm (dự phòng)", isOn: $speaker.aiPronunciationJudgeEnabled)
+                        .tint(pal.accent)
                         .listRowBackground(pal.card)
 
                     Toggle("Âm thanh chấm phát âm (Đúng / Nhắc / Sai)", isOn: $speaker.soundEffectsEnabled)
@@ -5669,6 +5869,52 @@ struct SettingsView: View {
                     }
                 }
 
+                Section(
+                    header: Text("Azure Pronunciation Assessment (Chấm âm vị)"),
+                    footer: Text("Miễn phí 5 giờ/tháng (gói Free F0). Nhập Key + Region (vd: southeastasia, eastus) để app chấm điểm từng âm vị /t/, /d/, /s/.")
+                ) {
+                    SecureField("Dán Azure Speech Key...", text: $azureKeyInput)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .listRowBackground(pal.card)
+
+                    HStack {
+                        Text("Region")
+                            .font(.subheadline)
+                            .foregroundColor(pal.ink)
+                        Spacer()
+                        TextField("southeastasia", text: $azureRegionInput)
+                            .multilineTextAlignment(.trailing)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .foregroundColor(pal.accent)
+                    }
+                    .listRowBackground(pal.card)
+
+                    Picker("Chọn nhanh Region", selection: $azureRegionInput) {
+                        Text("Singapore (southeastasia)").tag("southeastasia")
+                        Text("US East (eastus)").tag("eastus")
+                        Text("US West (westus)").tag("westus")
+                        Text("Japan East (japaneast)").tag("japaneast")
+                    }
+                    .listRowBackground(pal.card)
+
+                    Button("Lưu Azure Speech Key") {
+                        store.azureSpeechKey = azureKeyInput
+                        store.azureSpeechRegion = azureRegionInput
+                        savedAzureBanner = true
+                    }
+                    .foregroundColor(pal.green)
+                    .listRowBackground(pal.card)
+
+                    if savedAzureBanner {
+                        Text("Đã lưu Azure Speech Key & Region (\(store.azureSpeechRegion)).")
+                            .font(.caption)
+                            .foregroundColor(pal.green)
+                            .listRowBackground(pal.card)
+                    }
+                }
+
                 Section("Thông tin ứng dụng") {
                     HStack {
                         Text("Ứng dụng")
@@ -5730,6 +5976,8 @@ struct SettingsView: View {
             }
             .onAppear {
                 apiKeyInput = store.geminiAPIKey
+                azureKeyInput = store.azureSpeechKey
+                azureRegionInput = store.azureSpeechRegion
             }
             .onDisappear {
                 isApiKeyFocused = false
@@ -5793,7 +6041,7 @@ struct SettingsView: View {
                     showResetDone = true
                 }
             } message: {
-                Text("Toàn bộ từ đã thuộc, lịch ôn SRS, bài học hiện tại và số đếm hôm nay sẽ về 0 (API Key và từ bạn tự thêm vẫn được giữ nguyên).")
+                Text("Toàn bộ từ đã thuộc, lịch ôn SRS, bài học hiện tại và số đếm hôm nay sẽ về 0 (API Key, từ tự thêm, danh sách lỗi & trình độ chọn tay vẫn giữ nguyên — vào Hồ sơ trí nhớ nếu muốn xóa riêng).")
             }
             .alert("Đã reset xong!", isPresented: $showResetDone) {
                 Button("Bắt đầu học ngay", role: .cancel) { }

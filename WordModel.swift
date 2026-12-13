@@ -772,7 +772,10 @@ enum LearnerLevel: String, Codable, CaseIterable {
 
 struct MistakeRecord: Codable, Identifiable, Hashable {
     let id: UUID
+    var code: String? = nil
     var pattern: String
+    var originalSample: String? = nil
+    var correctedSample: String? = nil
     var category: String
     var source: String
     var count: Int
@@ -783,7 +786,10 @@ struct MistakeRecord: Codable, Identifiable, Hashable {
 
     init(
         id: UUID = UUID(),
+        code: String? = nil,
         pattern: String,
+        originalSample: String? = nil,
+        correctedSample: String? = nil,
         category: String = "Ngữ pháp",
         source: String = "Gia sư AI",
         count: Int = 1,
@@ -791,7 +797,10 @@ struct MistakeRecord: Codable, Identifiable, Hashable {
         resolvedCount: Int = 0
     ) {
         self.id = id
+        self.code = code
         self.pattern = pattern
+        self.originalSample = originalSample
+        self.correctedSample = correctedSample
         self.category = category
         self.source = source
         self.count = count
@@ -800,15 +809,50 @@ struct MistakeRecord: Codable, Identifiable, Hashable {
     }
 }
 
+struct CompanionNoteItem: Codable, Identifiable, Hashable {
+    let id: UUID
+    var text: String
+    var source: String
+    var createdAt: Date
+    var confidence: Double
+
+    init(
+        id: UUID = UUID(),
+        text: String,
+        source: String = "Gia sư AI",
+        createdAt: Date = Date(),
+        confidence: Double = 0.85
+    ) {
+        self.id = id
+        self.text = text
+        self.source = source
+        self.createdAt = createdAt
+        self.confidence = confidence
+    }
+}
+
+struct DailyActivityPoint: Codable, Identifiable, Hashable {
+    var id: String { date }
+    var date: String
+    var vocabCount: Int
+    var chatTurns: Int
+    var micTurns: Int
+    var grammarCount: Int
+}
+
 struct LearnerMemoryProfile: Codable {
     var manualLevel: LearnerLevel? = nil
+    var lastAutoLevel: LearnerLevel? = nil
     var mistakes: [MistakeRecord] = []
     var masteredTopics: [String] = []
     var dailySpeakingTurns: Int = 0
     var dailySpeakingDate: String = ""
+    var dailyMicTurns: Int? = nil
     var dailyGrammarTurns: Int? = nil
     var dailyGrammarDate: String? = nil
     var companionNotes: [String]? = nil
+    var companionNoteItems: [CompanionNoteItem]? = nil
+    var dailyHistory: [DailyActivityPoint]? = nil
 }
 
 struct DailyReportMetrics {
@@ -821,9 +865,12 @@ struct DailyReportMetrics {
     let dueSRSCount: Int
     let weakWords: [WordItem]
     let activeMistakes: [MistakeRecord]
+    let chatTurnsToday: Int
+    let micTurnsToday: Int
     let speakingTurnsToday: Int
     let level: LearnerLevel
     let isAutoLevel: Bool
+    let recentHistory: [DailyActivityPoint]
 }
 
 struct LexiNoteBackup: Codable {
@@ -861,7 +908,8 @@ struct BackupFileDocument: FileDocument {
 enum KeychainHelper {
     private static let service = "com.tuvung1000.app.secrets"
 
-    static func save(key: String, value: String) {
+    @discardableResult
+    static func save(key: String, value: String) -> Bool {
         let data = Data(value.utf8)
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -869,11 +917,12 @@ enum KeychainHelper {
             kSecAttrAccount as String: key
         ]
         SecItemDelete(query as CFDictionary)
-        guard !value.isEmpty else { return }
+        guard !value.isEmpty else { return true }
         var newItem = query
         newItem[kSecValueData as String] = data
         newItem[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-        SecItemAdd(newItem as CFDictionary, nil)
+        let status = SecItemAdd(newItem as CFDictionary, nil)
+        return status == errSecSuccess
     }
 
     static func load(key: String) -> String? {
@@ -927,6 +976,8 @@ class WordStore: ObservableObject {
     private let dailyDateKey = "daily_progress_date_v1"
     private let apiKeyKeychainAccount = "gemini_api_key_v1"
     private let legacyApiKeyUserDefaultsKey = "gemini_api_key_v1"
+    private let azureKeychainAccount = "azure_speech_key_v1"
+    private let azureRegionKey = "lexinote_azure_region"
     private let themeKey = "selected_theme_v1"
     private let autoBackupEnabledKey = "auto_backup_enabled_v1"
     private let autoBackupFreqKey = "auto_backup_freq_v1"
@@ -972,8 +1023,9 @@ class WordStore: ObservableObject {
             }
             let legacy = UserDefaults.standard.string(forKey: legacyApiKeyUserDefaultsKey) ?? ""
             if !legacy.isEmpty {
-                KeychainHelper.save(key: apiKeyKeychainAccount, value: legacy)
-                UserDefaults.standard.removeObject(forKey: legacyApiKeyUserDefaultsKey)
+                if KeychainHelper.save(key: apiKeyKeychainAccount, value: legacy) {
+                    UserDefaults.standard.removeObject(forKey: legacyApiKeyUserDefaultsKey)
+                }
             }
             return legacy
         }
@@ -981,6 +1033,29 @@ class WordStore: ObservableObject {
             let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
             KeychainHelper.save(key: apiKeyKeychainAccount, value: trimmed)
             UserDefaults.standard.removeObject(forKey: legacyApiKeyUserDefaultsKey)
+            objectWillChange.send()
+        }
+    }
+
+    var azureSpeechKey: String {
+        get {
+            KeychainHelper.load(key: azureKeychainAccount) ?? ""
+        }
+        set {
+            let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            KeychainHelper.save(key: azureKeychainAccount, value: trimmed)
+            objectWillChange.send()
+        }
+    }
+
+    var azureSpeechRegion: String {
+        get {
+            let r = (UserDefaults.standard.string(forKey: azureRegionKey) ?? "southeastasia").trimmingCharacters(in: .whitespacesAndNewlines)
+            return r.isEmpty ? "southeastasia" : r.lowercased()
+        }
+        set {
+            let cleaned = newValue.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            UserDefaults.standard.set(cleaned.isEmpty ? "southeastasia" : cleaned, forKey: azureRegionKey)
             objectWillChange.send()
         }
     }
@@ -1302,6 +1377,13 @@ class WordStore: ObservableObject {
         decoder.dateDecodingStrategy = .iso8601
         do {
             let backup = try decoder.decode(LexiNoteBackup.self, from: data)
+            guard backup.formatVersion >= 1 && backup.formatVersion <= 2 else {
+                return .failure(NSError(
+                    domain: "LexiNoteBackup",
+                    code: 422,
+                    userInfo: [NSLocalizedDescriptionKey: "Phiên bản file sao lưu (v\(backup.formatVersion)) không tương thích với bản app hiện tại."]
+                ))
+            }
             let builtIn = allWords.filter { !($0.isCustom ?? false) }
             let custom = backup.customWords.map { item -> WordItem in
                 var copy = item
@@ -1411,17 +1493,45 @@ class WordStore: ObservableObject {
         let totalLapses = wordReviews.values.reduce(0) { $0 + $1.lapses }
         let accuracy = totalReps + totalLapses > 0 ? Double(totalReps) / Double(totalReps + totalLapses) : 0.0
 
-        if mastered >= 650 && accuracy >= 0.85 {
-            return (.advanced, true)
-        } else if mastered >= 400 && accuracy >= 0.78 {
-            return (.upper, true)
-        } else if mastered >= 200 && accuracy >= 0.70 {
-            return (.intermediate, true)
-        } else if mastered >= 60 {
-            return (.elementary, true)
+        let activeMistakeWeight = prioritizedActiveMistakes(limit: 10).reduce(0) { $0 + $1.count }
+        let totalHistoryTurns = (learnerProfile.dailyHistory ?? []).reduce(0) { $0 + $1.chatTurns + $1.grammarCount }
+        let hasPracticeSignal = (totalHistoryTurns + learnerProfile.dailySpeakingTurns + grammarTurnsToday() + learnerProfile.mistakes.count) >= 4
+
+        var computed: LearnerLevel
+        if !hasPracticeSignal {
+            // Only vocabulary data: cap auto-level at B1 (intermediate)
+            if mastered >= 220 && accuracy >= 0.72 {
+                computed = .intermediate
+            } else if mastered >= 60 {
+                computed = .elementary
+            } else {
+                computed = .beginner
+            }
         } else {
-            return (.beginner, true)
+            if mastered >= 650 && accuracy >= 0.85 && activeMistakeWeight <= 6 {
+                computed = .advanced
+            } else if mastered >= 400 && accuracy >= 0.78 && activeMistakeWeight <= 10 {
+                computed = .upper
+            } else if mastered >= 200 && accuracy >= 0.70 && activeMistakeWeight <= 14 {
+                computed = .intermediate
+            } else if mastered >= 60 {
+                computed = .elementary
+            } else {
+                computed = .beginner
+            }
         }
+
+        // Hysteresis buffer against sudden single-word oscillation
+        if let prev = learnerProfile.lastAutoLevel, prev != computed {
+            let order: [LearnerLevel] = [.beginner, .elementary, .intermediate, .upper, .advanced]
+            if let prevIdx = order.firstIndex(of: prev), let compIdx = order.firstIndex(of: computed), compIdx < prevIdx {
+                // Only demote if mastered dropped significantly or mistake weight spiked
+                if activeMistakeWeight <= 8 && mastered >= (prevIdx * 150) {
+                    computed = prev
+                }
+            }
+        }
+        return (computed, true)
     }
 
     func setManualLevel(_ level: LearnerLevel?) {
@@ -1429,13 +1539,37 @@ class WordStore: ObservableObject {
         saveLearnerProfile()
     }
 
-    func incrementSpeakingTurns() {
+    private func syncTodayHistory() {
+        let today = todayKey()
+        var history = learnerProfile.dailyHistory ?? []
+        let chat = learnerProfile.dailySpeakingDate == today ? learnerProfile.dailySpeakingTurns : 0
+        let mic = learnerProfile.dailySpeakingDate == today ? (learnerProfile.dailyMicTurns ?? 0) : 0
+        let gram = grammarTurnsToday()
+        let vocab = dailyNewCount + dailyReviewCount
+        let point = DailyActivityPoint(date: today, vocabCount: vocab, chatTurns: chat, micTurns: mic, grammarCount: gram)
+        if let idx = history.firstIndex(where: { $0.date == today }) {
+            history[idx] = point
+        } else {
+            history.append(point)
+        }
+        if history.count > 14 {
+            history = Array(history.suffix(14))
+        }
+        learnerProfile.dailyHistory = history
+    }
+
+    func incrementSpeakingTurns(usedMic: Bool = false) {
         let today = todayKey()
         if learnerProfile.dailySpeakingDate != today {
             learnerProfile.dailySpeakingDate = today
             learnerProfile.dailySpeakingTurns = 0
+            learnerProfile.dailyMicTurns = 0
         }
         learnerProfile.dailySpeakingTurns += 1
+        if usedMic {
+            learnerProfile.dailyMicTurns = (learnerProfile.dailyMicTurns ?? 0) + 1
+        }
+        syncTodayHistory()
         saveLearnerProfile()
     }
 
@@ -1446,6 +1580,7 @@ class WordStore: ObservableObject {
             learnerProfile.dailyGrammarTurns = 0
         }
         learnerProfile.dailyGrammarTurns = (learnerProfile.dailyGrammarTurns ?? 0) + 1
+        syncTodayHistory()
         saveLearnerProfile()
     }
 
@@ -1454,55 +1589,120 @@ class WordStore: ObservableObject {
         return learnerProfile.dailyGrammarDate == today ? (learnerProfile.dailyGrammarTurns ?? 0) : 0
     }
 
-    func recordCompanionNote(_ raw: String) {
-        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, trimmed.count <= 120 else { return }
-        var notes = learnerProfile.companionNotes ?? []
-        let key = trimmed.lowercased()
-        if notes.contains(where: { $0.lowercased() == key }) { return }
-        notes.insert(trimmed, at: 0)
-        if notes.count > 12 {
-            notes = Array(notes.prefix(12))
+    func allCompanionNoteItems() -> [CompanionNoteItem] {
+        if let items = learnerProfile.companionNoteItems, !items.isEmpty {
+            return items
         }
-        learnerProfile.companionNotes = notes
+        let legacy = learnerProfile.companionNotes ?? []
+        return legacy.map { CompanionNoteItem(text: $0, source: "Gia sư AI", createdAt: Date(), confidence: 0.8) }
+    }
+
+    func recordCompanionNote(_ raw: String, source: String = "Gia sư AI", confidence: Double = 0.85) {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed.count <= 140 else { return }
+        var items = allCompanionNoteItems()
+        let key = trimmed.lowercased()
+        if let idx = items.firstIndex(where: { $0.text.lowercased() == key }) {
+            items[idx].confidence = max(items[idx].confidence, confidence)
+            items[idx].createdAt = Date()
+        } else {
+            items.insert(CompanionNoteItem(text: trimmed, source: source, createdAt: Date(), confidence: confidence), at: 0)
+        }
+        if items.count > 12 {
+            items = Array(items.prefix(12))
+        }
+        learnerProfile.companionNoteItems = items
+        learnerProfile.companionNotes = items.map(\.text)
+        saveLearnerProfile()
+    }
+
+    func updateCompanionNote(id: UUID, newText: String) {
+        let trimmed = newText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed.count <= 140 else { return }
+        var items = allCompanionNoteItems()
+        guard let idx = items.firstIndex(where: { $0.id == id }) else { return }
+        items[idx].text = trimmed
+        items[idx].source = "Người học chỉnh sửa"
+        items[idx].confidence = 1.0
+        learnerProfile.companionNoteItems = items
+        learnerProfile.companionNotes = items.map(\.text)
+        saveLearnerProfile()
+    }
+
+    func deleteCompanionNote(id: UUID) {
+        var items = allCompanionNoteItems()
+        items.removeAll { $0.id == id }
+        learnerProfile.companionNoteItems = items
+        learnerProfile.companionNotes = items.map(\.text)
         saveLearnerProfile()
     }
 
     func deleteCompanionNote(at index: Int) {
-        var notes = learnerProfile.companionNotes ?? []
-        guard notes.indices.contains(index) else { return }
-        notes.remove(at: index)
-        learnerProfile.companionNotes = notes
+        var items = allCompanionNoteItems()
+        guard items.indices.contains(index) else { return }
+        items.remove(at: index)
+        learnerProfile.companionNoteItems = items
+        learnerProfile.companionNotes = items.map(\.text)
         saveLearnerProfile()
     }
 
-    func recordAICoachMistake(_ note: String, category: String = "Ngữ pháp", source: String = "Gia sư AI") {
+    func recordAICoachMistake(
+        _ note: String,
+        category: String = "Ngữ pháp",
+        source: String = "Gia sư AI",
+        code: String? = nil,
+        originalSample: String? = nil,
+        correctedSample: String? = nil
+    ) {
         let clean = note.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty else { return }
-        if let idx = aiCoachMistakes.firstIndex(where: { $0.lowercased() == clean.lowercased() }) {
-            aiCoachMistakes.remove(at: idx)
-        }
-        aiCoachMistakes.insert(clean, at: 0)
-        if aiCoachMistakes.count > 8 {
-            aiCoachMistakes = Array(aiCoachMistakes.prefix(8))
-        }
-        UserDefaults.standard.set(aiCoachMistakes, forKey: aiMistakesKey)
+        let normCode = (code ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+            .replacingOccurrences(of: " ", with: "_")
 
-        if let mIdx = learnerProfile.mistakes.firstIndex(where: { $0.pattern.lowercased() == clean.lowercased() }) {
+        let matchIndex: Int? = learnerProfile.mistakes.firstIndex { m in
+            if !normCode.isEmpty, let mc = m.code?.lowercased(), !mc.isEmpty {
+                return mc == normCode
+            }
+            return m.pattern.lowercased() == clean.lowercased()
+        }
+
+        if let mIdx = matchIndex {
             learnerProfile.mistakes[mIdx].count += 1
             learnerProfile.mistakes[mIdx].lastSeenAt = Date()
             learnerProfile.mistakes[mIdx].resolvedCount = 0
+            if !normCode.isEmpty { learnerProfile.mistakes[mIdx].code = normCode }
+            if let orig = originalSample, !orig.isEmpty { learnerProfile.mistakes[mIdx].originalSample = orig }
+            if let corr = correctedSample, !corr.isEmpty { learnerProfile.mistakes[mIdx].correctedSample = corr }
             let updated = learnerProfile.mistakes.remove(at: mIdx)
             learnerProfile.mistakes.insert(updated, at: 0)
         } else {
             learnerProfile.mistakes.insert(
-                MistakeRecord(pattern: clean, category: category, source: source),
+                MistakeRecord(
+                    code: normCode.isEmpty ? nil : normCode,
+                    pattern: clean,
+                    originalSample: originalSample,
+                    correctedSample: correctedSample,
+                    category: category,
+                    source: source
+                ),
                 at: 0
             )
             if learnerProfile.mistakes.count > 20 {
+                // Keep highest-priority unresolved & recurring mistakes instead of blind positional truncation
+                learnerProfile.mistakes.sort {
+                    if $0.isResolved != $1.isResolved { return !$0.isResolved }
+                    if $0.count != $1.count { return $0.count > $1.count }
+                    return $0.lastSeenAt > $1.lastSeenAt
+                }
                 learnerProfile.mistakes = Array(learnerProfile.mistakes.prefix(20))
             }
         }
+
+        // Derive aiCoachMistakes from single source of truth
+        aiCoachMistakes = learnerProfile.mistakes.prefix(8).map(\.pattern)
+        UserDefaults.standard.set(aiCoachMistakes, forKey: aiMistakesKey)
         saveLearnerProfile()
     }
 
@@ -1520,6 +1720,8 @@ class WordStore: ObservableObject {
 
     func deleteMistake(id: UUID) {
         learnerProfile.mistakes.removeAll { $0.id == id }
+        aiCoachMistakes = learnerProfile.mistakes.prefix(8).map(\.pattern)
+        UserDefaults.standard.set(aiCoachMistakes, forKey: aiMistakesKey)
         saveLearnerProfile()
     }
 
@@ -1543,7 +1745,10 @@ class WordStore: ObservableObject {
 
     func dailyReportMetrics() -> DailyReportMetrics {
         let lvl = effectiveLearnerLevel()
-        let turns = learnerProfile.dailySpeakingDate == todayKey() ? learnerProfile.dailySpeakingTurns : 0
+        let today = todayKey()
+        let chatTurns = learnerProfile.dailySpeakingDate == today ? learnerProfile.dailySpeakingTurns : 0
+        let micTurns = learnerProfile.dailySpeakingDate == today ? (learnerProfile.dailyMicTurns ?? 0) : 0
+        let history = Array((learnerProfile.dailyHistory ?? []).suffix(7).reversed())
         return DailyReportMetrics(
             masteredCount: masteredIDs.count,
             totalWordsCount: allWords.count,
@@ -1554,9 +1759,12 @@ class WordStore: ObservableObject {
             dueSRSCount: dueReviewWords.count,
             weakWords: weakWords(limit: 5),
             activeMistakes: prioritizedActiveMistakes(limit: 5),
-            speakingTurnsToday: turns,
+            chatTurnsToday: chatTurns,
+            micTurnsToday: micTurns,
+            speakingTurnsToday: chatTurns,
             level: lvl.level,
-            isAutoLevel: lvl.isAuto
+            isAutoLevel: lvl.isAuto,
+            recentHistory: history
         )
     }
 
@@ -1596,7 +1804,17 @@ class WordStore: ObservableObject {
             ("Học 3 động từ V1-V2-V3: make–made–made, get–got–gotten, give–gave–given.", "Luyện đọc 5 câu trong tab Mẫu câu ở tốc độ Chậm rồi Bình thường."),
             ("Ôn Hiện tại hoàn thành (have/has + V3): I have sent the quote.", "Tổng kết tuần: Làm 10 câu Quiz kiểm tra lại các từ đã học.")
         ]
-        let focus = focusTopics[dayIndex]
+        let topMistake = prioritizedActiveMistakes(limit: 1).first
+        let focus: (grammar: String, speak: String)
+        if let m = topMistake {
+            let sampleHint = (m.correctedSample ?? "").isEmpty ? "" : " (Mẫu: \(m.correctedSample ?? ""))"
+            focus = (
+                "Ưu tiên sửa lỗi lặp \(m.count) lần: \(m.pattern)\(sampleHint). Mở 'Luyện lỗi' để làm bài tập đúng lỗi này.",
+                "Nói 3 câu với Gia sư AI chủ động dùng đúng cấu trúc vừa sửa (\(m.category))."
+            )
+        } else {
+            focus = focusTopics[dayIndex]
+        }
 
         let vocabTask: String
         if dueCount > 0 {
@@ -1635,7 +1853,7 @@ class WordStore: ObservableObject {
 
         let speakingToday = learnerProfile.dailySpeakingDate == todayKey() ? learnerProfile.dailySpeakingTurns : 0
         let grammarToday = grammarTurnsToday()
-        let notesList = learnerProfile.companionNotes ?? []
+        let notesList = allCompanionNoteItems().map(\.text)
         let notesSummary = notesList.isEmpty ? "none" : notesList.prefix(6).joined(separator: "; ")
         let aiContextPrompt = "Companion memory about learner: [\(notesSummary)]. Learner level: \(lvl.shortLabel). Today's progress: new words \(dailyNewCount), reviewed \(dailyReviewCount), total today \(totalToday)/\(dailyTarget) (remaining \(remainingToday) words to reach today's goal), AI speaking turns today: \(speakingToday), grammar quiz answers today: \(grammarToday). Overall stats: mastered \(masteredIDs.count)/\(allWords.count) words, streak \(streakCount) days, SRS due right now: \(dueCount), current lesson: \(lessonTitle). Weak/often-forgotten words: [\(weakSummary)]. Recurring active mistakes: [\(mistakesSummary)]. Sample words today: [\(sampleWords)]. Today's suggested plan: Vocab: \(vocabTask) | Grammar: \(focus.grammar) | Speaking: \(focus.speak)"
 
@@ -1671,6 +1889,7 @@ class WordStore: ObservableObject {
 
         learnerProfile.dailySpeakingTurns = 0
         learnerProfile.dailySpeakingDate = todayKey()
+        learnerProfile.dailyMicTurns = 0
         learnerProfile.dailyGrammarTurns = 0
         learnerProfile.dailyGrammarDate = todayKey()
         saveLearnerProfile()
