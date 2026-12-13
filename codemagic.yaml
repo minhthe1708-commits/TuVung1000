@@ -61,8 +61,8 @@ workflows:
                 path: TuVung1000App/Info.plist
                 properties:
                   CFBundleDisplayName: "LexiNote"
-                  CFBundleShortVersionString: "2.2.0"
-                  CFBundleVersion: "38"
+                  CFBundleShortVersionString: "2.2.1"
+                  CFBundleVersion: "39"
                   UILaunchScreen: {}
                   UIFileSharingEnabled: true
                   LSSupportsOpeningDocumentsInPlace: true
@@ -81,8 +81,8 @@ workflows:
                   PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app
                   ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
                   SWIFT_VERSION: "5.0"
-                  MARKETING_VERSION: "2.2.0"
-                  CURRENT_PROJECT_VERSION: "38"
+                  MARKETING_VERSION: "2.2.1"
+                  CURRENT_PROJECT_VERSION: "39"
               dependencies:
                 - target: TuVung1000Widget
 
@@ -97,8 +97,8 @@ workflows:
                 path: TuVung1000Widget/Info.plist
                 properties:
                   CFBundleDisplayName: "LexiNote Widget"
-                  CFBundleShortVersionString: "2.2.0"
-                  CFBundleVersion: "38"
+                  CFBundleShortVersionString: "2.2.1"
+                  CFBundleVersion: "39"
                   NSExtension:
                     NSExtensionPointIdentifier: com.apple.widgetkit-extension
               entitlements:
@@ -111,8 +111,8 @@ workflows:
                   PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app.widget
                   SWIFT_VERSION: "5.0"
                   SKIP_INSTALL: YES
-                  MARKETING_VERSION: "2.2.0"
-                  CURRENT_PROJECT_VERSION: "38"
+                  MARKETING_VERSION: "2.2.1"
+                  CURRENT_PROJECT_VERSION: "39"
           LEXINOTE_SRC_EOF
 
           cat << 'LEXINOTE_SRC_EOF' > TuVung1000App/TuVung1000App.swift
@@ -1107,6 +1107,8 @@ workflows:
               private let dailyDateKey = "daily_progress_date_v1"
               private let apiKeyKeychainAccount = "gemini_api_key_v1"
               private let legacyApiKeyUserDefaultsKey = "gemini_api_key_v1"
+              private let azureKeychainAccount = "azure_speech_key_v1"
+              private let azureRegionKey = "lexinote_azure_region"
               private let themeKey = "selected_theme_v1"
               private let autoBackupEnabledKey = "auto_backup_enabled_v1"
               private let autoBackupFreqKey = "auto_backup_freq_v1"
@@ -1162,6 +1164,29 @@ workflows:
                       let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
                       KeychainHelper.save(key: apiKeyKeychainAccount, value: trimmed)
                       UserDefaults.standard.removeObject(forKey: legacyApiKeyUserDefaultsKey)
+                      objectWillChange.send()
+                  }
+              }
+
+              var azureSpeechKey: String {
+                  get {
+                      KeychainHelper.load(key: azureKeychainAccount) ?? ""
+                  }
+                  set {
+                      let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
+                      KeychainHelper.save(key: azureKeychainAccount, value: trimmed)
+                      objectWillChange.send()
+                  }
+              }
+
+              var azureSpeechRegion: String {
+                  get {
+                      let r = (UserDefaults.standard.string(forKey: azureRegionKey) ?? "southeastasia").trimmingCharacters(in: .whitespacesAndNewlines)
+                      return r.isEmpty ? "southeastasia" : r.lowercased()
+                  }
+                  set {
+                      let cleaned = newValue.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                      UserDefaults.standard.set(cleaned.isEmpty ? "southeastasia" : cleaned, forKey: azureRegionKey)
                       objectWillChange.send()
                   }
               }
@@ -2058,6 +2083,9 @@ workflows:
               @Published var aiPronunciationJudgeEnabled: Bool {
                   didSet { UserDefaults.standard.set(aiPronunciationJudgeEnabled, forKey: "lexinote_ai_pronunciation") }
               }
+              @Published var azurePronunciationEnabled: Bool {
+                  didSet { UserDefaults.standard.set(azurePronunciationEnabled, forKey: "lexinote_azure_pronunciation") }
+              }
               @Published var levelRateOffset: Float = 0.0
 
               var regionShortLabel: String {
@@ -2090,6 +2118,11 @@ workflows:
                       self.aiPronunciationJudgeEnabled = UserDefaults.standard.bool(forKey: "lexinote_ai_pronunciation")
                   } else {
                       self.aiPronunciationJudgeEnabled = true
+                  }
+                  if UserDefaults.standard.object(forKey: "lexinote_azure_pronunciation") != nil {
+                      self.azurePronunciationEnabled = UserDefaults.standard.bool(forKey: "lexinote_azure_pronunciation")
+                  } else {
+                      self.azurePronunciationEnabled = true
                   }
                   super.init()
                   synthesizer.delegate = self
@@ -2351,6 +2384,12 @@ workflows:
               let matched: Bool
           }
 
+          struct PhonemeScoreItem: Identifiable, Hashable {
+              let id = UUID()
+              let phoneme: String
+              let score: Int
+          }
+
           final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDelegate {
               @Published var isRecording: Bool = false
               @Published var recognizedText: String = ""
@@ -2365,6 +2404,8 @@ workflows:
               @Published var aiPhoneticHeard: String? = nil
               @Published var aiTipVi: String? = nil
               @Published var aiJudged: Bool = false
+              @Published var phonemeScores: [PhonemeScoreItem] = []
+              @Published var engineBadge: String? = nil
 
               private let audioEngine = AVAudioEngine()
               private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
@@ -2440,6 +2481,8 @@ workflows:
                   aiPhoneticHeard = nil
                   aiTipVi = nil
                   aiJudged = false
+                  phonemeScores = []
+                  engineBadge = nil
                   aiTask?.cancel()
                   aiTask = nil
                   recordedPCM16.removeAll(keepingCapacity: true)
@@ -2491,10 +2534,8 @@ workflows:
 
                   let inputNode = audioEngine.inputNode
                   let format = inputNode.outputFormat(forBus: 0)
-                  let inputRate = max(8000, Int(format.sampleRate.rounded()))
-                  let strideStep = max(1, inputRate / 16000)
-                  self.pcmStride = strideStep
-                  self.recordedSampleRate = max(8000, inputRate / strideStep)
+                  let inputRate = max(8000.0, format.sampleRate)
+                  self.recordedSampleRate = 16000
                   self.recordedPCM16.removeAll(keepingCapacity: true)
                   recordingFile = try? AVAudioFile(forWriting: recordingURL, settings: format.settings)
 
@@ -2504,14 +2545,20 @@ workflows:
                       try? self?.recordingFile?.write(from: buffer)
                       if let self = self, let ch = buffer.floatChannelData?[0] {
                           let count = Int(buffer.frameLength)
-                          let step = max(1, self.pcmStride)
-                          let maxSamples = self.recordedSampleRate * 12
-                          if self.recordedPCM16.count < maxSamples {
-                              var i = 0
-                              while i < count && self.recordedPCM16.count < maxSamples {
-                                  let clamped = max(-1.0, min(1.0, ch[i]))
+                          let maxSamples = 16000 * 12
+                          if count > 0 && self.recordedPCM16.count < maxSamples {
+                              let ratio = inputRate / 16000.0
+                              let outCount = Int(Double(count) / ratio)
+                              var j = 0
+                              while j < outCount && self.recordedPCM16.count < maxSamples {
+                                  let srcPos = Double(j) * ratio
+                                  let idx0 = min(count - 1, Int(srcPos))
+                                  let idx1 = min(count - 1, idx0 + 1)
+                                  let frac = Float(srcPos - Double(idx0))
+                                  let sample = ch[idx0] * (1.0 - frac) + ch[idx1] * frac
+                                  let clamped = max(-1.0, min(1.0, sample))
                                   self.recordedPCM16.append(Int16(clamped * 32767.0))
-                                  i += step
+                                  j += 1
                               }
                           }
                       }
@@ -2592,13 +2639,26 @@ workflows:
                   audioLevels = Array(repeating: 0.1, count: 16)
                   hasRecordedAudio = FileManager.default.fileExists(atPath: recordingURL.path)
                   restoreSpeakerSession()
-                  let apiKey = (KeychainHelper.load(key: "gemini_api_key_v1") ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-                  let minSamples = max(1600, recordedSampleRate / 5)
-                  if SpeechSpeaker.shared.aiPronunciationJudgeEnabled,
-                     !apiKey.isEmpty,
+                  let azureKey = (KeychainHelper.load(key: "azure_speech_key_v1") ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                  let azureRegion = (UserDefaults.standard.string(forKey: "lexinote_azure_region") ?? "southeastasia").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                  let geminiKey = (KeychainHelper.load(key: "gemini_api_key_v1") ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                  let minSamples = max(3200, recordedSampleRate / 5)
+
+                  if SpeechSpeaker.shared.azurePronunciationEnabled,
+                     !azureKey.isEmpty,
                      recordedPCM16.count >= minSamples,
                      let wavData = buildRecordedWavData() {
-                      evaluateWithGeminiAudio(wavData: wavData, apiKey: apiKey)
+                      evaluateWithAzure(
+                          wavData: wavData,
+                          azureKey: azureKey,
+                          region: azureRegion.isEmpty ? "southeastasia" : azureRegion,
+                          fallbackGeminiKey: geminiKey
+                      )
+                  } else if SpeechSpeaker.shared.aiPronunciationJudgeEnabled,
+                            !geminiKey.isEmpty,
+                            recordedPCM16.count >= minSamples,
+                            let wavData = buildRecordedWavData() {
+                      evaluateWithGeminiAudio(wavData: wavData, apiKey: geminiKey)
                   } else {
                       evaluatePronunciation()
                   }
@@ -2634,6 +2694,162 @@ workflows:
                       data.append(ptr)
                   }
                   return data
+              }
+
+              private func evaluateWithAzure(wavData: Data, azureKey: String, region: String, fallbackGeminiKey: String) {
+                  let target = currentTarget.trimmingCharacters(in: .whitespacesAndNewlines)
+                  guard !target.isEmpty else {
+                      evaluatePronunciation()
+                      return
+                  }
+                  isAnalyzingAI = true
+                  missingEnding = nil
+                  aiPhoneticHeard = nil
+                  aiTipVi = nil
+                  aiJudged = false
+                  phonemeScores = []
+                  engineBadge = nil
+                  feedbackMessage = "Azure đang phân tích từng âm vị..."
+
+                  let safeRegion = region.replacingOccurrences(of: " ", with: "")
+                  guard let url = URL(string: "https://\(safeRegion).stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language=en-US&format=detailed") else {
+                      isAnalyzingAI = false
+                      fallbackAfterAzure(wavData: wavData, geminiKey: fallbackGeminiKey)
+                      return
+                  }
+
+                  let configObj: [String: Any] = [
+                      "ReferenceText": target,
+                      "GradingSystem": "HundredMark",
+                      "Granularity": "Phoneme",
+                      "Dimension": "Comprehensive",
+                      "EnableMiscue": true
+                  ]
+                  guard let configData = try? JSONSerialization.data(withJSONObject: configObj) else {
+                      isAnalyzingAI = false
+                      fallbackAfterAzure(wavData: wavData, geminiKey: fallbackGeminiKey)
+                      return
+                  }
+                  let configB64 = configData.base64EncodedString()
+
+                  var req = URLRequest(url: url)
+                  req.httpMethod = "POST"
+                  req.timeoutInterval = 15
+                  req.setValue(azureKey, forHTTPHeaderField: "Ocp-Apim-Subscription-Key")
+                  req.setValue("application/json", forHTTPHeaderField: "Accept")
+                  req.setValue("audio/wav; codecs=audio/pcm; samplerate=16000", forHTTPHeaderField: "Content-Type")
+                  req.setValue(configB64, forHTTPHeaderField: "Pronunciation-Assessment")
+                  req.httpBody = wavData
+
+                  aiTask?.cancel()
+                  let task = URLSession.shared.dataTask(with: req) { [weak self] data, resp, err in
+                      DispatchQueue.main.async {
+                          guard let self = self else { return }
+                          self.isAnalyzingAI = false
+                          guard err == nil,
+                                let http = resp as? HTTPURLResponse,
+                                (200...299).contains(http.statusCode),
+                                let data = data,
+                                let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                              self.fallbackAfterAzure(wavData: wavData, geminiKey: fallbackGeminiKey)
+                              return
+                          }
+
+                          let status = root["RecognitionStatus"] as? String ?? ""
+                          guard status == "Success",
+                                let nbest = root["NBest"] as? [[String: Any]],
+                                let top = nbest.first else {
+                              self.matchScore = 0
+                              self.engineBadge = "Azure Âm Vị"
+                              self.aiJudged = true
+                              self.feedbackMessage = "Azure chưa nghe rõ từ nào (\(status)). Hãy đọc to, rõ gần micro nhé!"
+                              PronunciationFeedbackPlayer.shared.play(.error)
+                              return
+                          }
+
+                          let display = (top["Display"] as? String ?? root["DisplayText"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                          let pa = (top["PronunciationAssessment"] as? [String: Any]) ?? top
+                          let rawAcc = (pa["AccuracyScore"] as? Double) ?? Double(pa["AccuracyScore"] as? Int ?? 0)
+                          let rawPron = (pa["PronScore"] as? Double) ?? rawAcc
+                          var score = Int((rawPron > 0 ? rawPron : rawAcc).rounded())
+                          score = max(0, min(100, score))
+
+                          var collectedPhonemes: [PhonemeScoreItem] = []
+                          var wordDiffList: [SpokenWordDiff] = []
+                          var droppedEndingPhoneme: String? = nil
+
+                          if let words = top["Words"] as? [[String: Any]] {
+                              for w in words {
+                                  let wText = w["Word"] as? String ?? ""
+                                  let wPA = (w["PronunciationAssessment"] as? [String: Any]) ?? w
+                                  let wErr = wPA["ErrorType"] as? String ?? "None"
+                                  let wAcc = (wPA["AccuracyScore"] as? Double) ?? Double(wPA["AccuracyScore"] as? Int ?? 0)
+                                  wordDiffList.append(SpokenWordDiff(word: wText, matched: wErr == "None" && wAcc >= 75))
+
+                                  if let phs = w["Phonemes"] as? [[String: Any]] {
+                                      for p in phs {
+                                          let ph = p["Phoneme"] as? String ?? ""
+                                          let pPA = (p["PronunciationAssessment"] as? [String: Any]) ?? p
+                                          let pAcc = Int(((pPA["AccuracyScore"] as? Double) ?? Double(pPA["AccuracyScore"] as? Int ?? 0)).rounded())
+                                          if !ph.isEmpty {
+                                              collectedPhonemes.append(PhonemeScoreItem(phoneme: ph, score: max(0, min(100, pAcc))))
+                                          }
+                                      }
+                                  }
+                              }
+
+                              if words.count == 1, let lastPh = collectedPhonemes.last, lastPh.score < 62 {
+                                  droppedEndingPhoneme = lastPh.phoneme
+                                  score = min(score, 68)
+                              }
+                          }
+
+                          self.phonemeScores = collectedPhonemes
+                          if wordDiffList.count > 1 {
+                              self.wordDiffs = wordDiffList
+                          }
+                          self.engineBadge = "Azure Âm Vị"
+                          self.aiJudged = true
+                          if !display.isEmpty {
+                              self.recognizedText = display
+                              self.aiPhoneticHeard = display
+                          }
+
+                          if let dropPh = droppedEndingPhoneme {
+                              let targetLast = String(target.last ?? Character(dropPh))
+                              self.missingEnding = targetLast
+                              self.matchScore = Double(score) / 100.0
+                              self.feedbackMessage = "Âm cuối /\(dropPh)/ quá mờ hoặc bị nuốt (đạt \(collectedPhonemes.last?.score ?? 0)%). Hãy bật rõ âm cuối nhé!"
+                              self.aiTipVi = "Tập trung bật rõ âm /\(dropPh)/ ở cuối từ '\(target)' rồi thử lại."
+                              PronunciationFeedbackPlayer.shared.play(.warning)
+                          } else {
+                              self.matchScore = Double(score) / 100.0
+                              if score >= 85 {
+                                  self.feedbackMessage = "Chuẩn xác! Azure chấm đạt \(score)%."
+                                  PronunciationFeedbackPlayer.shared.play(.success)
+                              } else if score >= 60 {
+                                  let weakPhs = collectedPhonemes.filter { $0.score < 68 }.map { "/\($0.phoneme)/ (\($0.score)%)" }.joined(separator: ", ")
+                                  self.feedbackMessage = weakPhs.isEmpty
+                                      ? "Gần đúng (\(score)%). Hãy đọc rõ và dứt khoát hơn nhé."
+                                      : "Gần đúng (\(score)%)! Cần cải thiện âm: \(weakPhs)."
+                                  PronunciationFeedbackPlayer.shared.play(.warning)
+                              } else {
+                                  self.feedbackMessage = "Chưa đạt (\(score)%). Bấm 'Nghe chậm' rồi đọc theo từng âm vị nhé."
+                                  PronunciationFeedbackPlayer.shared.play(.error)
+                              }
+                          }
+                      }
+                  }
+                  self.aiTask = task
+                  task.resume()
+              }
+
+              private func fallbackAfterAzure(wavData: Data, geminiKey: String) {
+                  if SpeechSpeaker.shared.aiPronunciationJudgeEnabled, !geminiKey.isEmpty {
+                      evaluateWithGeminiAudio(wavData: wavData, apiKey: geminiKey)
+                  } else {
+                      evaluatePronunciation()
+                  }
               }
 
               private func evaluateWithGeminiAudio(wavData: Data, apiKey: String) {
@@ -2749,6 +2965,7 @@ workflows:
                           self.aiPhoneticHeard = heard.isEmpty ? nil : heard
                           self.aiTipVi = tip.isEmpty ? nil : tip
                           self.aiJudged = true
+                          self.engineBadge = "AI Gemini"
                           self.matchScore = Double(score) / 100.0
                           if !heard.isEmpty {
                               self.recognizedText = heard
@@ -3440,7 +3657,7 @@ workflows:
 
                       if checker.aiJudged {
                           HStack(spacing: 6) {
-                              Label("AI Chấm Khắt Khe", systemImage: "waveform.badge.magnifyingglass")
+                              Label(checker.engineBadge ?? "AI Chấm Khắt Khe", systemImage: "waveform.badge.magnifyingglass")
                                   .font(.caption2.bold())
                                   .padding(.horizontal, 7)
                                   .padding(.vertical, 3)
@@ -3464,6 +3681,23 @@ workflows:
                               .frame(maxWidth: .infinity, alignment: .leading)
                               .background(pal.accent.opacity(0.08))
                               .cornerRadius(8)
+                      }
+
+                      if !checker.phonemeScores.isEmpty {
+                          ScrollView(.horizontal, showsIndicators: false) {
+                              HStack(spacing: 5) {
+                                  ForEach(checker.phonemeScores) { item in
+                                      let phColor: Color = item.score >= 80 ? pal.green : (item.score >= 60 ? .orange : .red)
+                                      Text("/\(item.phoneme)/ \(item.score)%")
+                                          .font(.caption2.bold())
+                                          .padding(.horizontal, 6)
+                                          .padding(.vertical, 3)
+                                          .background(phColor.opacity(0.14))
+                                          .foregroundColor(phColor)
+                                          .cornerRadius(6)
+                                  }
+                              }
+                          }
                       }
 
                       if let missing = checker.missingEnding, !missing.isEmpty {
@@ -6646,7 +6880,19 @@ workflows:
                   let pal = store.palette
                   NavigationStack {
                       List {
-                          Section("v2.2.0 (Build 38) — Mới nhất") {
+                          Section("v2.2.1 (Build 39) — Mới nhất") {
+                              VStack(alignment: .leading, spacing: 6) {
+                                  Text("• Tích hợp Azure Pronunciation Assessment (REST API) chấm chuẩn từng âm vị (phoneme) và bắt lỗi nuốt âm cuối cực gắt.")
+                                  Text("• Hiển thị điểm từng âm vị (/n/, /aɪ/, /t/...) theo màu Xanh/Cam/Đỏ ngay dưới từ đang luyện.")
+                                  Text("• Thêm mục nhập Azure Speech Key & Region trong Cài đặt; tự động dự phòng sang Gemini/Offline nếu chưa nhập Azure Key.")
+                              }
+                              .font(.caption)
+                              .foregroundColor(pal.ink)
+                              .padding(.vertical, 2)
+                          }
+                          .listRowBackground(pal.card)
+
+                          Section("v2.2.0 (Build 38)") {
                               VStack(alignment: .leading, spacing: 6) {
                                   Text("• Chuẩn hóa mã lỗi ngữ pháp (mistake_code) và gộp lỗi lặp theo mã chuẩn, giữ ưu tiên lỗi nặng thay vì cắt bỏ theo thứ tự.")
                                   Text("• Gắn đúng ID lỗi cho từng câu bài tập, chấm đúng lỗi đó thay vì đánh dấu nhầm lỗi top.")
@@ -8654,7 +8900,10 @@ workflows:
               @ObservedObject private var speaker = SpeechSpeaker.shared
               @Environment(\.dismiss) var dismiss
               @State private var apiKeyInput: String = ""
+              @State private var azureKeyInput: String = ""
+              @State private var azureRegionInput: String = "southeastasia"
               @State private var savedBanner: Bool = false
+              @State private var savedAzureBanner: Bool = false
               @FocusState private var isApiKeyFocused: Bool
 
               @State private var showExporter = false
@@ -8781,7 +9030,11 @@ workflows:
                                   .tint(pal.green)
                                   .listRowBackground(pal.card)
 
-                              Toggle("AI nghe & chấm phát âm khắt khe", isOn: $speaker.aiPronunciationJudgeEnabled)
+                              Toggle("Ưu tiên Azure chấm từng âm vị (chuẩn nhất)", isOn: $speaker.azurePronunciationEnabled)
+                                  .tint(pal.green)
+                                  .listRowBackground(pal.card)
+
+                              Toggle("AI Gemini nghe & chấm phát âm (dự phòng)", isOn: $speaker.aiPronunciationJudgeEnabled)
                                   .tint(pal.accent)
                                   .listRowBackground(pal.card)
 
@@ -8932,6 +9185,52 @@ workflows:
                               }
                           }
 
+                          Section(
+                              header: Text("Azure Pronunciation Assessment (Chấm âm vị)"),
+                              footer: Text("Miễn phí 5 giờ/tháng (gói Free F0). Nhập Key + Region (vd: southeastasia, eastus) để app chấm điểm từng âm vị /t/, /d/, /s/.")
+                          ) {
+                              SecureField("Dán Azure Speech Key...", text: $azureKeyInput)
+                                  .textInputAutocapitalization(.never)
+                                  .autocorrectionDisabled()
+                                  .listRowBackground(pal.card)
+
+                              HStack {
+                                  Text("Region")
+                                      .font(.subheadline)
+                                      .foregroundColor(pal.ink)
+                                  Spacer()
+                                  TextField("southeastasia", text: $azureRegionInput)
+                                      .multilineTextAlignment(.trailing)
+                                      .textInputAutocapitalization(.never)
+                                      .autocorrectionDisabled()
+                                      .foregroundColor(pal.accent)
+                              }
+                              .listRowBackground(pal.card)
+
+                              Picker("Chọn nhanh Region", selection: $azureRegionInput) {
+                                  Text("Singapore (southeastasia)").tag("southeastasia")
+                                  Text("US East (eastus)").tag("eastus")
+                                  Text("US West (westus)").tag("westus")
+                                  Text("Japan East (japaneast)").tag("japaneast")
+                              }
+                              .listRowBackground(pal.card)
+
+                              Button("Lưu Azure Speech Key") {
+                                  store.azureSpeechKey = azureKeyInput
+                                  store.azureSpeechRegion = azureRegionInput
+                                  savedAzureBanner = true
+                              }
+                              .foregroundColor(pal.green)
+                              .listRowBackground(pal.card)
+
+                              if savedAzureBanner {
+                                  Text("Đã lưu Azure Speech Key & Region (\(store.azureSpeechRegion)).")
+                                      .font(.caption)
+                                      .foregroundColor(pal.green)
+                                      .listRowBackground(pal.card)
+                              }
+                          }
+
                           Section("Thông tin ứng dụng") {
                               HStack {
                                   Text("Ứng dụng")
@@ -8993,6 +9292,8 @@ workflows:
                       }
                       .onAppear {
                           apiKeyInput = store.geminiAPIKey
+                          azureKeyInput = store.azureSpeechKey
+                          azureRegionInput = store.azureSpeechRegion
                       }
                       .onDisappear {
                           isApiKeyFocused = false
