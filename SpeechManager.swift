@@ -312,7 +312,7 @@ final class PronunciationFeedbackPlayer {
         data.append("data".data(using: .ascii)!)
         appendUInt32(UInt32(dataSize))
         samples.withUnsafeBufferPointer { ptr in
-            data.append(UnsafeBufferPointer(start: UnsafeRawPointer(ptr.baseAddress!).assumingMemoryBound(to: UInt8.self), count: dataSize))
+            data.append(ptr)
         }
         return data
     }

@@ -1099,14 +1099,7 @@ class WordStore: ObservableObject {
         }
         var addedMissingSRS = false
         for w in allWords where (w.isCustom ?? false) && wordReviews[w.id] == nil && !masteredIDs.contains(w.id) {
-            wordReviews[w.id] = WordReviewState(
-                wordID: w.id,
-                box: 0,
-                nextReviewAt: Date(),
-                correctCount: 0,
-                lapseCount: 0,
-                lastReviewedAt: nil
-            )
+            wordReviews[w.id] = WordReviewState.initial(wordID: w.id)
             addedMissingSRS = true
         }
         if addedMissingSRS {
@@ -1276,14 +1269,7 @@ class WordStore: ObservableObject {
         allWords.append(item)
         saveCustomWords()
         if enrollInSRS {
-            wordReviews[item.id] = WordReviewState(
-                wordID: item.id,
-                box: 0,
-                nextReviewAt: Date(),
-                correctCount: 0,
-                lapseCount: 0,
-                lastReviewedAt: nil
-            )
+            wordReviews[item.id] = WordReviewState.initial(wordID: item.id)
             saveReviews()
         }
         currentWord = item
