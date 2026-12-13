@@ -1,6 +1,6 @@
 workflows:
   ios-unsigned-ipa:
-    name: Build LexiNote Unsigned IPA (v2.1.8 Build 36)
+    name: Build LexiNote Unsigned IPA (v2.2.2 Build 40)
     max_build_duration: 60
     instance_type: mac_mini_m2
     environment:
@@ -2816,7 +2816,7 @@ workflows:
                           }
 
                           if let dropPh = droppedEndingPhoneme {
-                              let targetLast = String(target.last ?? Character(dropPh))
+                              let targetLast = target.last.map(String.init) ?? dropPh
                               self.missingEnding = targetLast
                               self.matchScore = Double(score) / 100.0
                               self.feedbackMessage = "Âm cuối /\(dropPh)/ quá mờ hoặc bị nuốt (đạt \(collectedPhonemes.last?.score ?? 0)%). Hãy bật rõ âm cuối nhé!"
@@ -4506,19 +4506,6 @@ workflows:
                       .toolbar {
                           ToolbarItem(placement: .topBarTrailing) {
                               Button("Đóng") { dismiss() }
-                          }
-                      }
-                      .alert("Sửa ghi chú bạn đồng hành", isPresented: Binding(
-                          get: { editingNoteID != nil },
-                          set: { if !$0 { editingNoteID = nil } }
-                      )) {
-                          TextField("Nội dung ghi chú...", text: $editingNoteText)
-                          Button("Hủy", role: .cancel) { editingNoteID = nil }
-                          Button("Lưu") {
-                              if let id = editingNoteID {
-                                  store.updateCompanionNote(id: id, newText: editingNoteText)
-                              }
-                              editingNoteID = nil
                           }
                       }
                   }
@@ -8043,6 +8030,19 @@ workflows:
                       .toolbar {
                           ToolbarItem(placement: .topBarTrailing) {
                               Button("Đóng") { dismiss() }
+                          }
+                      }
+                      .alert("Sửa ghi chú bạn đồng hành", isPresented: Binding(
+                          get: { editingNoteID != nil },
+                          set: { if !$0 { editingNoteID = nil } }
+                      )) {
+                          TextField("Nội dung ghi chú...", text: $editingNoteText)
+                          Button("Hủy", role: .cancel) { editingNoteID = nil }
+                          Button("Lưu") {
+                              if let id = editingNoteID {
+                                  store.updateCompanionNote(id: id, newText: editingNoteText)
+                              }
+                              editingNoteID = nil
                           }
                       }
                   }
