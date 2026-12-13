@@ -8,6 +8,9 @@ struct NotificationLogItem: Codable, Identifiable {
     let kind: String
     let title: String
     let detail: String
+    var isRead: Bool? = nil
+
+    var isUnread: Bool { !(isRead ?? false) }
 }
 
 final class StudyReminderManager: ObservableObject {
@@ -52,8 +55,18 @@ final class StudyReminderManager: ObservableObject {
         self.logs = decoded
     }
 
+    var unreadCount: Int {
+        logs.filter { $0.isUnread }.count
+    }
+
+    private func saveLogs() {
+        if let data = try? JSONEncoder().encode(logs) {
+            UserDefaults.standard.set(data, forKey: logsKey)
+        }
+    }
+
     private func appendLog(kind: String, title: String, detail: String) {
-        let item = NotificationLogItem(id: UUID(), date: Date(), kind: kind, title: title, detail: detail)
+        let item = NotificationLogItem(id: UUID(), date: Date(), kind: kind, title: title, detail: detail, isRead: false)
         logs.insert(item, at: 0)
         if logs.count > 40 {
             logs = Array(logs.prefix(40))
@@ -61,9 +74,22 @@ final class StudyReminderManager: ObservableObject {
         if kind == "Lỗi" {
             hasUnreadError = true
         }
-        if let data = try? JSONEncoder().encode(logs) {
-            UserDefaults.standard.set(data, forKey: logsKey)
+        saveLogs()
+    }
+
+    func markAsRead(_ id: UUID) {
+        if let idx = logs.firstIndex(where: { $0.id == id }) {
+            logs[idx].isRead = true
+            saveLogs()
         }
+    }
+
+    func markAllAsRead() {
+        for idx in logs.indices {
+            logs[idx].isRead = true
+        }
+        hasUnreadError = false
+        saveLogs()
     }
 
     func clearLogs() {
@@ -458,8 +484,9 @@ struct StudyTabView: View {
                             reminderManager.refreshDiagnostics()
                             showNotificationCenter = true
                         } label: {
-                            Image(systemName: reminderManager.hasUnreadError ? "bell.badge.fill" : (reminderManager.isEnabled ? "bell.badge.fill" : "bell"))
-                                .foregroundColor(reminderManager.hasUnreadError ? .red : (reminderManager.isEnabled ? pal.accent : pal.muted))
+                            let hasUnread = reminderManager.unreadCount > 0
+                            Image(systemName: (reminderManager.hasUnreadError || hasUnread) ? "bell.badge.fill" : (reminderManager.isEnabled ? "bell.fill" : "bell"))
+                                .foregroundColor(reminderManager.hasUnreadError ? .red : (hasUnread || reminderManager.isEnabled ? pal.accent : pal.muted))
                         }
                         .accessibilityLabel("Nhật ký thông báo")
 
@@ -1733,20 +1760,16 @@ struct AIChatCoachView: View {
         let pal = store.palette
         NavigationStack {
             VStack(spacing: 0) {
-                VStack(spacing: 6) {
-                    let pickerOptions = scenarios.contains(scenario) ? scenarios : ([scenario] + scenarios)
-                    Picker("Tình huống", selection: $scenario) {
-                        ForEach(pickerOptions, id: \.self) { Text($0).tag($0) }
-                    }
-                    .pickerStyle(.menu)
-
-                    HStack(spacing: 8) {
+                VStack(spacing: 8) {
+                    // Tầng 1: Trình độ, Dễ, Rảnh tay, Tổng kết
+                    HStack(spacing: 6) {
                         let lvl = store.effectiveLearnerLevel()
                         Button {
                             showProfileSheet = true
                         } label: {
-                            Label("Trình độ: \(lvl.level.shortLabel)", systemImage: "person.crop.circle.badge.checkmark")
+                            Label(lvl.level.shortLabel, systemImage: "person.crop.circle.badge.checkmark")
                                 .font(.caption2.bold())
+                                .lineLimit(1)
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 5)
                                 .background(pal.cardSub)
@@ -1755,157 +1778,147 @@ struct AIChatCoachView: View {
                         }
                         .buttonStyle(.plain)
 
+                        Button {
+                            beginnerMode.toggle()
+                        } label: {
+                            Label(beginnerMode ? "Dễ: BẬT" : "Dễ", systemImage: beginnerMode ? "checkmark.circle.fill" : "circle")
+                                .font(.caption2.bold())
+                                .lineLimit(1)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 5)
+                                .background(beginnerMode ? pal.green.opacity(0.16) : pal.cardSub)
+                                .foregroundColor(beginnerMode ? pal.green : pal.muted)
+                                .cornerRadius(8)
+                        }
+                        .buttonStyle(.plain)
+
                         Spacer()
 
-                    Button {
-                        handsFreeMode.toggle()
-                        if !handsFreeMode && voice.isRecording {
-                            voice.stopAndCommit()
-                        } else if handsFreeMode && !speaker.isSpeaking && !isLoading && !voice.isRecording {
-                            voice.start { spoken in
-                                sendMessage(spoken)
+                        Button {
+                            handsFreeMode.toggle()
+                            if !handsFreeMode && voice.isRecording {
+                                voice.stopAndCommit()
+                            } else if handsFreeMode && !speaker.isSpeaking && !isLoading && !voice.isRecording {
+                                voice.start { spoken in
+                                    sendMessage(spoken)
+                                }
                             }
+                        } label: {
+                            Label(handsFreeMode ? "Rảnh tay" : "Rảnh tay", systemImage: "waveform.circle.fill")
+                                .font(.caption2.bold())
+                                .lineLimit(1)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 5)
+                                .background(handsFreeMode ? Color.red.opacity(0.16) : pal.cardSub)
+                                .foregroundColor(handsFreeMode ? .red : pal.ink)
+                                .cornerRadius(8)
                         }
-                    } label: {
-                        Label(handsFreeMode ? "Rảnh tay: BẬT" : "Rảnh tay", systemImage: "waveform.circle.fill")
-                            .font(.caption2.bold())
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 5)
-                            .background(handsFreeMode ? Color.red.opacity(0.15) : pal.cardSub)
-                            .foregroundColor(handsFreeMode ? .red : pal.ink)
-                            .cornerRadius(8)
+                        .buttonStyle(.plain)
+
+                        Button {
+                            consolidateSessionMemory()
+                        } label: {
+                            Label("Tổng kết", systemImage: "brain.head.profile")
+                                .font(.caption2.bold())
+                                .lineLimit(1)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 5)
+                                .background(pal.cardSub)
+                                .foregroundColor((isLoading || messages.count < 2) ? pal.muted : pal.ink)
+                                .cornerRadius(8)
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(isLoading || messages.count < 2)
                     }
-                    .buttonStyle(.plain)
 
-                    Toggle("Dễ", isOn: $beginnerMode)
-                        .labelsHidden()
-                        .tint(pal.green)
-                    Text("Dễ")
-                        .font(.caption.bold())
-                        .foregroundColor(pal.ink)
-                    }
+                    // Tầng 2: 3 nút chính + Menu Công cụ (vừa khít 1 màn hình, không cuộn ngang)
+                    HStack(spacing: 6) {
+                        Button {
+                            requestDailyCoaching()
+                        } label: {
+                            Label("Hôm nay học gì?", systemImage: "sparkles")
+                                .font(.caption2.bold())
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.85)
+                                .padding(.horizontal, 9)
+                                .padding(.vertical, 7)
+                                .frame(maxWidth: .infinity)
+                                .background(pal.accent.opacity(0.16))
+                                .foregroundColor(pal.accent)
+                                .cornerRadius(8)
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(isLoading)
 
-                                            ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            Button {
-                                requestDailyCoaching()
-                            } label: {
-                                Label("Hôm nay học gì?", systemImage: "sparkles")
-                                    .font(.caption2.bold())
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 6)
-                                    .background(pal.accent.opacity(0.16))
-                                    .foregroundColor(pal.accent)
-                                    .cornerRadius(8)
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(isLoading)
+                        Button {
+                            showDrillSheet = true
+                        } label: {
+                            Label("Lỗi sai", systemImage: "bolt.fill")
+                                .font(.caption2.bold())
+                                .lineLimit(1)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 7)
+                                .background(pal.green.opacity(0.15))
+                                .foregroundColor(pal.green)
+                                .cornerRadius(8)
+                        }
+                        .buttonStyle(.plain)
 
-                            Button {
-                                showDrillSheet = true
-                            } label: {
-                                Label("Luyện lỗi sai", systemImage: "bolt.fill")
-                                    .font(.caption2.bold())
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 6)
-                                    .background(pal.green.opacity(0.15))
-                                    .foregroundColor(pal.green)
-                                    .cornerRadius(8)
-                            }
-                            .buttonStyle(.plain)
+                        Button {
+                            showEmailSheet = true
+                        } label: {
+                            Label("Email", systemImage: "envelope.badge.fill")
+                                .font(.caption2.bold())
+                                .lineLimit(1)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 7)
+                                .background(Color.indigo.opacity(0.14))
+                                .foregroundColor(.indigo)
+                                .cornerRadius(8)
+                        }
+                        .buttonStyle(.plain)
 
-                            Button {
-                                showReportSheet = true
-                            } label: {
-                                Label("Báo cáo ngày", systemImage: "chart.bar.fill")
-                                    .font(.caption2.bold())
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 6)
-                                    .background(pal.cardSub)
-                                    .foregroundColor(pal.ink)
-                                    .cornerRadius(8)
-                            }
-                            .buttonStyle(.plain)
-
+                        Menu {
                             Button {
                                 showTranslateSheet = true
                             } label: {
                                 Label("Dịch & Nói chuẩn", systemImage: "text.bubble.fill")
-                                    .font(.caption2.bold())
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 6)
-                                    .background(Color.blue.opacity(0.14))
-                                    .foregroundColor(.blue)
-                                    .cornerRadius(8)
                             }
-                            .buttonStyle(.plain)
-
                             Button {
                                 showPronounceSheet = true
                             } label: {
                                 Label("Luyện phát âm", systemImage: "waveform.and.mic")
-                                    .font(.caption2.bold())
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 6)
-                                    .background(Color.purple.opacity(0.14))
-                                    .foregroundColor(.purple)
-                                    .cornerRadius(8)
                             }
-                            .buttonStyle(.plain)
-
                             Button {
                                 startQuickChallenge()
                             } label: {
                                 Label("Thử thách 60s", systemImage: "flame.fill")
-                                    .font(.caption2.bold())
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 6)
-                                    .background(Color.orange.opacity(0.16))
-                                    .foregroundColor(.orange)
-                                    .cornerRadius(8)
                             }
-                            .buttonStyle(.plain)
                             .disabled(isLoading)
-
+                            Button {
+                                showReportSheet = true
+                            } label: {
+                                Label("Báo cáo ngày", systemImage: "chart.bar.fill")
+                            }
                             Button {
                                 showTopicSheet = true
                             } label: {
                                 Label("Chủ đề mới", systemImage: "sparkles.rectangle.stack.fill")
-                                    .font(.caption2.bold())
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 6)
-                                    .background(Color.teal.opacity(0.16))
-                                    .foregroundColor(.teal)
-                                    .cornerRadius(8)
                             }
-                            .buttonStyle(.plain)
-
-                            Button {
-                                showEmailSheet = true
-                            } label: {
-                                Label("Viết Email NCC", systemImage: "envelope.badge.fill")
-                                    .font(.caption2.bold())
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 6)
-                                    .background(Color.indigo.opacity(0.15))
-                                    .foregroundColor(.indigo)
-                                    .cornerRadius(8)
+                        } label: {
+                            HStack(spacing: 3) {
+                                Image(systemName: "square.grid.2x2.fill")
+                                Text("Công cụ")
+                                Image(systemName: "chevron.down")
+                                    .font(.system(size: 8, weight: .bold))
                             }
-                            .buttonStyle(.plain)
-
-                            Button {
-                                consolidateSessionMemory()
-                            } label: {
-                                Label("Tổng kết", systemImage: "brain.head.profile")
-                                    .font(.caption2.bold())
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 6)
-                                    .background(pal.cardSub)
-                                    .foregroundColor(pal.ink)
-                                    .cornerRadius(8)
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(isLoading || messages.count < 2)
+                            .font(.caption2.bold())
+                            .lineLimit(1)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 7)
+                            .background(pal.cardSub)
+                            .foregroundColor(pal.ink)
+                            .cornerRadius(8)
                         }
                     }
                 }
@@ -1970,7 +1983,7 @@ struct AIChatCoachView: View {
 
                 if voice.isRecording {
                     HStack {
-                        Text(voice.transcript.isEmpty ? "Đang nghe tiếng Anh..." : voice.transcript)
+                        Text(voice.transcript.isEmpty ? (voice.inputLanguage == "vi-VN" ? "Đang nghe tiếng Việt..." : "Đang nghe tiếng Anh...") : voice.transcript)
                             .font(.caption)
                             .foregroundColor(pal.ink)
                         Spacer()
@@ -1987,6 +2000,20 @@ struct AIChatCoachView: View {
 
                 HStack(spacing: 8) {
                     Button {
+                        voice.toggleLanguage()
+                    } label: {
+                        Text(voice.inputLanguage == "vi-VN" ? "VI" : "EN")
+                            .font(.caption2.bold())
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 6)
+                            .background(voice.inputLanguage == "vi-VN" ? pal.accent.opacity(0.18) : pal.cardSub)
+                            .foregroundColor(voice.inputLanguage == "vi-VN" ? pal.accent : pal.ink)
+                            .cornerRadius(8)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(voice.isRecording)
+
+                    Button {
                         isInputFocused = false
                         voice.start { spoken in
                             inputText = spoken
@@ -1996,10 +2023,10 @@ struct AIChatCoachView: View {
                         Image(systemName: voice.isRecording ? "stop.circle.fill" : "mic.fill")
                             .font(.title3)
                             .foregroundColor(voice.isRecording ? .red : pal.green)
-                            .padding(8)
+                            .padding(6)
                     }
 
-                    TextField("Nhập câu tiếng Anh...", text: $inputText)
+                    TextField(voice.inputLanguage == "vi-VN" ? "Nói hoặc nhập tiếng Việt..." : "Nhập tiếng Anh hoặc tiếng Việt...", text: $inputText)
                         .focused($isInputFocused)
                         .submitLabel(.send)
                         .padding(.horizontal, 10)
@@ -2038,24 +2065,55 @@ struct AIChatCoachView: View {
                         Image(systemName: "gearshape.fill").foregroundColor(pal.accent)
                     }
                 }
+                ToolbarItem(placement: .principal) {
+                    let pickerOptions = scenarios.contains(scenario) ? scenarios : ([scenario] + scenarios)
+                    Menu {
+                        ForEach(pickerOptions, id: \.self) { option in
+                            Button {
+                                scenario = option
+                            } label: {
+                                if option == scenario {
+                                    Label(option, systemImage: "checkmark")
+                                } else {
+                                    Text(option)
+                                }
+                            }
+                        }
+                        Divider()
+                        Button {
+                            showTopicSheet = true
+                        } label: {
+                            Label("Chủ đề mới...", systemImage: "plus.circle")
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(scenario)
+                                .font(.subheadline.bold())
+                                .lineLimit(1)
+                            Image(systemName: "chevron.down")
+                                .font(.caption2.bold())
+                        }
+                        .foregroundColor(pal.ink)
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     HStack(spacing: 8) {
                         if speaker.isSpeaking {
                             Button {
                                 speaker.stop()
                             } label: {
-                                Label("Dừng", systemImage: "stop.circle.fill")
-                                    .font(.caption.bold())
+                                Image(systemName: "stop.circle.fill")
                                     .foregroundColor(.red)
                             }
+                            .accessibilityLabel("Dừng đọc")
                         }
                         Button {
                             resetConversation()
                         } label: {
-                            Label("Làm mới", systemImage: "arrow.counterclockwise")
-                                .font(.caption.bold())
+                            Image(systemName: "arrow.counterclockwise")
                                 .foregroundColor(pal.accent)
                         }
+                        .accessibilityLabel("Làm mới")
                     }
                 }
                 ToolbarItemGroup(placement: .keyboard) {
@@ -2271,7 +2329,8 @@ struct AIChatCoachView: View {
                 if !msg.isUser {
                     HStack(spacing: 12) {
                         Button {
-                            speaker.speak(msg.text, rate: SpeechSpeaker.normalRate)
+                            let lang = isLikelyVietnamese(msg.text) ? "vi-VN" : "en-US"
+                            speaker.speak(msg.text, rate: SpeechSpeaker.normalRate, language: lang)
                         } label: {
                             Label("Nghe", systemImage: "speaker.wave.2.fill")
                                 .font(.caption2.bold())
@@ -2643,6 +2702,16 @@ struct AIChatCoachView: View {
         messages = [opening]
     }
 
+    private func isLikelyVietnamese(_ text: String) -> Bool {
+        let viChars = CharacterSet(charactersIn: "ăâđêôơưĂÂĐÊÔƠƯàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵÀÁẢÃẠẰẮẲẴẶẦẤẨẪẬÈÉẺẼẸỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌỒỐỔỖỘỜỚỞỠỢÙÚỦŨỤỪỨỬỮỰỲÝỶỸỴ")
+        if text.rangeOfCharacter(from: viChars) != nil {
+            return true
+        }
+        let lower = " " + text.lowercased() + " "
+        let keywords = [" toi ", " minh ", " ban ", " khong ", " chua ", " duoc ", " hom nay ", " ngu phap ", " thong ke ", " tieng viet ", " tai sao ", " giup ", " noi ", " hoc "]
+        return keywords.contains { lower.contains($0) }
+    }
+
     private func sendMessage(_ raw: String, appendUserBubble: Bool = true) {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
@@ -2667,6 +2736,7 @@ struct AIChatCoachView: View {
         let levelRule = beginnerMode
             ? "\(effectiveLvl.teachingRule) Keep reply extra short (5-8 simple words). Always check the user's latest English sentence: if they made any grammar/word mistake, provide corrected_en (exact fixed sentence), natural_en (concise native version), and a short Vietnamese mistake_note_vi (under 10 words); if already perfect, leave those 3 empty."
             : "\(effectiveLvl.teachingRule) Provide corrected_en, natural_en, and mistake_note_vi only if user made a mistake or could sound much more natural; otherwise leave them empty."
+        let isUserVietnamese = isLikelyVietnamese(trimmed) || voice.inputLanguage == "vi-VN"
         let planContext = store.dailyStudyPlan().aiContextPrompt
         let roleInstruction: String
         if scenario == "Đàm phán giá với NCC" || scenario == "Hỏi mẫu & MOQ phụ kiện" {
@@ -2684,13 +2754,14 @@ struct AIChatCoachView: View {
         - If user asks "tại sao" / grammar explanation: explain clearly in Vietnamese in reply_vi (and explain_vi if correcting a sentence).
         - Whenever you introduce or correct a useful vocabulary word or short phrase (1-3 words) worth adding to flashcards, put it in save_word_en and its short Vietnamese meaning in save_word_vi; otherwise leave them empty.
         - Whenever you populate corrected_en, also put a 1-sentence Vietnamese explanation ("Tại sao sai?") in explain_vi.
+        Detected user input language: \(isUserVietnamese ? "VIETNAMESE (user is speaking/asking in Vietnamese — MUST reply primarily in Vietnamese!)" : "ENGLISH")
         Language & Coaching Rules:
-        - If the user's latest message is in Vietnamese (e.g., asking about today's remaining study tasks, grammar progress, vocabulary stats, or how to say something in English):
-          1. In reply_vi: Answer their exact Vietnamese question clearly, directly, and specifically using the exact numbers in Learner context (new/reviewed words vs daily goal, SRS due count, AI speaking turns today, grammar quiz answers today, active mistakes, and what is still missing today).
-          2. In reply_en: Give 1 natural, encouraging English sentence or sample phrase related to their question (NEVER say generic filler like "Please check your daily lesson plan.").
+        - When user input is VIETNAMESE:
+          1. In reply_vi: Answer their exact Vietnamese question/request directly, warmly, and accurately in natural Vietnamese. If they ask about today's progress/stats/grammar, report the EXACT numbers from Learner context (do NOT invent or say they completed something if the count is 0).
+          2. In reply_en: Give 1 short, encouraging English phrase or sample sentence that matches reply_vi (NEVER contradict reply_vi). If it is purely a Vietnamese chat/question with no English sample needed, keep reply_en empty "".
           3. In next_hint_en: Give 1 short English sentence the learner can say next to practice.
           4. Leave corrected_en, natural_en, and mistake_note_vi empty unless they asked you to translate/check a specific English sentence.
-        - If the user's latest message is in English (roleplay or conversation practice):
+        - When user input is ENGLISH (roleplay or conversation practice):
           \(levelRule)
           Provide natural reply_en (staying in character), accurate Vietnamese translation in reply_vi, and next_hint_en.
         Conversation:
@@ -2772,10 +2843,23 @@ struct AIChatCoachView: View {
                 if let memNote = payload.memory_note_vi, !memNote.isEmpty {
                     self.store.recordCompanionNote(memNote)
                 }
+                let primaryText: String
+                let secondaryText: String?
+                let speakLang: String
+                if isUserVietnamese {
+                    primaryText = payload.reply_vi.isEmpty ? payload.reply_en : payload.reply_vi
+                    let enTrim = payload.reply_en.trimmingCharacters(in: .whitespacesAndNewlines)
+                    secondaryText = (!enTrim.isEmpty && enTrim != primaryText) ? "Mẫu câu tiếng Anh: \(enTrim)" : nil
+                    speakLang = isLikelyVietnamese(primaryText) ? "vi-VN" : "en-US"
+                } else {
+                    primaryText = payload.reply_en.isEmpty ? payload.reply_vi : payload.reply_en
+                    secondaryText = payload.reply_vi
+                    speakLang = "en-US"
+                }
                 let bot = ChatMessage(
                     isUser: false,
-                    text: payload.reply_en,
-                    viTranslation: payload.reply_vi,
+                    text: primaryText,
+                    viTranslation: secondaryText,
                     suggestion: payload.next_hint_en,
                     correctedEn: payload.corrected_en,
                     naturalEn: payload.natural_en,
@@ -2784,7 +2868,7 @@ struct AIChatCoachView: View {
                     saveWordVi: payload.save_word_vi
                 )
                 self.messages.append(bot)
-                self.speaker.speak(payload.reply_en, rate: SpeechSpeaker.normalRate)
+                self.speaker.speak(primaryText, rate: SpeechSpeaker.normalRate, language: speakLang)
             }
         }
         activeTask = task
@@ -3049,6 +3133,7 @@ struct NotificationCenterSheet: View {
     let onOpenSettings: () -> Void
     @Environment(\.dismiss) var dismiss
     @State private var copiedLogs: Bool = false
+    @State private var filterMode: Int = 0 // 0: Tất cả, 1: Chưa đọc, 2: Đã đọc
 
     private var timeFormatter: DateFormatter {
         let df = DateFormatter()
@@ -3056,55 +3141,51 @@ struct NotificationCenterSheet: View {
         return df
     }
 
+    private var filteredLogs: [NotificationLogItem] {
+        switch filterMode {
+        case 1: return reminderManager.logs.filter { $0.isUnread }
+        case 2: return reminderManager.logs.filter { !$0.isUnread }
+        default: return reminderManager.logs
+        }
+    }
+
     var body: some View {
         let pal = store.palette
+        let totalCount = reminderManager.logs.count
+        let unreadCount = reminderManager.unreadCount
+        let readCount = max(0, totalCount - unreadCount)
+
         NavigationStack {
             List {
-                Section("Trạng thái thông báo iPhone") {
-                    HStack {
-                        Text("Quyền thông báo")
-                        Spacer()
-                        Text(reminderManager.authStatusText)
-                            .font(.caption.bold())
-                            .foregroundColor(reminderManager.permissionDenied ? .red : pal.green)
-                    }.listRowBackground(pal.card)
+                Section {
+                    Picker("Lọc thông báo", selection: $filterMode) {
+                        Text("Tất cả (\(totalCount))").tag(0)
+                        Text("Chưa đọc (\(unreadCount))").tag(1)
+                        Text("Đã đọc (\(readCount))").tag(2)
+                    }
+                    .pickerStyle(.segmented)
+                    .listRowBackground(pal.card)
 
-                    HStack {
-                        Text("Lịch hẹn sắp tới")
-                        Spacer()
-                        Text(reminderManager.pendingSummary)
-                            .font(.caption)
-                            .foregroundColor(pal.muted)
-                            .multilineTextAlignment(.trailing)
-                    }.listRowBackground(pal.card)
-
-                    HStack {
-                        Text("Đã đẩy lên iPhone")
-                        Spacer()
-                        Text("\(reminderManager.deliveredCount) thông báo")
-                            .font(.caption.bold())
-                            .foregroundColor(pal.accent)
-                    }.listRowBackground(pal.card)
-
-                    HStack(spacing: 10) {
+                    HStack(spacing: 8) {
                         Button {
-                            reminderManager.refreshDiagnostics()
+                            reminderManager.markAllAsRead()
                         } label: {
-                            Label("Kiểm tra lại", systemImage: "arrow.clockwise")
-                                .font(.caption.bold())
+                            Label("Đọc hết", systemImage: "checkmark.circle.fill")
+                                .font(.caption2.bold())
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 8)
-                                .background(pal.cardSub)
-                                .foregroundColor(pal.ink)
+                                .background(pal.green.opacity(0.15))
+                                .foregroundColor(pal.green)
                                 .cornerRadius(8)
                         }
                         .buttonStyle(.plain)
+                        .disabled(unreadCount == 0)
 
                         Button {
                             reminderManager.sendTestNotification(plan: store.dailyStudyPlan())
                         } label: {
                             Label("Gửi thử (5s)", systemImage: "paperplane.fill")
-                                .font(.caption.bold())
+                                .font(.caption2.bold())
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 8)
                                 .background(pal.accent.opacity(0.15))
@@ -3117,11 +3198,11 @@ struct NotificationCenterSheet: View {
                             onOpenSettings()
                         } label: {
                             Label("Giờ nhắc", systemImage: "gearshape.fill")
-                                .font(.caption.bold())
+                                .font(.caption2.bold())
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 8)
-                                .background(pal.green.opacity(0.15))
-                                .foregroundColor(pal.green)
+                                .background(pal.cardSub)
+                                .foregroundColor(pal.ink)
                                 .cornerRadius(8)
                         }
                         .buttonStyle(.plain)
@@ -3134,51 +3215,73 @@ struct NotificationCenterSheet: View {
                             .foregroundColor(reminderManager.permissionDenied ? .red : pal.accent)
                             .listRowBackground(pal.card)
                     }
+                } header: {
+                    Text("Bộ lọc & Thao tác")
                 }
 
-                Section("Nhật ký lịch nhắc & lỗi (\(reminderManager.logs.count))") {
-                    if reminderManager.logs.isEmpty {
-                        Text("Chưa có lịch sử thông báo nào. Hãy bật nhắc học trong Cài đặt hoặc bấm 'Gửi thử (5s)' ở trên.")
+                Section("Nhật ký thông báo (\(filteredLogs.count))") {
+                    if filteredLogs.isEmpty {
+                        Text(filterMode == 1 ? "Không có thông báo nào chưa đọc." : (filterMode == 2 ? "Chưa có thông báo nào đã đọc." : "Chưa có nhật ký thông báo nào."))
                             .font(.caption)
                             .foregroundColor(pal.muted)
                             .listRowBackground(pal.card)
                     } else {
+                        ForEach(filteredLogs) { item in
+                            Button {
+                                if item.isUnread {
+                                    reminderManager.markAsRead(item.id)
+                                }
+                            } label: {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack(spacing: 6) {
+                                        if item.isUnread {
+                                            Circle()
+                                                .fill(pal.accent)
+                                                .frame(width: 8, height: 8)
+                                        }
+                                        Text(item.kind)
+                                            .font(.caption2.bold())
+                                            .padding(.horizontal, 6)
+                                            .padding(.vertical, 2)
+                                            .background(badgeColor(item.kind).opacity(0.16))
+                                            .foregroundColor(badgeColor(item.kind))
+                                            .cornerRadius(4)
+                                        Text(item.isUnread ? "Chưa đọc" : "Đã đọc")
+                                            .font(.caption2.bold())
+                                            .padding(.horizontal, 6)
+                                            .padding(.vertical, 2)
+                                            .background((item.isUnread ? pal.accent : Color.gray).opacity(0.14))
+                                            .foregroundColor(item.isUnread ? pal.accent : pal.muted)
+                                            .cornerRadius(4)
+                                        Spacer()
+                                        Text(timeFormatter.string(from: item.date))
+                                            .font(.caption2)
+                                            .foregroundColor(pal.muted)
+                                    }
+                                    Text(item.title)
+                                        .font(.caption.bold())
+                                        .foregroundColor(pal.ink)
+                                    Text(item.detail)
+                                        .font(.caption2)
+                                        .foregroundColor(pal.muted)
+                                }
+                                .padding(.vertical, 3)
+                                .opacity(item.isUnread ? 1.0 : 0.78)
+                            }
+                            .buttonStyle(.plain)
+                            .listRowBackground(item.isUnread ? pal.accent.opacity(0.06) : pal.card)
+                        }
+
                         Button {
                             UIPasteboard.general.string = reminderManager.exportDiagnosticsText()
                             copiedLogs = true
                         } label: {
-                            Label(copiedLogs ? "Đã chép toàn bộ log!" : "Chép toàn bộ log để báo lỗi", systemImage: "doc.on.doc")
+                            Label(copiedLogs ? "Đã chép toàn bộ log!" : "Chép log để báo lỗi", systemImage: "doc.on.doc")
                                 .font(.caption.bold())
                                 .foregroundColor(pal.accent)
                         }
                         .buttonStyle(.plain)
                         .listRowBackground(pal.card)
-
-                        ForEach(reminderManager.logs) { item in
-                            VStack(alignment: .leading, spacing: 4) {
-                                HStack {
-                                    Text(item.kind)
-                                        .font(.caption2.bold())
-                                        .padding(.horizontal, 6)
-                                        .padding(.vertical, 2)
-                                        .background(badgeColor(item.kind).opacity(0.16))
-                                        .foregroundColor(badgeColor(item.kind))
-                                        .cornerRadius(4)
-                                    Spacer()
-                                    Text(timeFormatter.string(from: item.date))
-                                        .font(.caption2)
-                                        .foregroundColor(pal.muted)
-                                }
-                                Text(item.title)
-                                    .font(.caption.bold())
-                                    .foregroundColor(pal.ink)
-                                Text(item.detail)
-                                    .font(.caption2)
-                                    .foregroundColor(pal.muted)
-                            }
-                            .padding(.vertical, 3)
-                            .listRowBackground(pal.card)
-                        }
 
                         Button(role: .destructive) {
                             reminderManager.clearLogs()
@@ -3225,7 +3328,20 @@ struct ReleaseNotesSheet: View {
         let pal = store.palette
         NavigationStack {
             List {
-                Section("v2.1.3 (Build 31) — Mới nhất") {
+                Section("v2.1.4 (Build 32) — Mới nhất") {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("• Gia sư AI hiểu & trả lời tiếng Việt chuẩn: tự nhận biết khi bạn nói hoặc gõ tiếng Việt, trả lời trực tiếp bằng tiếng Việt (cả chữ lẫn giọng đọc) và không báo sai thống kê học tập.")
+                        Text("• Thêm nút chuyển nhanh EN / VI ngay cạnh micro để nói tiếng Việt trực tiếp với Gia sư AI.")
+                        Text("• Nhật ký thông báo gọn gàng: bỏ phần trạng thái iPhone, thêm bộ lọc Tất cả / Chưa đọc / Đã đọc và nút Đọc hết.")
+                        Text("• Bố cục lại phần đầu Gia sư AI gọn 2 tầng: đưa chọn tình huống lên tiêu đề và gom các công cụ phụ vào nút Công cụ.")
+                    }
+                    .font(.caption)
+                    .foregroundColor(pal.muted)
+                    .padding(.vertical, 4)
+                    .listRowBackground(pal.card)
+                }
+
+                Section("v2.1.3 (Build 31)") {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Bộ 5 nâng cấp Gia sư AI Thông minh (100% Free):")
                             .font(.subheadline.bold())
@@ -5101,8 +5217,8 @@ struct SettingsView: View {
     @State private var showResetDone = false
 
     private var appVersionText: String {
-        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.3"
-        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "31"
+        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.4"
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "32"
         return "\(ver) (Build \(build))"
     }
 

@@ -15,7 +15,7 @@ final class SpeechSpeaker: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         synthesizer.delegate = self
     }
 
-    func speak(_ text: String, rate: Float = SpeechSpeaker.normalRate) {
+    func speak(_ text: String, rate: Float = SpeechSpeaker.normalRate, language: String = "en-US") {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
 
@@ -29,7 +29,7 @@ final class SpeechSpeaker: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         try? session.setActive(true)
 
         let utterance = AVSpeechUtterance(string: trimmed)
-        utterance.voice = AVSpeechSynthesisVoice(language: "en-US") ?? AVSpeechSynthesisVoice(language: "en-GB")
+        utterance.voice = AVSpeechSynthesisVoice(language: language) ?? AVSpeechSynthesisVoice(language: "en-US") ?? AVSpeechSynthesisVoice(language: "en-GB")
         utterance.rate = rate
         utterance.pitchMultiplier = 1.0
         synthesizer.speak(utterance)
@@ -118,7 +118,7 @@ final class PronunciationChecker: ObservableObject {
                     self.feedbackMessage = "Vui lòng cấp quyền Nhận diện giọng nói trong Cài đặt iPhone."
                     return
                 }
-                guard let recognizer = self.speechRecognizer, recognizer.isAvailable else {
+                guard let recognizer = self.activeRecognizer, recognizer.isAvailable else {
                     self.feedbackMessage = "Micro nhận diện tạm thời không khả dụng (kiểm tra mạng hoặc bật Đọc chính tả trong Cài đặt iPhone)."
                     return
                 }
@@ -169,7 +169,7 @@ final class PronunciationChecker: ObservableObject {
             return
         }
 
-        recognitionTask = speechRecognizer?.recognitionTask(with: request) { [weak self] result, error in
+        recognitionTask = activeRecognizer?.recognitionTask(with: request) { [weak self] result, error in
             guard let self else { return }
             DispatchQueue.main.async {
                 if let result = result, !self.isFinalized {
@@ -315,11 +315,18 @@ final class VoiceInputManager: ObservableObject {
     @Published var isRecording: Bool = false
     @Published var transcript: String = ""
     @Published var errorMessage: String? = nil
+    @Published var inputLanguage: String = "en-US"
 
     private let audioEngine = AVAudioEngine()
     private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
     private var recognitionTask: SFSpeechRecognitionTask?
-    private let speechRecognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
+    private var activeRecognizer: SFSpeechRecognizer? {
+        SFSpeechRecognizer(locale: Locale(identifier: inputLanguage)) ?? SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
+    }
+
+    func toggleLanguage() {
+        inputLanguage = (inputLanguage == "en-US") ? "vi-VN" : "en-US"
+    }
     private var silenceTimer: Timer?
     private var onFinalResult: ((String) -> Void)?
     private var didEmitResult: Bool = false
