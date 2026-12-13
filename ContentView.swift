@@ -1909,6 +1909,27 @@ struct AIChatCoachView: View {
                             } label: {
                                 Label("Chủ đề mới", systemImage: "sparkles.rectangle.stack.fill")
                             }
+                            Divider()
+                            Menu("Giọng vùng: \(speaker.regionShortLabel)") {
+                                Button {
+                                    speaker.englishVoiceIdentifier = ""
+                                    speaker.preferredEnglishRegion = "en-US"
+                                } label: {
+                                    Label("Mỹ (US)", systemImage: speaker.preferredEnglishRegion == "en-US" ? "checkmark" : "globe.americas")
+                                }
+                                Button {
+                                    speaker.englishVoiceIdentifier = ""
+                                    speaker.preferredEnglishRegion = "en-GB"
+                                } label: {
+                                    Label("Anh (UK)", systemImage: speaker.preferredEnglishRegion == "en-GB" ? "checkmark" : "globe.europe.africa")
+                                }
+                                Button {
+                                    speaker.englishVoiceIdentifier = ""
+                                    speaker.preferredEnglishRegion = "en-AU"
+                                } label: {
+                                    Label("Úc (AU)", systemImage: speaker.preferredEnglishRegion == "en-AU" ? "checkmark" : "globe.asia.australia")
+                                }
+                            }
                         } label: {
                             HStack(spacing: 3) {
                                 Image(systemName: "square.grid.2x2.fill")
@@ -2130,6 +2151,7 @@ struct AIChatCoachView: View {
                 }
             }
             .onAppear {
+                syncSpeakerLevelOffset()
                 loadAndAutoGreetIfNeeded()
             }
             .onChange(of: messages.count) { _, _ in
@@ -2252,6 +2274,18 @@ struct AIChatCoachView: View {
                                     .font(.caption2.bold())
                                     .foregroundColor(isRec ? .red : pal.green)
                             }
+                            Button {
+                                activeCorrectionMsgID = msg.id
+                                speaker.speak(corrected, rate: SpeechSpeaker.normalRate, language: "en-US") {
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                                        coachChecker.startRecording(targetWord: corrected)
+                                    }
+                                }
+                            } label: {
+                                Label("Shadowing", systemImage: "repeat.circle.fill")
+                                    .font(.caption2.bold())
+                                    .foregroundColor(pal.accent)
+                            }
                         }
                         Text(corrected)
                             .font(.caption.bold())
@@ -2337,6 +2371,14 @@ struct AIChatCoachView: View {
                         } label: {
                             Label("Nghe", systemImage: "speaker.wave.2.fill")
                                 .font(.caption2.bold())
+                        }
+                        if !isLikelyVietnamese(msg.text) {
+                            Button {
+                                speaker.speak(msg.text, rate: SpeechSpeaker.slowRate, language: "en-US")
+                            } label: {
+                                Label("Chậm", systemImage: "tortoise.fill")
+                                    .font(.caption2.bold())
+                            }
                         }
                         if let hint = msg.suggestion, !hint.isEmpty {
                             Button {
@@ -2703,6 +2745,16 @@ struct AIChatCoachView: View {
             )
         }
         messages = [opening]
+    }
+
+    private func syncSpeakerLevelOffset() {
+        switch store.effectiveLearnerLevel().level {
+        case .beginner: speaker.levelRateOffset = -0.03
+        case .elementary: speaker.levelRateOffset = -0.01
+        case .intermediate: speaker.levelRateOffset = 0.0
+        case .upper: speaker.levelRateOffset = 0.03
+        case .advanced: speaker.levelRateOffset = 0.06
+        }
     }
 
     private func isLikelyVietnamese(_ text: String) -> Bool {
@@ -3331,7 +3383,32 @@ struct ReleaseNotesSheet: View {
         let pal = store.palette
         NavigationStack {
             List {
-                Section("v2.1.4 (Build 32) — Mới nhất") {
+                Section("v2.1.6 (Build 34) — Mới nhất") {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("• Đọc song ngữ EN–VI thông minh: tự tách từ tiếng Anh xen trong câu tiếng Việt để đọc đúng giọng bản xứ nối tiếp liền mạch.")
+                        Text("• Thêm nhịp nghỉ tự nhiên giữa các câu và tinh chỉnh nhẹ cao độ giọng đọc cho tự nhiên hơn.")
+                        Text("• Nút 'Chậm' (0.32x) ngay trên bong bóng chat AI và chế độ 'Shadowing' (Nghe → tự bật mic nhắc lại) dưới phần Sửa chuẩn.")
+                        Text("• Đổi nhanh giọng vùng Mỹ (US) / Anh (UK) / Úc (AU) ngay trong menu Công cụ của Gia sư AI.")
+                        Text("• Tùy chọn tự động điều chỉnh tốc độ tiếng Anh theo trình độ (A0 → B2+) trong Cài đặt.")
+                    }
+                    .font(.caption)
+                    .foregroundColor(pal.muted)
+                    .padding(.vertical, 4)
+                    .listRowBackground(pal.card)
+                }
+
+                Section("v2.1.5 (Build 33)") {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("• Thêm mục Cài đặt → Giọng đọc & Tốc độ AI: chọn giọng tiếng Việt / tiếng Anh có sẵn trên iPhone, chỉnh tốc độ riêng cho từng ngôn ngữ và bấm Nghe thử ngay.")
+                        Text("• Nâng tốc độ đọc tiếng Việt mặc định lên 0.55x (tự nhiên, đỡ chậm hơn hẳn so với tốc độ học tiếng Anh).")
+                    }
+                    .font(.caption)
+                    .foregroundColor(pal.muted)
+                    .padding(.vertical, 4)
+                    .listRowBackground(pal.card)
+                }
+
+                Section("v2.1.4 (Build 32)") {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("• Gia sư AI hiểu & trả lời tiếng Việt chuẩn: tự nhận biết khi bạn nói hoặc gõ tiếng Việt, trả lời trực tiếp bằng tiếng Việt (cả chữ lẫn giọng đọc) và không báo sai thống kê học tập.")
                         Text("• Thêm nút chuyển nhanh EN / VI ngay cạnh micro để nói tiếng Việt trực tiếp với Gia sư AI.")
@@ -5204,6 +5281,7 @@ struct StatsAndQuizContent: View {
 struct SettingsView: View {
     @EnvironmentObject var store: WordStore
     @ObservedObject var reminderManager: StudyReminderManager
+    @ObservedObject private var speaker = SpeechSpeaker.shared
     @Environment(\.dismiss) var dismiss
     @State private var apiKeyInput: String = ""
     @State private var savedBanner: Bool = false
@@ -5220,8 +5298,8 @@ struct SettingsView: View {
     @State private var showResetDone = false
 
     private var appVersionText: String {
-        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.4"
-        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "32"
+        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.6"
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "34"
         return "\(ver) (Build \(build))"
     }
 
@@ -5265,6 +5343,73 @@ struct SettingsView: View {
                     }
                     .padding(.vertical, 4)
                     .listRowBackground(pal.card)
+                }
+
+                Section(
+                    header: Text("Giọng đọc & Tốc độ AI"),
+                    footer: Text("Tiếng Việt mặc định đọc nhanh tự nhiên hơn (0.55x). Bạn có thể tải thêm giọng đọc Nâng cao trong Cài đặt iPhone → Trợ năng → Nội dung được đọc → Giọng nói.")
+                ) {
+                    let viVoices = SpeechSpeaker.availableVoices(forPrefix: "vi")
+                    Picker("Giọng tiếng Việt", selection: $speaker.vietnameseVoiceIdentifier) {
+                        Text("Mặc định (vi-VN)").tag("")
+                        ForEach(viVoices, id: \.identifier) { v in
+                            Text(SpeechSpeaker.voiceDisplayName(v)).tag(v.identifier)
+                        }
+                    }
+                    .listRowBackground(pal.card)
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text("Tốc độ tiếng Việt")
+                                .foregroundColor(pal.ink)
+                            Spacer()
+                            Text(String(format: "%.2fx", speaker.vietnameseRate))
+                                .font(.caption.bold())
+                                .foregroundColor(pal.accent)
+                            Button("Nghe thử") {
+                                speaker.speak("Xin chào! Hôm nay bạn đã học rất tốt rồi nhé.", rate: SpeechSpeaker.normalRate, language: "vi-VN")
+                            }
+                            .font(.caption.bold())
+                            .buttonStyle(.bordered)
+                            .tint(pal.accent)
+                        }
+                        Slider(value: $speaker.vietnameseRate, in: 0.45...0.66, step: 0.01)
+                            .tint(pal.accent)
+                    }
+                    .listRowBackground(pal.card)
+
+                    let enVoices = SpeechSpeaker.availableVoices(forPrefix: "en")
+                    Picker("Giọng tiếng Anh", selection: $speaker.englishVoiceIdentifier) {
+                        Text("Mặc định (en-US)").tag("")
+                        ForEach(enVoices, id: \.identifier) { v in
+                            Text(SpeechSpeaker.voiceDisplayName(v)).tag(v.identifier)
+                        }
+                    }
+                    .listRowBackground(pal.card)
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text("Tốc độ tiếng Anh")
+                                .foregroundColor(pal.ink)
+                            Spacer()
+                            Text(String(format: "%.2fx", speaker.englishRate))
+                                .font(.caption.bold())
+                                .foregroundColor(pal.green)
+                            Button("Nghe thử") {
+                                speaker.speak("Hello! Let's practice English together today.", rate: SpeechSpeaker.normalRate, language: "en-US")
+                            }
+                            .font(.caption.bold())
+                            .buttonStyle(.bordered)
+                            .tint(pal.green)
+                        }
+                        Slider(value: $speaker.englishRate, in: 0.38...0.60, step: 0.01)
+                            .tint(pal.green)
+                    }
+                    .listRowBackground(pal.card)
+
+                    Toggle("Tự chỉnh tốc độ Anh theo trình độ (A0→B2+)", isOn: $speaker.adaptiveEnglishRate)
+                        .tint(pal.green)
+                        .listRowBackground(pal.card)
                 }
 
                 Section(

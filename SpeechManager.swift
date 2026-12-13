@@ -9,16 +9,148 @@ final class SpeechSpeaker: NSObject, ObservableObject, AVSpeechSynthesizerDelega
 
     static let normalRate: Float = 0.48
     static let slowRate: Float = 0.32
+    static let defaultVietnameseRate: Float = 0.55
+
+    private var pendingUtteranceCount: Int = 0
+    private var completionHandler: (() -> Void)? = nil
+
+    @Published var englishVoiceIdentifier: String {
+        didSet { UserDefaults.standard.set(englishVoiceIdentifier, forKey: "lexinote_en_voice_id") }
+    }
+    @Published var vietnameseVoiceIdentifier: String {
+        didSet { UserDefaults.standard.set(vietnameseVoiceIdentifier, forKey: "lexinote_vi_voice_id") }
+    }
+    @Published var englishRate: Float {
+        didSet { UserDefaults.standard.set(englishRate, forKey: "lexinote_en_rate") }
+    }
+    @Published var vietnameseRate: Float {
+        didSet { UserDefaults.standard.set(vietnameseRate, forKey: "lexinote_vi_rate") }
+    }
+    @Published var adaptiveEnglishRate: Bool {
+        didSet { UserDefaults.standard.set(adaptiveEnglishRate, forKey: "lexinote_adaptive_en_rate") }
+    }
+    @Published var preferredEnglishRegion: String {
+        didSet { UserDefaults.standard.set(preferredEnglishRegion, forKey: "lexinote_en_region") }
+    }
+    @Published var levelRateOffset: Float = 0.0
+
+    var regionShortLabel: String {
+        switch preferredEnglishRegion {
+        case "en-GB": return "Anh (UK)"
+        case "en-AU": return "Úc (AU)"
+        default: return "Mỹ (US)"
+        }
+    }
 
     override init() {
+        self.englishVoiceIdentifier = UserDefaults.standard.string(forKey: "lexinote_en_voice_id") ?? ""
+        self.vietnameseVoiceIdentifier = UserDefaults.standard.string(forKey: "lexinote_vi_voice_id") ?? ""
+        let savedEn = UserDefaults.standard.object(forKey: "lexinote_en_rate") as? Float
+        self.englishRate = savedEn ?? SpeechSpeaker.normalRate
+        let savedVi = UserDefaults.standard.object(forKey: "lexinote_vi_rate") as? Float
+        self.vietnameseRate = savedVi ?? SpeechSpeaker.defaultVietnameseRate
+        if UserDefaults.standard.object(forKey: "lexinote_adaptive_en_rate") != nil {
+            self.adaptiveEnglishRate = UserDefaults.standard.bool(forKey: "lexinote_adaptive_en_rate")
+        } else {
+            self.adaptiveEnglishRate = true
+        }
+        self.preferredEnglishRegion = UserDefaults.standard.string(forKey: "lexinote_en_region") ?? "en-US"
         super.init()
         synthesizer.delegate = self
     }
 
-    func speak(_ text: String, rate: Float = SpeechSpeaker.normalRate, language: String = "en-US") {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
+    static func availableVoices(forPrefix prefix: String) -> [AVSpeechSynthesisVoice] {
+        AVSpeechSynthesisVoice.speechVoices()
+            .filter { $0.language.lowercased().hasPrefix(prefix.lowercased()) }
+            .sorted {
+                if $0.quality.rawValue != $1.quality.rawValue {
+                    return $0.quality.rawValue > $1.quality.rawValue
+                }
+                return $0.name < $1.name
+            }
+    }
 
+    static func voiceDisplayName(_ voice: AVSpeechSynthesisVoice) -> String {
+        let tag: String
+        switch voice.quality {
+        case .premium: tag = " • Cao cấp"
+        case .enhanced: tag = " • Nâng cao"
+        default: tag = ""
+        }
+        return "\(voice.name) (\(voice.language))\(tag)"
+    }
+
+    func effectiveEnglishRate(requestedRate: Float) -> Float {
+        guard requestedRate == SpeechSpeaker.normalRate else { return requestedRate }
+        let base = englishRate + (adaptiveEnglishRate ? levelRateOffset : 0.0)
+        return min(0.62, max(0.36, base))
+    }
+
+    private func resolveVoice(for language: String) -> AVSpeechSynthesisVoice? {
+        if language.lowercased().hasPrefix("vi") {
+            let customVi = vietnameseVoiceIdentifier.isEmpty ? nil : AVSpeechSynthesisVoice(identifier: vietnameseVoiceIdentifier)
+            return customVi ?? AVSpeechSynthesisVoice(language: language) ?? AVSpeechSynthesisVoice(language: "vi-VN")
+        } else {
+            let customEn = englishVoiceIdentifier.isEmpty ? nil : AVSpeechSynthesisVoice(identifier: englishVoiceIdentifier)
+            let regionLang = preferredEnglishRegion.isEmpty ? "en-US" : preferredEnglishRegion
+            return customEn ?? AVSpeechSynthesisVoice(language: regionLang) ?? AVSpeechSynthesisVoice(language: language) ?? AVSpeechSynthesisVoice(language: "en-US") ?? AVSpeechSynthesisVoice(language: "en-GB")
+        }
+    }
+
+    private func splitIntoSentences(_ text: String) -> [String] {
+        var sentences: [String] = []
+        var current = ""
+        for ch in text {
+            current.append(ch)
+            if ch == "." || ch == "!" || ch == "?" || ch == "\n" {
+                let s = current.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !s.isEmpty { sentences.append(s) }
+                current = ""
+            }
+        }
+        let rem = current.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !rem.isEmpty { sentences.append(rem) }
+        return sentences.isEmpty ? [text] : sentences
+    }
+
+    private func splitBilingualSegments(_ sentence: String) -> [(text: String, isEnglish: Bool)] {
+        let viChars = CharacterSet(charactersIn: "ăâđêôơưĂÂĐÊÔƠƯàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵÀÁẢÃẠẰẮẲẴẶẦẤẨẪẬÈÉẺẼẸỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌỒỐỔỖỘỜỚỞỠỢÙÚỦŨỤỪỨỬỮỰỲÝỶỸỴ")
+        let tokens = sentence.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
+        var segments: [(text: String, isEnglish: Bool)] = []
+        var buffer: [String] = []
+        var bufferIsEn: Bool? = nil
+
+        for tok in tokens {
+            let lettersOnly = tok.unicodeScalars.filter { CharacterSet.letters.contains($0) }
+            let hasVi = tok.rangeOfCharacter(from: viChars) != nil
+            let isPureAsciiLetters = !hasVi && lettersOnly.count >= 2 && lettersOnly.allSatisfy { $0.isASCII }
+            let tokIsEn = isPureAsciiLetters
+
+            if let cur = bufferIsEn, cur == tokIsEn {
+                buffer.append(tok)
+            } else {
+                if !buffer.isEmpty, let cur = bufferIsEn {
+                    segments.append((buffer.joined(separator: " "), cur))
+                }
+                buffer = [tok]
+                bufferIsEn = tokIsEn
+            }
+        }
+        if !buffer.isEmpty, let cur = bufferIsEn {
+            segments.append((buffer.joined(separator: " "), cur))
+        }
+        return segments
+    }
+
+    func speak(_ text: String, rate: Float = SpeechSpeaker.normalRate, language: String = "en-US", onComplete: (() -> Void)? = nil) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            onComplete?()
+            return
+        }
+
+        completionHandler = nil
+        pendingUtteranceCount = 0
         if synthesizer.isSpeaking {
             synthesizer.stopSpeaking(at: .immediate)
         }
@@ -28,14 +160,51 @@ final class SpeechSpeaker: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         try? session.overrideOutputAudioPort(.speaker)
         try? session.setActive(true)
 
-        let utterance = AVSpeechUtterance(string: trimmed)
-        utterance.voice = AVSpeechSynthesisVoice(language: language) ?? AVSpeechSynthesisVoice(language: "en-US") ?? AVSpeechSynthesisVoice(language: "en-GB")
-        utterance.rate = rate
-        utterance.pitchMultiplier = 1.0
-        synthesizer.speak(utterance)
+        let isViPrimary = language.lowercased().hasPrefix("vi")
+        let sentences = splitIntoSentences(trimmed)
+        var utterances: [AVSpeechUtterance] = []
+
+        for (sIdx, sentence) in sentences.enumerated() {
+            let isLastSentence = (sIdx == sentences.count - 1)
+            if isViPrimary {
+                let segs = splitBilingualSegments(sentence)
+                for (segIdx, seg) in segs.enumerated() {
+                    let u = AVSpeechUtterance(string: seg.text)
+                    u.voice = resolveVoice(for: seg.isEnglish ? "en-US" : "vi-VN")
+                    u.rate = seg.isEnglish ? effectiveEnglishRate(requestedRate: rate) : ((rate == SpeechSpeaker.normalRate) ? vietnameseRate : rate)
+                    u.pitchMultiplier = 1.03
+                    if segIdx == segs.count - 1 && !isLastSentence {
+                        u.postUtteranceDelay = 0.18
+                    }
+                    utterances.append(u)
+                }
+            } else {
+                let u = AVSpeechUtterance(string: sentence)
+                u.voice = resolveVoice(for: language)
+                u.rate = effectiveEnglishRate(requestedRate: rate)
+                u.pitchMultiplier = 1.03
+                if !isLastSentence {
+                    u.postUtteranceDelay = 0.18
+                }
+                utterances.append(u)
+            }
+        }
+
+        guard !utterances.isEmpty else {
+            onComplete?()
+            return
+        }
+
+        completionHandler = onComplete
+        pendingUtteranceCount = utterances.count
+        for u in utterances {
+            synthesizer.speak(u)
+        }
     }
 
     func stop() {
+        completionHandler = nil
+        pendingUtteranceCount = 0
         synthesizer.stopSpeaking(at: .immediate)
     }
 
@@ -44,11 +213,23 @@ final class SpeechSpeaker: NSObject, ObservableObject, AVSpeechSynthesizerDelega
     }
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        DispatchQueue.main.async { self.isSpeaking = false }
+        DispatchQueue.main.async {
+            self.pendingUtteranceCount = max(0, self.pendingUtteranceCount - 1)
+            if self.pendingUtteranceCount == 0 {
+                self.isSpeaking = false
+                let cb = self.completionHandler
+                self.completionHandler = nil
+                cb?()
+            }
+        }
     }
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        DispatchQueue.main.async { self.isSpeaking = false }
+        DispatchQueue.main.async {
+            self.pendingUtteranceCount = 0
+            self.isSpeaking = false
+            self.completionHandler = nil
+        }
     }
 }
 
