@@ -43,8 +43,8 @@ workflows:
                 path: TuVung1000App/Info.plist
                 properties:
                   CFBundleDisplayName: "LexiNote"
-                  CFBundleShortVersionString: "2.0.0"
-                  CFBundleVersion: "22"
+                  CFBundleShortVersionString: "2.0.1"
+                  CFBundleVersion: "23"
                   UILaunchScreen: {}
                   UIFileSharingEnabled: true
                   LSSupportsOpeningDocumentsInPlace: true
@@ -63,8 +63,8 @@ workflows:
                   PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app
                   ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
                   SWIFT_VERSION: "5.0"
-                  MARKETING_VERSION: "2.0.0"
-                  CURRENT_PROJECT_VERSION: "22"
+                  MARKETING_VERSION: "2.0.1"
+                  CURRENT_PROJECT_VERSION: "23"
               dependencies:
                 - target: TuVung1000Widget
 
@@ -79,8 +79,8 @@ workflows:
                 path: TuVung1000Widget/Info.plist
                 properties:
                   CFBundleDisplayName: "LexiNote Widget"
-                  CFBundleShortVersionString: "2.0.0"
-                  CFBundleVersion: "22"
+                  CFBundleShortVersionString: "2.0.1"
+                  CFBundleVersion: "23"
                   NSExtension:
                     NSExtensionPointIdentifier: com.apple.widgetkit-extension
               entitlements:
@@ -93,8 +93,8 @@ workflows:
                   PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app.widget
                   SWIFT_VERSION: "5.0"
                   SKIP_INSTALL: YES
-                  MARKETING_VERSION: "2.0.0"
-                  CURRENT_PROJECT_VERSION: "22"
+                  MARKETING_VERSION: "2.0.1"
+                  CURRENT_PROJECT_VERSION: "23"
           EOF
 
           cat << 'EOF' > Shared/WordModel.swift
@@ -4212,6 +4212,7 @@ workflows:
                           self.isLoading = false
                           self.activeTask = nil
                           if let error = error {
+                              if (error as NSError).code == NSURLErrorCancelled { return }
                               self.errorNotice = "Lỗi kết nối: \(error.localizedDescription)"
                               return
                           }
@@ -4317,8 +4318,14 @@ workflows:
                       ? "\(effectiveLvl.teachingRule) Keep reply extra short (5-8 simple words). Always check the user's latest English sentence: if they made any grammar/word mistake, provide corrected_en (exact fixed sentence), natural_en (concise native version), and a short Vietnamese mistake_note_vi (under 10 words); if already perfect, leave those 3 empty."
                       : "\(effectiveLvl.teachingRule) Provide corrected_en, natural_en, and mistake_note_vi only if user made a mistake or could sound much more natural; otherwise leave them empty."
                   let planContext = store.dailyStudyPlan().aiContextPrompt
+                  let roleInstruction: String
+                  if scenario == "Đàm phán giá với NCC" || scenario == "Hỏi mẫu & MOQ phụ kiện" {
+                      roleInstruction = "You are the Supplier/Partner (Nhà cung cấp) and the learner is the Buyer (Người mua hàng). Stay in character as a polite supplier, while also helping them with English corrections."
+                  } else {
+                      roleInstruction = "You are a friendly English tutor and conversation partner."
+                  }
                   let prompt = """
-                  You are a friendly English tutor. Scenario: \(scenario).
+                  \(roleInstruction) Scenario: \(scenario).
                   Learner context: \(planContext)
                   \(levelRule)
                   Conversation:
@@ -4359,10 +4366,13 @@ workflows:
                   ]
                   req.httpBody = try? JSONSerialization.data(withJSONObject: body)
 
-                  URLSession.shared.dataTask(with: req) { data, response, err in
+                  let task = URLSession.shared.dataTask(with: req) { data, response, err in
                       DispatchQueue.main.async {
+                          guard reqSession == self.activeSessionID else { return }
                           self.isLoading = false
+                          self.activeTask = nil
                           if let err = err {
+                              if (err as NSError).code == NSURLErrorCancelled { return }
                               self.errorNotice = "Mất kết nối mạng: \(err.localizedDescription)"
                               return
                           }
@@ -4386,11 +4396,16 @@ workflows:
                               self.errorNotice = "Không đọc được phản hồi từ Gemini (mã \(status)). Thử lại nhé."
                               return
                           }
+                          if let mNote = payload.mistake_note_vi, !mNote.isEmpty {
+                              self.store.recordAICoachMistake(mNote)
+                          }
                           let bot = ChatMessage(
                               isUser: false,
                               text: payload.reply_en,
                               viTranslation: payload.reply_vi,
-                              suggestion: payload.next_hint_en
+                              suggestion: payload.next_hint_en,
+                              correctedEn: payload.corrected_en,
+                              naturalEn: payload.natural_en
                           )
                           self.messages.append(bot)
                           self.speaker.speak(payload.reply_en, rate: SpeechSpeaker.normalRate)
@@ -5430,8 +5445,8 @@ workflows:
               @State private var showBackupAlert = false
 
               private var appVersionText: String {
-                  let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.0"
-                  let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "22"
+                  let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.1"
+                  let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "23"
                   return "\(ver) (Build \(build))"
               }
 
@@ -5993,6 +6008,7 @@ workflows:
 
       - name: Build unsigned IPA
         script: |
+          set -euo pipefail
           xcodebuild clean build \
             -project TuVung1000.xcodeproj \
             -scheme TuVung1000 \
@@ -6003,6 +6019,10 @@ workflows:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO
 
+          if [ ! -f "build_data/Build/Products/Release-iphoneos/TuVung1000.app/TuVung1000" ]; then
+            echo "ERROR: TuVung1000 binary not found!"
+            exit 1
+          fi
           mkdir -p build/Payload
           cp -R build_data/Build/Products/Release-iphoneos/TuVung1000.app build/Payload/
           cd build
