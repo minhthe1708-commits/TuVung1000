@@ -61,8 +61,8 @@ workflows:
                 path: TuVung1000App/Info.plist
                 properties:
                   CFBundleDisplayName: "LexiNote"
-                  CFBundleShortVersionString: "2.1.9"
-                  CFBundleVersion: "37"
+                  CFBundleShortVersionString: "2.2.0"
+                  CFBundleVersion: "38"
                   UILaunchScreen: {}
                   UIFileSharingEnabled: true
                   LSSupportsOpeningDocumentsInPlace: true
@@ -81,8 +81,8 @@ workflows:
                   PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app
                   ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
                   SWIFT_VERSION: "5.0"
-                  MARKETING_VERSION: "2.1.9"
-                  CURRENT_PROJECT_VERSION: "37"
+                  MARKETING_VERSION: "2.2.0"
+                  CURRENT_PROJECT_VERSION: "38"
               dependencies:
                 - target: TuVung1000Widget
 
@@ -97,8 +97,8 @@ workflows:
                 path: TuVung1000Widget/Info.plist
                 properties:
                   CFBundleDisplayName: "LexiNote Widget"
-                  CFBundleShortVersionString: "2.1.9"
-                  CFBundleVersion: "37"
+                  CFBundleShortVersionString: "2.2.0"
+                  CFBundleVersion: "38"
                   NSExtension:
                     NSExtensionPointIdentifier: com.apple.widgetkit-extension
               entitlements:
@@ -111,8 +111,8 @@ workflows:
                   PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app.widget
                   SWIFT_VERSION: "5.0"
                   SKIP_INSTALL: YES
-                  MARKETING_VERSION: "2.1.9"
-                  CURRENT_PROJECT_VERSION: "37"
+                  MARKETING_VERSION: "2.2.0"
+                  CURRENT_PROJECT_VERSION: "38"
           LEXINOTE_SRC_EOF
 
           cat << 'LEXINOTE_SRC_EOF' > TuVung1000App/TuVung1000App.swift
@@ -903,7 +903,10 @@ workflows:
 
           struct MistakeRecord: Codable, Identifiable, Hashable {
               let id: UUID
+              var code: String? = nil
               var pattern: String
+              var originalSample: String? = nil
+              var correctedSample: String? = nil
               var category: String
               var source: String
               var count: Int
@@ -914,7 +917,10 @@ workflows:
 
               init(
                   id: UUID = UUID(),
+                  code: String? = nil,
                   pattern: String,
+                  originalSample: String? = nil,
+                  correctedSample: String? = nil,
                   category: String = "Ngữ pháp",
                   source: String = "Gia sư AI",
                   count: Int = 1,
@@ -922,7 +928,10 @@ workflows:
                   resolvedCount: Int = 0
               ) {
                   self.id = id
+                  self.code = code
                   self.pattern = pattern
+                  self.originalSample = originalSample
+                  self.correctedSample = correctedSample
                   self.category = category
                   self.source = source
                   self.count = count
@@ -931,15 +940,50 @@ workflows:
               }
           }
 
+          struct CompanionNoteItem: Codable, Identifiable, Hashable {
+              let id: UUID
+              var text: String
+              var source: String
+              var createdAt: Date
+              var confidence: Double
+
+              init(
+                  id: UUID = UUID(),
+                  text: String,
+                  source: String = "Gia sư AI",
+                  createdAt: Date = Date(),
+                  confidence: Double = 0.85
+              ) {
+                  self.id = id
+                  self.text = text
+                  self.source = source
+                  self.createdAt = createdAt
+                  self.confidence = confidence
+              }
+          }
+
+          struct DailyActivityPoint: Codable, Identifiable, Hashable {
+              var id: String { date }
+              var date: String
+              var vocabCount: Int
+              var chatTurns: Int
+              var micTurns: Int
+              var grammarCount: Int
+          }
+
           struct LearnerMemoryProfile: Codable {
               var manualLevel: LearnerLevel? = nil
+              var lastAutoLevel: LearnerLevel? = nil
               var mistakes: [MistakeRecord] = []
               var masteredTopics: [String] = []
               var dailySpeakingTurns: Int = 0
               var dailySpeakingDate: String = ""
+              var dailyMicTurns: Int? = nil
               var dailyGrammarTurns: Int? = nil
               var dailyGrammarDate: String? = nil
               var companionNotes: [String]? = nil
+              var companionNoteItems: [CompanionNoteItem]? = nil
+              var dailyHistory: [DailyActivityPoint]? = nil
           }
 
           struct DailyReportMetrics {
@@ -952,9 +996,12 @@ workflows:
               let dueSRSCount: Int
               let weakWords: [WordItem]
               let activeMistakes: [MistakeRecord]
+              let chatTurnsToday: Int
+              let micTurnsToday: Int
               let speakingTurnsToday: Int
               let level: LearnerLevel
               let isAutoLevel: Bool
+              let recentHistory: [DailyActivityPoint]
           }
 
           struct LexiNoteBackup: Codable {
@@ -992,7 +1039,8 @@ workflows:
           enum KeychainHelper {
               private static let service = "com.tuvung1000.app.secrets"
 
-              static func save(key: String, value: String) {
+              @discardableResult
+              static func save(key: String, value: String) -> Bool {
                   let data = Data(value.utf8)
                   let query: [String: Any] = [
                       kSecClass as String: kSecClassGenericPassword,
@@ -1000,11 +1048,12 @@ workflows:
                       kSecAttrAccount as String: key
                   ]
                   SecItemDelete(query as CFDictionary)
-                  guard !value.isEmpty else { return }
+                  guard !value.isEmpty else { return true }
                   var newItem = query
                   newItem[kSecValueData as String] = data
                   newItem[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-                  SecItemAdd(newItem as CFDictionary, nil)
+                  let status = SecItemAdd(newItem as CFDictionary, nil)
+                  return status == errSecSuccess
               }
 
               static func load(key: String) -> String? {
@@ -1103,8 +1152,9 @@ workflows:
                       }
                       let legacy = UserDefaults.standard.string(forKey: legacyApiKeyUserDefaultsKey) ?? ""
                       if !legacy.isEmpty {
-                          KeychainHelper.save(key: apiKeyKeychainAccount, value: legacy)
-                          UserDefaults.standard.removeObject(forKey: legacyApiKeyUserDefaultsKey)
+                          if KeychainHelper.save(key: apiKeyKeychainAccount, value: legacy) {
+                              UserDefaults.standard.removeObject(forKey: legacyApiKeyUserDefaultsKey)
+                          }
                       }
                       return legacy
                   }
@@ -1433,6 +1483,13 @@ workflows:
                   decoder.dateDecodingStrategy = .iso8601
                   do {
                       let backup = try decoder.decode(LexiNoteBackup.self, from: data)
+                      guard backup.formatVersion >= 1 && backup.formatVersion <= 2 else {
+                          return .failure(NSError(
+                              domain: "LexiNoteBackup",
+                              code: 422,
+                              userInfo: [NSLocalizedDescriptionKey: "Phiên bản file sao lưu (v\(backup.formatVersion)) không tương thích với bản app hiện tại."]
+                          ))
+                      }
                       let builtIn = allWords.filter { !($0.isCustom ?? false) }
                       let custom = backup.customWords.map { item -> WordItem in
                           var copy = item
@@ -1542,17 +1599,45 @@ workflows:
                   let totalLapses = wordReviews.values.reduce(0) { $0 + $1.lapses }
                   let accuracy = totalReps + totalLapses > 0 ? Double(totalReps) / Double(totalReps + totalLapses) : 0.0
 
-                  if mastered >= 650 && accuracy >= 0.85 {
-                      return (.advanced, true)
-                  } else if mastered >= 400 && accuracy >= 0.78 {
-                      return (.upper, true)
-                  } else if mastered >= 200 && accuracy >= 0.70 {
-                      return (.intermediate, true)
-                  } else if mastered >= 60 {
-                      return (.elementary, true)
+                  let activeMistakeWeight = prioritizedActiveMistakes(limit: 10).reduce(0) { $0 + $1.count }
+                  let totalHistoryTurns = (learnerProfile.dailyHistory ?? []).reduce(0) { $0 + $1.chatTurns + $1.grammarCount }
+                  let hasPracticeSignal = (totalHistoryTurns + learnerProfile.dailySpeakingTurns + grammarTurnsToday() + learnerProfile.mistakes.count) >= 4
+
+                  var computed: LearnerLevel
+                  if !hasPracticeSignal {
+                      // Only vocabulary data: cap auto-level at B1 (intermediate)
+                      if mastered >= 220 && accuracy >= 0.72 {
+                          computed = .intermediate
+                      } else if mastered >= 60 {
+                          computed = .elementary
+                      } else {
+                          computed = .beginner
+                      }
                   } else {
-                      return (.beginner, true)
+                      if mastered >= 650 && accuracy >= 0.85 && activeMistakeWeight <= 6 {
+                          computed = .advanced
+                      } else if mastered >= 400 && accuracy >= 0.78 && activeMistakeWeight <= 10 {
+                          computed = .upper
+                      } else if mastered >= 200 && accuracy >= 0.70 && activeMistakeWeight <= 14 {
+                          computed = .intermediate
+                      } else if mastered >= 60 {
+                          computed = .elementary
+                      } else {
+                          computed = .beginner
+                      }
                   }
+
+                  // Hysteresis buffer against sudden single-word oscillation
+                  if let prev = learnerProfile.lastAutoLevel, prev != computed {
+                      let order: [LearnerLevel] = [.beginner, .elementary, .intermediate, .upper, .advanced]
+                      if let prevIdx = order.firstIndex(of: prev), let compIdx = order.firstIndex(of: computed), compIdx < prevIdx {
+                          // Only demote if mastered dropped significantly or mistake weight spiked
+                          if activeMistakeWeight <= 8 && mastered >= (prevIdx * 150) {
+                              computed = prev
+                          }
+                      }
+                  }
+                  return (computed, true)
               }
 
               func setManualLevel(_ level: LearnerLevel?) {
@@ -1560,13 +1645,37 @@ workflows:
                   saveLearnerProfile()
               }
 
-              func incrementSpeakingTurns() {
+              private func syncTodayHistory() {
+                  let today = todayKey()
+                  var history = learnerProfile.dailyHistory ?? []
+                  let chat = learnerProfile.dailySpeakingDate == today ? learnerProfile.dailySpeakingTurns : 0
+                  let mic = learnerProfile.dailySpeakingDate == today ? (learnerProfile.dailyMicTurns ?? 0) : 0
+                  let gram = grammarTurnsToday()
+                  let vocab = dailyNewCount + dailyReviewCount
+                  let point = DailyActivityPoint(date: today, vocabCount: vocab, chatTurns: chat, micTurns: mic, grammarCount: gram)
+                  if let idx = history.firstIndex(where: { $0.date == today }) {
+                      history[idx] = point
+                  } else {
+                      history.append(point)
+                  }
+                  if history.count > 14 {
+                      history = Array(history.suffix(14))
+                  }
+                  learnerProfile.dailyHistory = history
+              }
+
+              func incrementSpeakingTurns(usedMic: Bool = false) {
                   let today = todayKey()
                   if learnerProfile.dailySpeakingDate != today {
                       learnerProfile.dailySpeakingDate = today
                       learnerProfile.dailySpeakingTurns = 0
+                      learnerProfile.dailyMicTurns = 0
                   }
                   learnerProfile.dailySpeakingTurns += 1
+                  if usedMic {
+                      learnerProfile.dailyMicTurns = (learnerProfile.dailyMicTurns ?? 0) + 1
+                  }
+                  syncTodayHistory()
                   saveLearnerProfile()
               }
 
@@ -1577,6 +1686,7 @@ workflows:
                       learnerProfile.dailyGrammarTurns = 0
                   }
                   learnerProfile.dailyGrammarTurns = (learnerProfile.dailyGrammarTurns ?? 0) + 1
+                  syncTodayHistory()
                   saveLearnerProfile()
               }
 
@@ -1585,55 +1695,120 @@ workflows:
                   return learnerProfile.dailyGrammarDate == today ? (learnerProfile.dailyGrammarTurns ?? 0) : 0
               }
 
-              func recordCompanionNote(_ raw: String) {
-                  let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-                  guard !trimmed.isEmpty, trimmed.count <= 120 else { return }
-                  var notes = learnerProfile.companionNotes ?? []
-                  let key = trimmed.lowercased()
-                  if notes.contains(where: { $0.lowercased() == key }) { return }
-                  notes.insert(trimmed, at: 0)
-                  if notes.count > 12 {
-                      notes = Array(notes.prefix(12))
+              func allCompanionNoteItems() -> [CompanionNoteItem] {
+                  if let items = learnerProfile.companionNoteItems, !items.isEmpty {
+                      return items
                   }
-                  learnerProfile.companionNotes = notes
+                  let legacy = learnerProfile.companionNotes ?? []
+                  return legacy.map { CompanionNoteItem(text: $0, source: "Gia sư AI", createdAt: Date(), confidence: 0.8) }
+              }
+
+              func recordCompanionNote(_ raw: String, source: String = "Gia sư AI", confidence: Double = 0.85) {
+                  let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+                  guard !trimmed.isEmpty, trimmed.count <= 140 else { return }
+                  var items = allCompanionNoteItems()
+                  let key = trimmed.lowercased()
+                  if let idx = items.firstIndex(where: { $0.text.lowercased() == key }) {
+                      items[idx].confidence = max(items[idx].confidence, confidence)
+                      items[idx].createdAt = Date()
+                  } else {
+                      items.insert(CompanionNoteItem(text: trimmed, source: source, createdAt: Date(), confidence: confidence), at: 0)
+                  }
+                  if items.count > 12 {
+                      items = Array(items.prefix(12))
+                  }
+                  learnerProfile.companionNoteItems = items
+                  learnerProfile.companionNotes = items.map(\.text)
+                  saveLearnerProfile()
+              }
+
+              func updateCompanionNote(id: UUID, newText: String) {
+                  let trimmed = newText.trimmingCharacters(in: .whitespacesAndNewlines)
+                  guard !trimmed.isEmpty, trimmed.count <= 140 else { return }
+                  var items = allCompanionNoteItems()
+                  guard let idx = items.firstIndex(where: { $0.id == id }) else { return }
+                  items[idx].text = trimmed
+                  items[idx].source = "Người học chỉnh sửa"
+                  items[idx].confidence = 1.0
+                  learnerProfile.companionNoteItems = items
+                  learnerProfile.companionNotes = items.map(\.text)
+                  saveLearnerProfile()
+              }
+
+              func deleteCompanionNote(id: UUID) {
+                  var items = allCompanionNoteItems()
+                  items.removeAll { $0.id == id }
+                  learnerProfile.companionNoteItems = items
+                  learnerProfile.companionNotes = items.map(\.text)
                   saveLearnerProfile()
               }
 
               func deleteCompanionNote(at index: Int) {
-                  var notes = learnerProfile.companionNotes ?? []
-                  guard notes.indices.contains(index) else { return }
-                  notes.remove(at: index)
-                  learnerProfile.companionNotes = notes
+                  var items = allCompanionNoteItems()
+                  guard items.indices.contains(index) else { return }
+                  items.remove(at: index)
+                  learnerProfile.companionNoteItems = items
+                  learnerProfile.companionNotes = items.map(\.text)
                   saveLearnerProfile()
               }
 
-              func recordAICoachMistake(_ note: String, category: String = "Ngữ pháp", source: String = "Gia sư AI") {
+              func recordAICoachMistake(
+                  _ note: String,
+                  category: String = "Ngữ pháp",
+                  source: String = "Gia sư AI",
+                  code: String? = nil,
+                  originalSample: String? = nil,
+                  correctedSample: String? = nil
+              ) {
                   let clean = note.trimmingCharacters(in: .whitespacesAndNewlines)
                   guard !clean.isEmpty else { return }
-                  if let idx = aiCoachMistakes.firstIndex(where: { $0.lowercased() == clean.lowercased() }) {
-                      aiCoachMistakes.remove(at: idx)
-                  }
-                  aiCoachMistakes.insert(clean, at: 0)
-                  if aiCoachMistakes.count > 8 {
-                      aiCoachMistakes = Array(aiCoachMistakes.prefix(8))
-                  }
-                  UserDefaults.standard.set(aiCoachMistakes, forKey: aiMistakesKey)
+                  let normCode = (code ?? "")
+                      .trimmingCharacters(in: .whitespacesAndNewlines)
+                      .lowercased()
+                      .replacingOccurrences(of: " ", with: "_")
 
-                  if let mIdx = learnerProfile.mistakes.firstIndex(where: { $0.pattern.lowercased() == clean.lowercased() }) {
+                  let matchIndex: Int? = learnerProfile.mistakes.firstIndex { m in
+                      if !normCode.isEmpty, let mc = m.code?.lowercased(), !mc.isEmpty {
+                          return mc == normCode
+                      }
+                      return m.pattern.lowercased() == clean.lowercased()
+                  }
+
+                  if let mIdx = matchIndex {
                       learnerProfile.mistakes[mIdx].count += 1
                       learnerProfile.mistakes[mIdx].lastSeenAt = Date()
                       learnerProfile.mistakes[mIdx].resolvedCount = 0
+                      if !normCode.isEmpty { learnerProfile.mistakes[mIdx].code = normCode }
+                      if let orig = originalSample, !orig.isEmpty { learnerProfile.mistakes[mIdx].originalSample = orig }
+                      if let corr = correctedSample, !corr.isEmpty { learnerProfile.mistakes[mIdx].correctedSample = corr }
                       let updated = learnerProfile.mistakes.remove(at: mIdx)
                       learnerProfile.mistakes.insert(updated, at: 0)
                   } else {
                       learnerProfile.mistakes.insert(
-                          MistakeRecord(pattern: clean, category: category, source: source),
+                          MistakeRecord(
+                              code: normCode.isEmpty ? nil : normCode,
+                              pattern: clean,
+                              originalSample: originalSample,
+                              correctedSample: correctedSample,
+                              category: category,
+                              source: source
+                          ),
                           at: 0
                       )
                       if learnerProfile.mistakes.count > 20 {
+                          // Keep highest-priority unresolved & recurring mistakes instead of blind positional truncation
+                          learnerProfile.mistakes.sort {
+                              if $0.isResolved != $1.isResolved { return !$0.isResolved }
+                              if $0.count != $1.count { return $0.count > $1.count }
+                              return $0.lastSeenAt > $1.lastSeenAt
+                          }
                           learnerProfile.mistakes = Array(learnerProfile.mistakes.prefix(20))
                       }
                   }
+
+                  // Derive aiCoachMistakes from single source of truth
+                  aiCoachMistakes = learnerProfile.mistakes.prefix(8).map(\.pattern)
+                  UserDefaults.standard.set(aiCoachMistakes, forKey: aiMistakesKey)
                   saveLearnerProfile()
               }
 
@@ -1651,6 +1826,8 @@ workflows:
 
               func deleteMistake(id: UUID) {
                   learnerProfile.mistakes.removeAll { $0.id == id }
+                  aiCoachMistakes = learnerProfile.mistakes.prefix(8).map(\.pattern)
+                  UserDefaults.standard.set(aiCoachMistakes, forKey: aiMistakesKey)
                   saveLearnerProfile()
               }
 
@@ -1674,7 +1851,10 @@ workflows:
 
               func dailyReportMetrics() -> DailyReportMetrics {
                   let lvl = effectiveLearnerLevel()
-                  let turns = learnerProfile.dailySpeakingDate == todayKey() ? learnerProfile.dailySpeakingTurns : 0
+                  let today = todayKey()
+                  let chatTurns = learnerProfile.dailySpeakingDate == today ? learnerProfile.dailySpeakingTurns : 0
+                  let micTurns = learnerProfile.dailySpeakingDate == today ? (learnerProfile.dailyMicTurns ?? 0) : 0
+                  let history = Array((learnerProfile.dailyHistory ?? []).suffix(7).reversed())
                   return DailyReportMetrics(
                       masteredCount: masteredIDs.count,
                       totalWordsCount: allWords.count,
@@ -1685,9 +1865,12 @@ workflows:
                       dueSRSCount: dueReviewWords.count,
                       weakWords: weakWords(limit: 5),
                       activeMistakes: prioritizedActiveMistakes(limit: 5),
-                      speakingTurnsToday: turns,
+                      chatTurnsToday: chatTurns,
+                      micTurnsToday: micTurns,
+                      speakingTurnsToday: chatTurns,
                       level: lvl.level,
-                      isAutoLevel: lvl.isAuto
+                      isAutoLevel: lvl.isAuto,
+                      recentHistory: history
                   )
               }
 
@@ -1727,7 +1910,17 @@ workflows:
                       ("Học 3 động từ V1-V2-V3: make–made–made, get–got–gotten, give–gave–given.", "Luyện đọc 5 câu trong tab Mẫu câu ở tốc độ Chậm rồi Bình thường."),
                       ("Ôn Hiện tại hoàn thành (have/has + V3): I have sent the quote.", "Tổng kết tuần: Làm 10 câu Quiz kiểm tra lại các từ đã học.")
                   ]
-                  let focus = focusTopics[dayIndex]
+                  let topMistake = prioritizedActiveMistakes(limit: 1).first
+                  let focus: (grammar: String, speak: String)
+                  if let m = topMistake {
+                      let sampleHint = (m.correctedSample ?? "").isEmpty ? "" : " (Mẫu: \(m.correctedSample ?? ""))"
+                      focus = (
+                          "Ưu tiên sửa lỗi lặp \(m.count) lần: \(m.pattern)\(sampleHint). Mở 'Luyện lỗi' để làm bài tập đúng lỗi này.",
+                          "Nói 3 câu với Gia sư AI chủ động dùng đúng cấu trúc vừa sửa (\(m.category))."
+                      )
+                  } else {
+                      focus = focusTopics[dayIndex]
+                  }
 
                   let vocabTask: String
                   if dueCount > 0 {
@@ -1766,7 +1959,7 @@ workflows:
 
                   let speakingToday = learnerProfile.dailySpeakingDate == todayKey() ? learnerProfile.dailySpeakingTurns : 0
                   let grammarToday = grammarTurnsToday()
-                  let notesList = learnerProfile.companionNotes ?? []
+                  let notesList = allCompanionNoteItems().map(\.text)
                   let notesSummary = notesList.isEmpty ? "none" : notesList.prefix(6).joined(separator: "; ")
                   let aiContextPrompt = "Companion memory about learner: [\(notesSummary)]. Learner level: \(lvl.shortLabel). Today's progress: new words \(dailyNewCount), reviewed \(dailyReviewCount), total today \(totalToday)/\(dailyTarget) (remaining \(remainingToday) words to reach today's goal), AI speaking turns today: \(speakingToday), grammar quiz answers today: \(grammarToday). Overall stats: mastered \(masteredIDs.count)/\(allWords.count) words, streak \(streakCount) days, SRS due right now: \(dueCount), current lesson: \(lessonTitle). Weak/often-forgotten words: [\(weakSummary)]. Recurring active mistakes: [\(mistakesSummary)]. Sample words today: [\(sampleWords)]. Today's suggested plan: Vocab: \(vocabTask) | Grammar: \(focus.grammar) | Speaking: \(focus.speak)"
 
@@ -1802,6 +1995,7 @@ workflows:
 
                   learnerProfile.dailySpeakingTurns = 0
                   learnerProfile.dailySpeakingDate = todayKey()
+                  learnerProfile.dailyMicTurns = 0
                   learnerProfile.dailyGrammarTurns = 0
                   learnerProfile.dailyGrammarDate = todayKey()
                   saveLearnerProfile()
@@ -3992,6 +4186,19 @@ workflows:
                               Button("Đóng") { dismiss() }
                           }
                       }
+                      .alert("Sửa ghi chú bạn đồng hành", isPresented: Binding(
+                          get: { editingNoteID != nil },
+                          set: { if !$0 { editingNoteID = nil } }
+                      )) {
+                          TextField("Nội dung ghi chú...", text: $editingNoteText)
+                          Button("Hủy", role: .cancel) { editingNoteID = nil }
+                          Button("Lưu") {
+                              if let id = editingNoteID {
+                                  store.updateCompanionNote(id: id, newText: editingNoteText)
+                              }
+                              editingNoteID = nil
+                          }
+                      }
                   }
               }
           }
@@ -4759,6 +4966,7 @@ workflows:
               let save_word_en: String?
               let save_word_vi: String?
               let mistake_note_vi: String?
+              let mistake_code: String?
               let memory_note_vi: String?
           }
 
@@ -4847,7 +5055,7 @@ workflows:
                                           voice.stopAndCommit()
                                       } else if handsFreeMode && !speaker.isSpeaking && !isLoading && !voice.isRecording {
                                           voice.start { spoken in
-                                              sendMessage(spoken)
+                                              sendMessage(spoken, usedMic: true)
                                           }
                                       }
                                   } label: {
@@ -5085,7 +5293,7 @@ workflows:
                                   isInputFocused = false
                                   voice.start { spoken in
                                       inputText = spoken
-                                      sendMessage(spoken)
+                                      sendMessage(spoken, usedMic: true)
                                   }
                               } label: {
                                   Image(systemName: voice.isRecording ? "stop.circle.fill" : "mic.fill")
@@ -5219,7 +5427,7 @@ workflows:
                               DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
                                   if handsFreeMode && !speaker.isSpeaking && !isLoading && !voice.isRecording {
                                       voice.start { spoken in
-                                          sendMessage(spoken)
+                                          sendMessage(spoken, usedMic: true)
                                       }
                                   }
                               }
@@ -5581,7 +5789,12 @@ workflows:
                               return
                           }
                           if let mNote = payload.mistake_note_vi, !mNote.isEmpty {
-                              self.store.recordAICoachMistake(mNote)
+                              self.store.recordAICoachMistake(
+                                  mNote,
+                                  code: payload.mistake_code,
+                                  originalSample: self.lastPromptText,
+                                  correctedSample: payload.corrected_en
+                              )
                           }
                           self.messages.append(ChatMessage(
                               isUser: false,
@@ -5810,7 +6023,7 @@ workflows:
                   return keywords.contains { lower.contains($0) }
               }
 
-              private func sendMessage(_ raw: String, appendUserBubble: Bool = true) {
+              private func sendMessage(_ raw: String, appendUserBubble: Bool = true, usedMic: Bool = false) {
                   let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
                   guard !trimmed.isEmpty else { return }
                   let apiKey = store.geminiAPIKey
@@ -5821,7 +6034,7 @@ workflows:
                   if appendUserBubble {
                       inputText = ""
                       messages.append(ChatMessage(isUser: true, text: trimmed, viTranslation: nil, suggestion: nil))
-                      store.incrementSpeakingTurns()
+                      store.incrementSpeakingTurns(usedMic: usedMic)
                   }
                   lastPromptText = trimmed
                   errorNotice = nil
@@ -5864,6 +6077,7 @@ workflows:
                     Provide natural reply_en (staying in character), accurate Vietnamese translation in reply_vi, and next_hint_en.
                   Conversation:
                   \(historyText)
+                  - Mistake Code Rule: Whenever you fill mistake_note_vi, also set mistake_code to ONE canonical snake_case key (e.g. subject_verb_agreement, past_tense, missing_article, preposition_usage, plural_s, word_order, tense_mismatch, verb_form, vocabulary_choice, ending_sound) so repeated mistakes group accurately.
                   - Companion Memory Rule: Only if the learner shares a new lasting goal, work context, preference, or learning habit worth remembering on future days, put a concise Vietnamese note (under 12 words) in memory_note_vi; otherwise leave memory_note_vi empty.
                   Respond in JSON matching the schema.
                   """
@@ -5896,6 +6110,7 @@ workflows:
                                   "save_word_en": ["type": "STRING"],
                                   "save_word_vi": ["type": "STRING"],
                                   "mistake_note_vi": ["type": "STRING"],
+                                  "mistake_code": ["type": "STRING"],
                                   "memory_note_vi": ["type": "STRING"]
                               ],
                               "required": ["reply_en", "reply_vi", "next_hint_en"]
@@ -5936,7 +6151,12 @@ workflows:
                               return
                           }
                           if let mNote = payload.mistake_note_vi, !mNote.isEmpty {
-                              self.store.recordAICoachMistake(mNote)
+                              self.store.recordAICoachMistake(
+                                  mNote,
+                                  code: payload.mistake_code,
+                                  originalSample: self.lastPromptText,
+                                  correctedSample: payload.corrected_en
+                              )
                           }
                           if let memNote = payload.memory_note_vi, !memNote.isEmpty {
                               self.store.recordCompanionNote(memNote)
@@ -6426,7 +6646,21 @@ workflows:
                   let pal = store.palette
                   NavigationStack {
                       List {
-                          Section("v2.1.9 (Build 37) — Mới nhất") {
+                          Section("v2.2.0 (Build 38) — Mới nhất") {
+                              VStack(alignment: .leading, spacing: 6) {
+                                  Text("• Chuẩn hóa mã lỗi ngữ pháp (mistake_code) và gộp lỗi lặp theo mã chuẩn, giữ ưu tiên lỗi nặng thay vì cắt bỏ theo thứ tự.")
+                                  Text("• Gắn đúng ID lỗi cho từng câu bài tập, chấm đúng lỗi đó thay vì đánh dấu nhầm lỗi top.")
+                                  Text("• Tự đánh giá trình độ kết hợp thêm tín hiệu hội thoại & bài tập, hạ trần B1 nếu chỉ có dữ liệu từ vựng.")
+                                  Text("• Kế hoạch ngày cá nhân hóa theo lỗi đang gặp; tách riêng Lượt trò chuyện & Lượt nói Micro kèm lịch sử 7 ngày.")
+                                  Text("• Ghi chú bạn đồng hành hiển thị nguồn, ngày tạo, độ tin cậy & cho phép sửa; vá an toàn Keychain & kiểm tra formatVersion khi nhập sao lưu.")
+                              }
+                              .font(.caption)
+                              .foregroundColor(pal.ink)
+                              .padding(.vertical, 2)
+                          }
+                          .listRowBackground(pal.card)
+
+                          Section("v2.1.9 (Build 37)") {
                               VStack(alignment: .leading, spacing: 6) {
                                   Text("• Tích hợp AI nghe trực tiếp file ghi âm (WAV) để chấm phát âm khắt khe: phát hiện chính xác khi bạn nuốt âm cuối như /t/ trong 'night', /d/, /s/, /k/...")
                                   Text("• Hiển thị âm thực tế AI nghe được và mẹo đặt lưỡi/hơi để sửa ngay.")
@@ -7324,6 +7558,8 @@ workflows:
           struct LearnerProfileSheet: View {
               @EnvironmentObject var store: WordStore
               @Environment(\.dismiss) var dismiss
+              @State private var editingNoteID: UUID? = nil
+              @State private var editingNoteText: String = ""
 
               var body: some View {
                   let pal = store.palette
@@ -7371,22 +7607,36 @@ workflows:
                               }
                           }
 
-                          Section("Ghi chú bạn đồng hành đang nhớ (\((store.learnerProfile.companionNotes ?? []).count))") {
-                              let notes = store.learnerProfile.companionNotes ?? []
-                              if notes.isEmpty {
+                          Section("Ghi chú bạn đồng hành đang nhớ (\(store.allCompanionNoteItems().count))") {
+                              let noteItems = store.allCompanionNoteItems()
+                              if noteItems.isEmpty {
                                   Text("Khi bạn chia sẻ mục tiêu, công việc hoặc thói quen học, bạn đồng hành sẽ tự động ghi nhớ tại đây.")
                                       .font(.caption)
                                       .foregroundColor(pal.muted)
                                       .listRowBackground(pal.card)
                               } else {
-                                  ForEach(Array(notes.enumerated()), id: \.offset) { idx, note in
-                                      HStack {
-                                          Text(note)
-                                              .font(.caption)
-                                              .foregroundColor(pal.ink)
+                                  ForEach(noteItems) { item in
+                                      HStack(alignment: .top, spacing: 8) {
+                                          VStack(alignment: .leading, spacing: 3) {
+                                              Text(item.text)
+                                                  .font(.caption.bold())
+                                                  .foregroundColor(pal.ink)
+                                              Text("\(item.source) • \(item.createdAt.formatted(date: .abbreviated, time: .omitted)) • Tin cậy \(Int(item.confidence * 100))%")
+                                                  .font(.caption2)
+                                                  .foregroundColor(pal.muted)
+                                          }
                                           Spacer()
                                           Button {
-                                              store.deleteCompanionNote(at: idx)
+                                              editingNoteID = item.id
+                                              editingNoteText = item.text
+                                          } label: {
+                                              Image(systemName: "pencil")
+                                                  .font(.caption)
+                                                  .foregroundColor(pal.accent)
+                                          }
+                                          .buttonStyle(.plain)
+                                          Button {
+                                              store.deleteCompanionNote(id: item.id)
                                           } label: {
                                               Image(systemName: "trash")
                                                   .font(.caption)
@@ -7460,9 +7710,11 @@ workflows:
               let answer: String
               let explanation_vi: String
               let example_en: String
+              let mistake_code: String?
+              var targetMistakeID: UUID? = nil
 
               enum CodingKeys: String, CodingKey {
-                  case prompt, options, answer, explanation_vi, example_en
+                  case prompt, options, answer, explanation_vi, example_en, mistake_code
               }
           }
 
@@ -7533,8 +7785,8 @@ workflows:
                                               guard selectedOption == nil else { return }
                                               selectedOption = opt
                                               if isRight { score += 1 }
-                                              if let firstMistake = store.prioritizedActiveMistakes(limit: 1).first {
-                                                  store.markMistakePracticed(id: firstMistake.id, correct: isRight)
+                                              if let targetID = q.targetMistakeID {
+                                                  store.markMistakePracticed(id: targetID, correct: isRight)
                                               }
                                           } label: {
                                               HStack {
@@ -7634,7 +7886,8 @@ workflows:
                   let weakList = weak.map { "\($0.word) (\($0.vi))" }.joined(separator: ", ")
                   let prompt = """
                   Create 3 short English multiple-choice correction drills for a Vietnamese beginner.
-                  Target mistakes: [\(mistakeList)].
+                  Target mistakes (with code): [\(mistakes.map { "\($0.code ?? "general"): \($0.pattern)" }.joined(separator: "; "))].
+                  Set mistake_code on each question to the matching mistake code (or "" if general/vocab).
                   Weak words: [\(weakList)].
                   Each question must have: prompt (in Vietnamese/English), 3 concise options, exact answer matching one option, explanation_vi (short Vietnamese explanation), and example_en (short natural English sentence).
                   Return JSON matching schema.
@@ -7667,7 +7920,8 @@ workflows:
                                               "options": ["type": "ARRAY", "items": ["type": "STRING"]],
                                               "answer": ["type": "STRING"],
                                               "explanation_vi": ["type": "STRING"],
-                                              "example_en": ["type": "STRING"]
+                                              "example_en": ["type": "STRING"],
+                                              "mistake_code": ["type": "STRING"]
                                           ],
                                           "required": ["prompt", "options", "answer", "explanation_vi", "example_en"]
                                       ]
@@ -7691,7 +7945,14 @@ workflows:
                              let jsonData = rawText.data(using: .utf8),
                              let payload = try? JSONDecoder().decode(MistakeDrillPayload.self, from: jsonData),
                              !payload.questions.isEmpty {
-                              self.questions = payload.questions
+                              self.questions = payload.questions.map { q in
+                                  var copy = q
+                                  let qCode = (q.mistake_code ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                                  if !qCode.isEmpty {
+                                      copy.targetMistakeID = mistakes.first(where: { ($0.code ?? "").lowercased() == qCode })?.id
+                                  }
+                                  return copy
+                              }
                               self.statusText = "Bài tập được AI tạo riêng từ lỗi sai của bạn."
                           } else {
                               self.buildOfflineDrills(mistakes: mistakes, weak: weak)
@@ -7710,22 +7971,30 @@ workflows:
                           options: [w.vi, "Hợp đồng mới", "Thời gian nghỉ"].shuffled(),
                           answer: w.vi,
                           explanation_vi: "'\(w.word)' (\(w.ipa)) có nghĩa là '\(w.vi)'.",
-                          example_en: w.ex
+                          example_en: w.ex,
+                          mistake_code: nil,
+                          targetMistakeID: nil
                       ))
                   }
+                  let pastMistakeID = mistakes.first(where: { ($0.code ?? "").contains("past") || ($0.code ?? "").contains("tense") })?.id
                   list.append(MistakeDrillQuestion(
                       prompt: "Chọn câu đúng thì Quá khứ: 'Hôm qua tôi đã gửi báo giá'",
                       options: ["I sent the quote yesterday.", "I send the quote yesterday.", "I am send the quote."],
                       answer: "I sent the quote yesterday.",
                       explanation_vi: "Quá khứ của 'send' là 'sent' (bất quy tắc).",
-                      example_en: "I sent the quote yesterday."
+                      example_en: "I sent the quote yesterday.",
+                      mistake_code: "past_tense",
+                      targetMistakeID: pastMistakeID
                   ))
+                  let svaMistakeID = mistakes.first(where: { ($0.code ?? "").contains("subject_verb") })?.id
                   list.append(MistakeDrillQuestion(
                       prompt: "Chọn câu đúng với ngôi He/She: 'Anh ấy làm việc lúc 8 giờ'",
                       options: ["He work at 8 AM.", "He works at 8 AM.", "He working at 8 AM."],
                       answer: "He works at 8 AM.",
                       explanation_vi: "Ngôi He/She/It ở hiện tại đơn phải thêm -s vào sau động từ.",
-                      example_en: "He works at 8 AM."
+                      example_en: "He works at 8 AM.",
+                      mistake_code: "subject_verb_agreement",
+                      targetMistakeID: svaMistakeID
                   ))
                   questions = list
               }
@@ -7745,7 +8014,8 @@ workflows:
                               reportRow(title: "Trình độ hiện tại", value: "\(m.level.shortLabel)\(m.isAutoLevel ? " (Tự động)" : " (Tự chọn)")", pal: pal)
                               reportRow(title: "Từ đã thuộc tích lũy", value: "\(m.masteredCount) / \(m.totalWordsCount)", pal: pal)
                               reportRow(title: "Học mới + Ôn hôm nay", value: "\(m.todayNewCount + m.todayReviewCount) / \(m.dailyTarget) từ", pal: pal)
-                              reportRow(title: "Lượt nói với Gia sư AI hôm nay", value: "\(m.speakingTurnsToday) lượt", pal: pal)
+                              reportRow(title: "Lượt trò chuyện AI hôm nay", value: "\(m.chatTurnsToday) lượt", pal: pal)
+                              reportRow(title: "Lượt nói Micro hôm nay", value: "\(m.micTurnsToday) lượt", pal: pal)
                               reportRow(title: "Từ cần ôn SRS hiện tại", value: "\(m.dueSRSCount) từ", pal: pal)
                               reportRow(title: "Chuỗi học liên tục", value: "\(m.streakCount) ngày", pal: pal)
                           }
@@ -7768,6 +8038,23 @@ workflows:
                                           .font(.caption)
                                           .foregroundColor(pal.accent)
                                           .listRowBackground(pal.card)
+                                  }
+                              }
+                          }
+
+                          if !m.recentHistory.isEmpty {
+                              Section("Xu hướng 7 ngày gần nhất") {
+                                  ForEach(m.recentHistory) { day in
+                                      HStack {
+                                          Text(day.date)
+                                              .font(.caption.bold())
+                                              .foregroundColor(pal.ink)
+                                          Spacer()
+                                          Text("\(day.vocabCount) từ • \(day.chatTurns) chat • \(day.micTurns) mic")
+                                              .font(.caption2)
+                                              .foregroundColor(pal.muted)
+                                      }
+                                      .listRowBackground(pal.card)
                                   }
                               }
                           }
@@ -8769,7 +9056,7 @@ workflows:
                               showResetDone = true
                           }
                       } message: {
-                          Text("Toàn bộ từ đã thuộc, lịch ôn SRS, bài học hiện tại và số đếm hôm nay sẽ về 0 (API Key và từ bạn tự thêm vẫn được giữ nguyên).")
+                          Text("Toàn bộ từ đã thuộc, lịch ôn SRS, bài học hiện tại và số đếm hôm nay sẽ về 0 (API Key, từ tự thêm, danh sách lỗi & trình độ chọn tay vẫn giữ nguyên — vào Hồ sơ trí nhớ nếu muốn xóa riêng).")
                       }
                       .alert("Đã reset xong!", isPresented: $showResetDone) {
                           Button("Bắt đầu học ngay", role: .cancel) { }
