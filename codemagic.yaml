@@ -988,7 +988,6 @@ workflows:
               }
           }
 
-          final 
           struct SavedChatMessage: Codable, Identifiable {
               let id: UUID
               let isUser: Bool
