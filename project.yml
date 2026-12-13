@@ -14,8 +14,14 @@ targets:
     info:
       path: TuVung1000App/Info.plist
       properties:
-        CFBundleDisplayName: "1000 Từ"
+        CFBundleDisplayName: "LexiNote"
+        CFBundleShortVersionString: "2.1.3"
+        CFBundleVersion: "31"
         UILaunchScreen: {}
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        NSMicrophoneUsageDescription: "Ứng dụng cần quyền micro để nghe, kiểm tra phát âm và trò chuyện với gia sư AI."
+        NSSpeechRecognitionUsageDescription: "Ứng dụng cần quyền nhận diện giọng nói để chấm điểm phát âm và nhập câu nói tiếng Anh của bạn."
         CFBundleURLTypes:
           - CFBundleURLSchemes:
               - tuvung1000
@@ -29,6 +35,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_VERSION: "5.0"
+        MARKETING_VERSION: "2.1.3"
+        CURRENT_PROJECT_VERSION: "31"
     dependencies:
       - target: TuVung1000Widget
 
@@ -42,7 +50,9 @@ targets:
     info:
       path: TuVung1000Widget/Info.plist
       properties:
-        CFBundleDisplayName: "1000 Từ Widget"
+        CFBundleDisplayName: "LexiNote Widget"
+        CFBundleShortVersionString: "2.1.3"
+        CFBundleVersion: "31"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     entitlements:
@@ -55,3 +65,5 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app.widget
         SWIFT_VERSION: "5.0"
         SKIP_INSTALL: YES
+        MARKETING_VERSION: "2.1.3"
+        CURRENT_PROJECT_VERSION: "31"
