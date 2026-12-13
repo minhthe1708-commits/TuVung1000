@@ -118,7 +118,7 @@ final class PronunciationChecker: ObservableObject {
                     self.feedbackMessage = "Vui lòng cấp quyền Nhận diện giọng nói trong Cài đặt iPhone."
                     return
                 }
-                guard let recognizer = self.activeRecognizer, recognizer.isAvailable else {
+                guard let recognizer = self.speechRecognizer, recognizer.isAvailable else {
                     self.feedbackMessage = "Micro nhận diện tạm thời không khả dụng (kiểm tra mạng hoặc bật Đọc chính tả trong Cài đặt iPhone)."
                     return
                 }
@@ -169,7 +169,7 @@ final class PronunciationChecker: ObservableObject {
             return
         }
 
-        recognitionTask = activeRecognizer?.recognitionTask(with: request) { [weak self] result, error in
+        recognitionTask = speechRecognizer?.recognitionTask(with: request) { [weak self] result, error in
             guard let self else { return }
             DispatchQueue.main.async {
                 if let result = result, !self.isFinalized {
@@ -358,7 +358,7 @@ final class VoiceInputManager: ObservableObject {
                     self.errorMessage = "Chưa bật quyền Nhận diện giọng nói."
                     return
                 }
-                guard let recognizer = self.speechRecognizer, recognizer.isAvailable else {
+                guard let recognizer = self.activeRecognizer, recognizer.isAvailable else {
                     self.errorMessage = "Micro nhận diện cần kết nối mạng hoặc bật Đọc chính tả (Dictation)."
                     return
                 }
@@ -409,7 +409,7 @@ final class VoiceInputManager: ObservableObject {
             return
         }
 
-        recognitionTask = speechRecognizer?.recognitionTask(with: request) { [weak self] result, error in
+        recognitionTask = activeRecognizer?.recognitionTask(with: request) { [weak self] result, error in
             guard let self else { return }
             DispatchQueue.main.async {
                 if let result = result, self.isRecording, !self.didEmitResult {
