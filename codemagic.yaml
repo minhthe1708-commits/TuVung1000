@@ -43,8 +43,8 @@ workflows:
                 path: TuVung1000App/Info.plist
                 properties:
                   CFBundleDisplayName: "LexiNote"
-                  CFBundleShortVersionString: "1.7.2"
-                  CFBundleVersion: "16"
+                  CFBundleShortVersionString: "1.7.3"
+                  CFBundleVersion: "17"
                   UILaunchScreen: {}
                   UIFileSharingEnabled: true
                   LSSupportsOpeningDocumentsInPlace: true
@@ -63,8 +63,8 @@ workflows:
                   PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app
                   ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
                   SWIFT_VERSION: "5.0"
-                  MARKETING_VERSION: "1.7.2"
-                  CURRENT_PROJECT_VERSION: "16"
+                  MARKETING_VERSION: "1.7.3"
+                  CURRENT_PROJECT_VERSION: "17"
               dependencies:
                 - target: TuVung1000Widget
 
@@ -79,8 +79,8 @@ workflows:
                 path: TuVung1000Widget/Info.plist
                 properties:
                   CFBundleDisplayName: "LexiNote Widget"
-                  CFBundleShortVersionString: "1.7.2"
-                  CFBundleVersion: "16"
+                  CFBundleShortVersionString: "1.7.3"
+                  CFBundleVersion: "17"
                   NSExtension:
                     NSExtensionPointIdentifier: com.apple.widgetkit-extension
               entitlements:
@@ -93,8 +93,8 @@ workflows:
                   PRODUCT_BUNDLE_IDENTIFIER: com.tuvung1000.app.widget
                   SWIFT_VERSION: "5.0"
                   SKIP_INSTALL: YES
-                  MARKETING_VERSION: "1.7.2"
-                  CURRENT_PROJECT_VERSION: "16"
+                  MARKETING_VERSION: "1.7.3"
+                  CURRENT_PROJECT_VERSION: "17"
           EOF
 
           cat << 'EOF' > Shared/WordModel.swift
@@ -2803,10 +2803,13 @@ workflows:
                                   .padding()
                               }
                               .scrollDismissesKeyboard(.interactively)
-                              .contentShape(Rectangle())
-                              .onTapGesture {
-                                  isInputFocused = false
-                              }
+                              .simultaneousGesture(
+                                  TapGesture().onEnded {
+                                      if isInputFocused {
+                                          isInputFocused = false
+                                      }
+                                  }
+                              )
                               .background(pal.bg)
                               .onChange(of: messages.count) { _, _ in
                                   if let last = messages.last {
@@ -3354,9 +3357,6 @@ workflows:
                       .padding()
                   }
                   .scrollDismissesKeyboard(.interactively)
-                  .onTapGesture {
-                      isDictationFocused = false
-                  }
                   .background(pal.bg)
                   .toolbar {
                       ToolbarItemGroup(placement: .keyboard) {
@@ -3566,15 +3566,19 @@ workflows:
                               .font(.subheadline.bold())
                               .foregroundColor(dictationCorrect ? pal.green : .red)
 
-                          Button("Câu tiếp theo →") {
+                          Button {
                               generateQuiz(autoSpeak: true)
+                          } label: {
+                              Text("Câu tiếp theo →")
+                                  .font(.subheadline.bold())
+                                  .frame(maxWidth: .infinity)
+                                  .padding(.vertical, 12)
+                                  .background(pal.accent)
+                                  .foregroundColor(.white)
+                                  .cornerRadius(10)
+                                  .contentShape(Rectangle())
                           }
-                          .font(.subheadline.bold())
-                          .frame(maxWidth: .infinity)
-                          .padding(.vertical, 10)
-                          .background(pal.accent)
-                          .foregroundColor(.white)
-                          .cornerRadius(10)
+                          .buttonStyle(.plain)
                       }
                   }
               }
@@ -3621,15 +3625,19 @@ workflows:
                       }
 
                       if selectedOptionID != nil {
-                          Button("Câu tiếp theo →") {
+                          Button {
                               generateQuiz(autoSpeak: quizMode == .listenToMeaning)
+                          } label: {
+                              Text("Câu tiếp theo →")
+                                  .font(.subheadline.bold())
+                                  .frame(maxWidth: .infinity)
+                                  .padding(.vertical, 12)
+                                  .background(pal.accent)
+                                  .foregroundColor(.white)
+                                  .cornerRadius(10)
+                                  .contentShape(Rectangle())
                           }
-                          .font(.subheadline.bold())
-                          .frame(maxWidth: .infinity)
-                          .padding(.vertical, 10)
-                          .background(pal.accent)
-                          .foregroundColor(.white)
-                          .cornerRadius(10)
+                          .buttonStyle(.plain)
                           .padding(.top, 4)
                       }
                   }
@@ -3652,7 +3660,8 @@ workflows:
                       pool = store.allWords
                   }
 
-                  guard let target = pool.randomElement() else { return }
+                  let candidates = pool.filter { $0.id != quizQuestion?.id }
+                  guard let target = (candidates.isEmpty ? pool : candidates).randomElement() else { return }
                   var opts = [target]
                   let distractors = store.allWords.filter { $0.id != target.id }.shuffled().prefix(3)
                   opts.append(contentsOf: distractors)
@@ -3680,8 +3689,8 @@ workflows:
               @State private var showBackupAlert = false
 
               private var appVersionText: String {
-                  let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.7.2"
-                  let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "16"
+                  let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.7.3"
+                  let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "17"
                   return "\(ver) (Build \(build))"
               }
 
