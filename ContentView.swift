@@ -340,8 +340,18 @@ struct PronunciationResultDetailsView: View {
                 }
             }
 
+            if let wrong = checker.wrongSoundsSummary, !wrong.isEmpty {
+                Text("Âm cần sửa: \(wrong)")
+                    .font(.caption.bold())
+                    .foregroundColor(.red)
+                    .padding(8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.red.opacity(0.08))
+                    .cornerRadius(8)
+            }
+
             if let tip = checker.aiTipVi, !tip.isEmpty {
-                Text("Mẹo sửa: \(tip)")
+                Text("Khẩu hình miệng & lưỡi: \(tip)")
                     .font(.caption)
                     .foregroundColor(pal.ink)
                     .padding(8)
@@ -350,16 +360,32 @@ struct PronunciationResultDetailsView: View {
                     .cornerRadius(8)
             }
 
+            if !checker.wordScores.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 5) {
+                        ForEach(checker.wordScores) { ws in
+                            Text("\(ws.word) · \(ws.score)%")
+                                .font(.caption2.bold())
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3)
+                                .background(phonemeColor(ws.score).opacity(0.14))
+                                .foregroundColor(phonemeColor(ws.score))
+                                .cornerRadius(6)
+                        }
+                    }
+                }
+            }
+
             if !checker.phonemeScores.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 5) {
                         ForEach(checker.phonemeScores) { item in
-                            Text("/\(item.phoneme)/ \(item.score)%")
+                            Text("/\(item.phoneme)/ · \(item.statusLabel)")
                                 .font(.caption2.bold())
-                                .padding(.horizontal, 6)
+                                .padding(.horizontal, 7)
                                 .padding(.vertical, 3)
-                                .background(phonemeColor(item.score).opacity(0.14))
-                                .foregroundColor(phonemeColor(item.score))
+                                .background(phonemeStatusColor(item.status).opacity(0.14))
+                                .foregroundColor(phonemeStatusColor(item.status))
                                 .cornerRadius(6)
                         }
                     }
@@ -429,6 +455,14 @@ struct PronunciationResultDetailsView: View {
         if score >= 80 { return pal.green }
         if score >= 60 { return .orange }
         return .red
+    }
+
+    private func phonemeStatusColor(_ status: String) -> Color {
+        switch status {
+        case "ok": return pal.green
+        case "blur": return .orange
+        default: return .red
+        }
     }
 }
 
@@ -3547,7 +3581,28 @@ struct ReleaseNotesSheet: View {
         let pal = store.palette
         NavigationStack {
             List {
-                Section("v2.2.2 (Build 40) — Mới nhất") {
+                Section("v2.3.1 (Build 42) — Mới nhất") {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("• Thêm đăng nhập tài khoản Email & Đồng bộ Cloud 2 chiều qua Supabase (gộp thông minh tiến độ SRS, từ đã thuộc, chuỗi ngày và lỗi sai giữa iPhone và LexiNote Web).")
+                    }
+                    .font(.caption)
+                    .foregroundColor(pal.ink)
+                    .padding(.vertical, 2)
+                }
+                .listRowBackground(pal.card)
+
+                Section("v2.3.0 (Build 41)") {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("• Nâng cấp hệ thống chấm phát âm 3 lớp: Lớp 1 AVAudioConverter (WAV 16kHz Mono), Lớp 2 Apple Speech đối chiếu & chấm điểm từng từ, Lớp 3 Gemini AI phân tích âm IPA (3 mức: Chuẩn / Hơi mờ / Sai), phát hiện âm sai và hướng dẫn đặt miệng & lưỡi.")
+                        Text("• Hỗ trợ thu âm chấm bằng Gemini AI ngay cả khi Apple Dictation tạm thời không khả dụng; hiển thị rõ lỗi 401/429 nếu Key hết lượt.")
+                    }
+                    .font(.caption)
+                    .foregroundColor(pal.ink)
+                    .padding(.vertical, 2)
+                }
+                .listRowBackground(pal.card)
+
+                Section("v2.2.2 (Build 40)") {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("• Mặc định chấm phát âm trên máy bằng Apple Speech (bảo vệ riêng tư); tùy chọn bật Gemini AI nghe audio WAV 16kHz trong Cài đặt.")
                         Text("• Sửa đồng bộ phiên ghi âm (tránh kết quả cũ ghi đè), lọc im lặng trước khi gửi AI và khắc phục lỗi sửa/xóa ghi chú cũ.")
@@ -5582,6 +5637,11 @@ struct SettingsView: View {
     @ObservedObject private var speaker = SpeechSpeaker.shared
     @Environment(\.dismiss) var dismiss
     @State private var apiKeyInput: String = ""
+    @State private var sbURLInput: String = ""
+    @State private var sbAnonInput: String = ""
+    @State private var cloudEmailInput: String = ""
+    @State private var cloudPassInput: String = ""
+    @State private var showSupabaseConfig: Bool = false
     @State private var savedBanner: Bool = false
     @FocusState private var isApiKeyFocused: Bool
 
@@ -5837,6 +5897,95 @@ struct SettingsView: View {
                 }
 
                 Section(
+                    header: Text("Tài khoản & Đồng bộ Cloud (Email)"),
+                    footer: Text("Đăng nhập cùng Email trên iPhone và LexiNote Web để gộp tiến độ tự động qua Supabase (miễn phí, không cần thẻ).")
+                ) {
+                    DisclosureGroup("Cấu hình máy chủ Supabase", isExpanded: $showSupabaseConfig) {
+                        TextField("https://xxxx.supabase.co", text: $sbURLInput)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                        SecureField("Supabase Anon Public Key...", text: $sbAnonInput)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                        Button("Lưu cấu hình Supabase") {
+                            store.supabaseURL = sbURLInput
+                            store.supabaseAnonKey = sbAnonInput
+                            showSupabaseConfig = false
+                        }
+                        .foregroundColor(pal.accent)
+                    }
+                    .listRowBackground(pal.card)
+
+                    if store.isCloudSignedIn {
+                        HStack {
+                            Text("Tài khoản")
+                            Spacer()
+                            Text(store.cloudEmail).foregroundColor(pal.green).font(.caption.bold())
+                        }
+                        .listRowBackground(pal.card)
+
+                        Button {
+                            store.supabaseURL = sbURLInput
+                            store.supabaseAnonKey = sbAnonInput
+                            store.syncWithCloud()
+                        } label: {
+                            HStack {
+                                Label(store.isSyncingCloud ? "Đang đồng bộ..." : "Đồng bộ ngay (2 chiều)", systemImage: "arrow.triangle.2.circlepath.icloud")
+                                    .foregroundColor(pal.accent)
+                                if store.isSyncingCloud {
+                                    Spacer()
+                                    ProgressView().scaleEffect(0.8)
+                                }
+                            }
+                        }
+                        .disabled(store.isSyncingCloud)
+                        .listRowBackground(pal.card)
+
+                        Button(role: .destructive) {
+                            store.cloudSignOut()
+                        } label: {
+                            Label("Đăng xuất tài khoản Cloud", systemImage: "rectangle.portrait.and.arrow.right")
+                        }
+                        .listRowBackground(pal.card)
+                    } else {
+                        TextField("Email đăng nhập...", text: $cloudEmailInput)
+                            .keyboardType(.emailAddress)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .listRowBackground(pal.card)
+                        SecureField("Mật khẩu (>= 6 ký tự)...", text: $cloudPassInput)
+                            .listRowBackground(pal.card)
+                        HStack(spacing: 12) {
+                            Button("Đăng nhập") {
+                                store.supabaseURL = sbURLInput
+                                store.supabaseAnonKey = sbAnonInput
+                                store.cloudSignIn(email: cloudEmailInput, password: cloudPassInput)
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(pal.accent)
+                            .disabled(store.isSyncingCloud)
+
+                            Button("Đăng ký") {
+                                store.supabaseURL = sbURLInput
+                                store.supabaseAnonKey = sbAnonInput
+                                store.cloudSignUp(email: cloudEmailInput, password: cloudPassInput)
+                            }
+                            .buttonStyle(.bordered)
+                            .tint(pal.green)
+                            .disabled(store.isSyncingCloud)
+                        }
+                        .listRowBackground(pal.card)
+                    }
+
+                    if !store.cloudSyncStatus.isEmpty {
+                        Text(store.cloudSyncStatus)
+                            .font(.caption)
+                            .foregroundColor(pal.muted)
+                            .listRowBackground(pal.card)
+                    }
+                }
+
+                Section(
                     header: Text("Gemini API Key (Bảo mật Keychain)"),
                     footer: Text("API Key được lưu an toàn trong iOS Keychain trên máy, không đưa vào file sao lưu.")
                 ) {
@@ -5921,6 +6070,10 @@ struct SettingsView: View {
             }
             .onAppear {
                 apiKeyInput = store.geminiAPIKey
+                sbURLInput = store.supabaseURL
+                sbAnonInput = store.supabaseAnonKey
+                cloudEmailInput = store.cloudEmail
+                showSupabaseConfig = store.supabaseURL.isEmpty || store.supabaseAnonKey.isEmpty
             }
             .onDisappear {
                 isApiKeyFocused = false

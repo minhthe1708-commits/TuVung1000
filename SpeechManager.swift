@@ -343,10 +343,26 @@ struct SpokenWordDiff: Identifiable {
     let matched: Bool
 }
 
+struct WordPronunciationScore: Identifiable, Hashable {
+    let id = UUID()
+    let word: String
+    let score: Int
+    let note: String?
+}
+
 struct PhonemeScoreItem: Identifiable, Hashable {
     let id = UUID()
     let phoneme: String
+    let status: String // "ok", "blur", "wrong"
     let score: Int
+
+    var statusLabel: String {
+        switch status {
+        case "ok": return "Chuẩn"
+        case "blur": return "Hơi mờ"
+        default: return "Sai"
+        }
+    }
 }
 
 final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDelegate {
@@ -364,6 +380,8 @@ final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDeleg
     @Published var aiTipVi: String? = nil
     @Published var aiJudged: Bool = false
     @Published var phonemeScores: [PhonemeScoreItem] = []
+    @Published var wordScores: [WordPronunciationScore] = []
+    @Published var wrongSoundsSummary: String? = nil
     @Published var engineBadge: String? = nil
 
     private let audioEngine = AVAudioEngine()
@@ -373,6 +391,9 @@ final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDeleg
     private var currentTarget: String = ""
     private var isFinalized: Bool = false
     private var minSegmentConfidence: Float = 1.0
+    private var lastSegments: [SFTranscriptionSegment] = []
+    private var pcmConverter: AVAudioConverter? = nil
+    private var pcmTargetFormat: AVAudioFormat? = nil
     private var recordingFile: AVAudioFile? = nil
     private var playbackPlayer: AVAudioPlayer? = nil
     private var lastLevelUpdate: TimeInterval = 0
@@ -444,6 +465,9 @@ final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDeleg
         aiTipVi = nil
         aiJudged = false
         phonemeScores = []
+        wordScores = []
+        wrongSoundsSummary = nil
+        lastSegments = []
         engineBadge = nil
         evaluationToken = UUID()
         aiTask?.cancel()
@@ -512,6 +536,14 @@ final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDeleg
         let format = inputNode.outputFormat(forBus: 0)
         let inputRate = max(8000.0, format.sampleRate)
         self.recordedSampleRate = 16000
+        let targetFmt = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16000, channels: 1, interleaved: false)
+        self.pcmTargetFormat = targetFmt
+        if let targetFmt = targetFmt {
+            self.pcmConverter = AVAudioConverter(from: format, to: targetFmt)
+        } else {
+            self.pcmConverter = nil
+        }
+
         pcmLock.lock()
         self.recordedPCM16.removeAll(keepingCapacity: true)
         self.resamplePhase = 0
@@ -522,14 +554,40 @@ final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDeleg
         inputNode.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
             request?.append(buffer)
             try? self?.recordingFile?.write(from: buffer)
-            if let self = self, let ch = buffer.floatChannelData?[0] {
-                let count = Int(buffer.frameLength)
-                let maxSamples = 16000 * 15
-                if count > 0 {
+            guard let self = self else { return }
+            let count = Int(buffer.frameLength)
+            let maxSamples = 16000 * 15
+            if count > 0 {
+                var batch: [Int16] = []
+                if let converter = self.pcmConverter, let outFmt = self.pcmTargetFormat {
+                    let outCap = AVAudioFrameCount(max(64, Int(Double(count) * (16000.0 / inputRate)) + 16))
+                    if let outBuf = AVAudioPCMBuffer(pcmFormat: outFmt, frameCapacity: outCap) {
+                        var consumed = false
+                        var convErr: NSError? = nil
+                        let status = converter.convert(to: outBuf, error: &convErr) { _, outStatus in
+                            if consumed {
+                                outStatus.pointee = .noDataNow
+                                return nil
+                            }
+                            consumed = true
+                            outStatus.pointee = .haveData
+                            return buffer
+                        }
+                        if (status == .haveData || status == .inputRanDry),
+                           convErr == nil,
+                           let ptr = outBuf.int16ChannelData?[0] {
+                            let outLen = Int(outBuf.frameLength)
+                            batch.reserveCapacity(outLen)
+                            for i in 0..<outLen {
+                                batch.append(ptr[i])
+                            }
+                        }
+                    }
+                }
+                if batch.isEmpty, let ch = buffer.floatChannelData?[0] {
                     let ratio = inputRate / 16000.0
                     self.pcmLock.lock()
                     var pos = self.resamplePhase
-                    var batch: [Int16] = []
                     batch.reserveCapacity(Int(Double(count) / ratio) + 2)
                     while pos < Double(count) {
                         let idx0 = min(count - 1, Int(pos))
@@ -541,6 +599,13 @@ final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDeleg
                         pos += ratio
                     }
                     self.resamplePhase = pos - Double(count)
+                    self.recordedPCM16.append(contentsOf: batch)
+                    if self.recordedPCM16.count > maxSamples {
+                        self.recordedPCM16.removeFirst(self.recordedPCM16.count - maxSamples)
+                    }
+                    self.pcmLock.unlock()
+                } else if !batch.isEmpty {
+                    self.pcmLock.lock()
                     self.recordedPCM16.append(contentsOf: batch)
                     if self.recordedPCM16.count > maxSamples {
                         self.recordedPCM16.removeFirst(self.recordedPCM16.count - maxSamples)
@@ -581,6 +646,7 @@ final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDeleg
                     if !text.isEmpty {
                         self.recognizedText = text
                     }
+                    self.lastSegments = result.bestTranscription.segments
                     let confs = result.bestTranscription.segments.map(\.confidence).filter { $0 > 0 }
                     if let minC = confs.min() {
                         self.minSegmentConfidence = minC
@@ -644,6 +710,8 @@ final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDeleg
             engineBadge = nil
             wordDiffs = []
             phonemeScores = []
+            wordScores = []
+            wrongSoundsSummary = nil
             recognizedText = ""
             matchScore = 0
             feedbackMessage = "Chưa nghe thấy giọng nói. Hãy bấm micro và đọc to, rõ nhé!"
@@ -717,18 +785,56 @@ final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDeleg
         return data
     }
 
+    private func buildLayer2Context(target: String) -> (wordScores: [WordPronunciationScore], summary: String) {
+        let targetTokens = normalize(target).split(separator: " ").map(String.init)
+        let segs = lastSegments
+        var scores: [WordPronunciationScore] = []
+        var lines: [String] = []
+
+        for (idx, tWord) in targetTokens.enumerated() {
+            var matchedSeg: SFTranscriptionSegment? = nil
+            if idx < segs.count && normalize(segs[idx].substring) == tWord {
+                matchedSeg = segs[idx]
+            } else {
+                matchedSeg = segs.first(where: { normalize($0.substring) == tWord })
+            }
+            if let seg = matchedSeg {
+                let conf = seg.confidence > 0 ? Int((seg.confidence * 100).rounded()) : 82
+                let alts = seg.alternativeSubstrings.prefix(3).joined(separator: ", ")
+                let note = conf < 65 ? "độ rõ \(conf)%" : nil
+                scores.append(WordPronunciationScore(word: tWord, score: conf, note: note))
+                lines.append("\(tWord): matched (conf=\(conf)%, alts=[\(alts)])")
+            } else if idx < segs.count {
+                let spoken = normalize(segs[idx].substring)
+                let sim = Int((similarity(tWord, spoken) * 100).rounded())
+                scores.append(WordPronunciationScore(word: tWord, score: max(15, sim - 15), note: "nghe thành '\(segs[idx].substring)'"))
+                lines.append("\(tWord): heard='\(segs[idx].substring)' (sim=\(sim)%)")
+            } else {
+                scores.append(WordPronunciationScore(word: tWord, score: 0, note: "chưa nghe rõ"))
+                lines.append("\(tWord): missing")
+            }
+        }
+        let transcript = recognizedText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let summary = "Apple Speech transcript='\(transcript)'; words=[\(lines.joined(separator: "; "))]"
+        return (scores, summary)
+    }
+
     private func evaluateWithGeminiAudio(wavData: Data, apiKey: String, token: UUID) {
         let target = currentTarget.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !target.isEmpty else {
             evaluatePronunciation()
             return
         }
+        let layer2 = buildLayer2Context(target: target)
         isAnalyzingAI = true
         missingEnding = nil
         aiPhoneticHeard = nil
         aiTipVi = nil
+        wrongSoundsSummary = nil
+        phonemeScores = []
+        wordScores = layer2.wordScores
         aiJudged = false
-        feedbackMessage = "AI đang nghe kỹ từng âm (kể cả âm cuối)..."
+        feedbackMessage = "Đang phân tích 3 lớp (WAV 16kHz + Speech + Gemini AI)..."
 
         guard let url = URL(string: "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent") else {
             isAnalyzingAI = false
@@ -739,18 +845,25 @@ final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDeleg
         let prompt = """
 You are a fair, objective native English pronunciation examiner evaluating a Vietnamese learner.
 Target English word or phrase: "\(target)"
+Layer-2 Speech Recognition reference (NOTE: Apple Speech often auto-corrects mispronounced words into valid words; use it ONLY as a secondary clue and prioritize listening directly to the raw WAV audio):
+\(layer2.summary)
 
-Listen carefully to the raw audio recording and evaluate fairly:
-1. Check vowel accuracy, consonant clarity, word stress, and whether any required final consonant is genuinely omitted. Only set "missing_ending" if a final consonant is clearly missing; do not invent errors if pronunciation is natural (including normal American unreleased stops).
-2. If the audio is silent, noise-only, or unintelligible, return score 0, "heard": "", and "missing_ending": "".
+Evaluate from the raw WAV audio:
+1. Overall score (0-100), per-word scores, and key IPA phonemes classified into 3 honest levels ("ok", "blur", or "wrong").
+2. Identify any genuinely mispronounced or dropped sounds (do not invent errors for natural American unreleased stops).
+3. Provide a concrete Vietnamese mouth/tongue placement tip if score < 88.
+4. If the audio is silent, noise-only, or unintelligible, return score 0, heard "", missing_ending "", wrong_sounds "", ipa_items [], word_scores [].
 
-Return ONLY valid JSON with these exact keys:
+Return ONLY valid JSON:
 {
   "score": <integer 0 to 100>,
-  "heard": "<short text/phonetic description of what you heard, or empty string>",
-  "missing_ending": "<exact dropped ending letter(s) or empty string>",
-  "feedback_vi": "<1 short direct Vietnamese sentence explaining what was right or wrong>",
-  "tip_vi": "<1 short concrete Vietnamese mouth/tongue tip if score < 85, else empty string>"
+  "heard": "<short description of what you actually heard, or empty string>",
+  "missing_ending": "<dropped final consonant letter(s) or empty string>",
+  "word_scores": [{"word": "<word>", "score": <0..100>}],
+  "ipa_items": [{"ipa": "<phoneme without slashes>", "status": "ok|blur|wrong"}],
+  "wrong_sounds": "<short Vietnamese summary of wrong/missing sounds, or empty string>",
+  "feedback_vi": "<1 short direct Vietnamese sentence>",
+  "mouth_tip_vi": "<concrete Vietnamese mouth/tongue placement tip if score < 88, else empty string>"
 }
 """
 
@@ -766,7 +879,7 @@ Return ONLY valid JSON with these exact keys:
             ]],
             "generationConfig": [
                 "temperature": 0.1,
-                "maxOutputTokens": 450,
+                "maxOutputTokens": 650,
                 "responseMimeType": "application/json",
                 "thinkingConfig": ["thinkingLevel": "MINIMAL"]
             ]
@@ -833,8 +946,9 @@ Return ONLY valid JSON with these exact keys:
                 score = max(0, min(100, score))
                 let heard = (obj["heard"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                 let missing = (obj["missing_ending"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                let wrongSounds = (obj["wrong_sounds"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                 let fb = (obj["feedback_vi"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-                let tip = (obj["tip_vi"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                let tip = (obj["mouth_tip_vi"] as? String ?? obj["tip_vi"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
 
                 let heardLower = heard.lowercased()
                 let isSilenceResult = score < 20
@@ -849,8 +963,11 @@ Return ONLY valid JSON with these exact keys:
                     self.missingEnding = nil
                     self.aiPhoneticHeard = nil
                     self.aiTipVi = tip.isEmpty ? nil : tip
+                    self.wrongSoundsSummary = nil
+                    self.phonemeScores = []
+                    self.wordScores = []
                     self.aiJudged = true
-                    self.engineBadge = "AI Gemini"
+                    self.engineBadge = "3 Lớp · Gemini AI"
                     self.recognizedText = ""
                     self.matchScore = 0
                     self.feedbackMessage = fb.isEmpty ? "Chưa nghe thấy bạn phát âm từ này. Hãy đọc to, rõ gần micro nhé!" : fb
@@ -858,13 +975,35 @@ Return ONLY valid JSON with these exact keys:
                     return
                 }
 
-                let finalMissing = missing
+                if let rawWords = obj["word_scores"] as? [[String: Any]], !rawWords.isEmpty {
+                    let parsedWords = rawWords.compactMap { item -> WordPronunciationScore? in
+                        let w = (item["word"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard !w.isEmpty else { return nil }
+                        let ws = max(0, min(100, (item["score"] as? Int) ?? Int((item["score"] as? Double) ?? 0)))
+                        return WordPronunciationScore(word: w, score: ws, note: nil)
+                    }
+                    if !parsedWords.isEmpty {
+                        self.wordScores = parsedWords
+                    }
+                }
 
-                self.missingEnding = finalMissing.isEmpty ? nil : finalMissing
+                if let rawIPA = obj["ipa_items"] as? [[String: Any]], !rawIPA.isEmpty {
+                    self.phonemeScores = rawIPA.compactMap { item -> PhonemeScoreItem? in
+                        let ph = (item["ipa"] as? String ?? "").replacingOccurrences(of: "/", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard !ph.isEmpty else { return nil }
+                        let st = (item["status"] as? String ?? "ok").lowercased()
+                        let normSt = (st == "ok" || st == "blur" || st == "wrong") ? st : "blur"
+                        let equivScore = normSt == "ok" ? 90 : (normSt == "blur" ? 65 : 30)
+                        return PhonemeScoreItem(phoneme: ph, status: normSt, score: equivScore)
+                    }
+                }
+
+                self.missingEnding = missing.isEmpty ? nil : missing
+                self.wrongSoundsSummary = wrongSounds.isEmpty ? nil : wrongSounds
                 self.aiPhoneticHeard = heard.isEmpty ? nil : heard
                 self.aiTipVi = tip.isEmpty ? nil : tip
                 self.aiJudged = true
-                self.engineBadge = "AI Gemini"
+                self.engineBadge = "3 Lớp · Gemini AI"
                 self.matchScore = Double(score) / 100.0
                 if !heard.isEmpty {
                     self.recognizedText = heard
@@ -929,6 +1068,10 @@ Return ONLY valid JSON with these exact keys:
     private func evaluatePronunciation() {
         missingEnding = nil
         wordDiffs = []
+        phonemeScores = []
+        wrongSoundsSummary = nil
+        let l2 = buildLayer2Context(target: currentTarget)
+        wordScores = l2.wordScores
 
         let targetNorm = normalize(currentTarget)
         let spokenNorm = normalize(recognizedText)

@@ -1010,7 +1010,49 @@ class WordStore: ObservableObject {
         didSet { writeValue(autoBackupFrequency.rawValue, forKey: autoBackupFreqKey) }
     }
     @Published var lastAutoBackupDate: Date? = nil
+    @Published var isSyncingCloud: Bool = false
+    @Published var cloudSyncStatus: String = ""
+    @Published var cloudLastSyncDate: Date? = nil
     let dailyTarget: Int = 10
+
+    private let supabaseURLKey = "lexinote_supabase_url_v1"
+    private let supabaseAnonKeyAccount = "lexinote_supabase_anon_v1"
+    private let cloudEmailKey = "lexinote_cloud_email_v1"
+    private let cloudUserIDKey = "lexinote_cloud_uid_v1"
+    private let cloudAccessTokenAccount = "lexinote_cloud_access_v1"
+    private let cloudRefreshTokenAccount = "lexinote_cloud_refresh_v1"
+    private let cloudLastSyncKey = "lexinote_cloud_last_sync_v1"
+
+    var supabaseURL: String {
+        get { (UserDefaults.standard.string(forKey: supabaseURLKey) ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+        set {
+            let cleaned = newValue.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            UserDefaults.standard.set(cleaned, forKey: supabaseURLKey)
+            objectWillChange.send()
+        }
+    }
+
+    var supabaseAnonKey: String {
+        get { (KeychainHelper.load(key: supabaseAnonKeyAccount) ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+        set {
+            KeychainHelper.save(key: supabaseAnonKeyAccount, value: newValue.trimmingCharacters(in: .whitespacesAndNewlines))
+            objectWillChange.send()
+        }
+    }
+
+    var cloudEmail: String {
+        get { UserDefaults.standard.string(forKey: cloudEmailKey) ?? "" }
+        set { UserDefaults.standard.set(newValue, forKey: cloudEmailKey); objectWillChange.send() }
+    }
+
+    var cloudUserID: String {
+        get { UserDefaults.standard.string(forKey: cloudUserIDKey) ?? "" }
+        set { UserDefaults.standard.set(newValue, forKey: cloudUserIDKey); objectWillChange.send() }
+    }
+
+    var isCloudSignedIn: Bool {
+        !cloudUserID.isEmpty && !(KeychainHelper.load(key: cloudAccessTokenAccount) ?? "").isEmpty
+    }
 
     var palette: ThemePalette { selectedTheme.palette }
 
@@ -1402,6 +1444,331 @@ class WordStore: ObservableObject {
         }
     }
 
+
+    func makeBackupSnapshot() -> LexiNoteBackup {
+        let custom = allWords.filter { $0.isCustom ?? false }
+        return LexiNoteBackup(
+            masteredIDs: Array(masteredIDs).sorted(),
+            wordReviews: Array(wordReviews.values).sorted { $0.wordID < $1.wordID },
+            customWords: custom,
+            streakCount: streakCount,
+            lastStudyDateString: readValue(forKey: lastDateKey) ?? todayKey(),
+            currentLessonIndex: currentLessonIndex,
+            dailyNewCount: dailyNewCount,
+            dailyReviewCount: dailyReviewCount,
+            dailyDateString: readValue(forKey: dailyDateKey) ?? todayKey(),
+            learnerProfile: learnerProfile
+        )
+    }
+
+    func mergeBackupData(_ remote: LexiNoteBackup) {
+        // 1. Custom words union by id
+        var builtIn = allWords.filter { !($0.isCustom ?? false) }
+        var customMap: [Int: WordItem] = [:]
+        for w in allWords where (w.isCustom ?? false) { customMap[w.id] = w }
+        for w in remote.customWords {
+            var copy = w
+            copy.isCustom = true
+            customMap[w.id] = copy
+        }
+        let mergedCustom = customMap.values.sorted { $0.id < $1.id }
+        allWords = builtIn + mergedCustom
+        saveCustomWords()
+
+        // 2. Word reviews: keep newer lastReviewedAt per wordID
+        var mergedReviews = wordReviews
+        for r in remote.wordReviews {
+            if let local = mergedReviews[r.wordID] {
+                if r.lastReviewedAt > local.lastReviewedAt {
+                    mergedReviews[r.wordID] = r
+                }
+            } else {
+                mergedReviews[r.wordID] = r
+            }
+        }
+        wordReviews = mergedReviews
+        saveReviews()
+
+        // 3. Mastered IDs: union, respecting newer lapsed reviews
+        var mergedMastered = masteredIDs.union(Set(remote.masteredIDs))
+        for (wid, rev) in mergedReviews where rev.box == 0 && rev.lapses > 0 && rev.reps == 0 {
+            mergedMastered.remove(wid)
+        }
+        masteredIDs = mergedMastered
+        saveMastered()
+
+        // 4. Streak & daily counts
+        streakCount = max(streakCount, max(1, remote.streakCount))
+        writeValue(streakCount, forKey: streakKey)
+        let localDate = readValue(forKey: lastDateKey) ?? ""
+        if remote.lastStudyDateString > localDate {
+            writeValue(remote.lastStudyDateString, forKey: lastDateKey)
+        }
+        if remote.dailyDateString == todayKey() {
+            dailyNewCount = max(dailyNewCount, remote.dailyNewCount)
+            dailyReviewCount = max(dailyReviewCount, remote.dailyReviewCount)
+            writeValue(dailyNewCount, forKey: dailyNewKey)
+            writeValue(dailyReviewCount, forKey: dailyReviewKey)
+        }
+
+        // 5. Learner profile (mistakes, notes, dailyHistory)
+        if var rProf = remote.learnerProfile {
+            _ = Self.migrateLegacyProfile(&rProf)
+            _ = Self.migrateLegacyProfile(&learnerProfile)
+
+            var mistakeMap: [String: MistakeRecord] = [:]
+            for m in learnerProfile.mistakes {
+                let k = (m.code ?? m.pattern).lowercased()
+                mistakeMap[k] = m
+            }
+            for rm in rProf.mistakes {
+                let k = (rm.code ?? rm.pattern).lowercased()
+                if let lm = mistakeMap[k] {
+                    if rm.lastSeenAt > lm.lastSeenAt || rm.resolvedCount > lm.resolvedCount {
+                        var combined = rm
+                        combined.count = max(lm.count, rm.count)
+                        combined.resolvedCount = max(lm.resolvedCount, rm.resolvedCount)
+                        mistakeMap[k] = combined
+                    }
+                } else {
+                    mistakeMap[k] = rm
+                }
+            }
+            learnerProfile.mistakes = Array(mistakeMap.values.sorted { $0.lastSeenAt > $1.lastSeenAt }.prefix(20))
+
+            var notes = allCompanionNoteItems()
+            var seenNotes = Set(notes.map { $0.text.lowercased() })
+            for rn in (rProf.companionNoteItems ?? []) {
+                if !seenNotes.contains(rn.text.lowercased()) {
+                    seenNotes.insert(rn.text.lowercased())
+                    notes.append(rn)
+                }
+            }
+            learnerProfile.companionNoteItems = Array(notes.prefix(12))
+            learnerProfile.companionNotes = learnerProfile.companionNoteItems?.map(\.text)
+
+            var histMap: [String: DailyActivityPoint] = [:]
+            for h in (learnerProfile.dailyHistory ?? []) { histMap[h.date] = h }
+            for rh in (rProf.dailyHistory ?? []) {
+                if let lh = histMap[rh.date] {
+                    histMap[rh.date] = DailyActivityPoint(
+                        date: rh.date,
+                        vocabCount: max(lh.vocabCount, rh.vocabCount),
+                        chatTurns: max(lh.chatTurns, rh.chatTurns),
+                        micTurns: max(lh.micTurns, rh.micTurns),
+                        grammarCount: max(lh.grammarCount, rh.grammarCount)
+                    )
+                } else {
+                    histMap[rh.date] = rh
+                }
+            }
+            learnerProfile.dailyHistory = Array(histMap.values.sorted { $0.date < $1.date }.suffix(14))
+            saveLearnerProfile()
+        }
+
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    func cloudSignUp(email: String, password: String) {
+        cloudAuth(endpoint: "/auth/v1/signup", email: email, password: password, isSignUp: true)
+    }
+
+    func cloudSignIn(email: String, password: String) {
+        cloudAuth(endpoint: "/auth/v1/token?grant_type=password", email: email, password: password, isSignUp: false)
+    }
+
+    func cloudSignOut() {
+        KeychainHelper.save(key: cloudAccessTokenAccount, value: "")
+        KeychainHelper.save(key: cloudRefreshTokenAccount, value: "")
+        cloudUserID = ""
+        cloudEmail = ""
+        cloudSyncStatus = "Đã đăng xuất tài khoản Cloud."
+        objectWillChange.send()
+    }
+
+    private func cloudAuth(endpoint: String, email: String, password: String, isSignUp: Bool) {
+        let base = supabaseURL
+        let anon = supabaseAnonKey
+        let cleanEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !base.isEmpty, !anon.isEmpty else {
+            cloudSyncStatus = "Vui lòng nhập Supabase URL và Anon Key trước."
+            return
+        }
+        guard !cleanEmail.isEmpty, password.count >= 6 else {
+            cloudSyncStatus = "Email không hợp lệ hoặc mật khẩu dưới 6 ký tự."
+            return
+        }
+        guard let url = URL(string: base + endpoint) else {
+            cloudSyncStatus = "Supabase URL không hợp lệ."
+            return
+        }
+        isSyncingCloud = true
+        cloudSyncStatus = isSignUp ? "Đang tạo tài khoản..." : "Đang đăng nhập..."
+
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.timeoutInterval = 18
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue(anon, forHTTPHeaderField: "apikey")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: ["email": cleanEmail, "password": password])
+
+        URLSession.shared.dataTask(with: req) { [weak self] data, resp, err in
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                self.isSyncingCloud = false
+                let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+                guard err == nil, let data = data,
+                      let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                    self.cloudSyncStatus = "Lỗi kết nối Cloud: \(err?.localizedDescription ?? "Không rõ")"
+                    return
+                }
+                if !(200...299).contains(code) {
+                    let msg = (obj["error_description"] as? String) ?? (obj["msg"] as? String) ?? (obj["message"] as? String) ?? "Mã \(code)"
+                    self.cloudSyncStatus = "Thất bại: \(msg)"
+                    return
+                }
+                if let access = obj["access_token"] as? String,
+                   let user = obj["user"] as? [String: Any],
+                   let uid = user["id"] as? String {
+                    let refresh = obj["refresh_token"] as? String ?? ""
+                    KeychainHelper.save(key: self.cloudAccessTokenAccount, value: access)
+                    KeychainHelper.save(key: self.cloudRefreshTokenAccount, value: refresh)
+                    self.cloudUserID = uid
+                    self.cloudEmail = cleanEmail
+                    self.cloudSyncStatus = "Đã đăng nhập! Đang đồng bộ..."
+                    self.syncWithCloud()
+                } else if isSignUp {
+                    self.cloudSyncStatus = "Đã tạo tài khoản! Nếu Supabase bật xác nhận email, hãy kiểm tra hộp thư rồi bấm Đăng nhập."
+                } else {
+                    self.cloudSyncStatus = "Không nhận được phiên đăng nhập."
+                }
+            }
+        }.resume()
+    }
+
+    func syncWithCloud(retriedRefresh: Bool = false) {
+        let base = supabaseURL
+        let anon = supabaseAnonKey
+        let uid = cloudUserID
+        guard !base.isEmpty, !anon.isEmpty, !uid.isEmpty,
+              let token = KeychainHelper.load(key: cloudAccessTokenAccount), !token.isEmpty else {
+            cloudSyncStatus = "Chưa đăng nhập tài khoản Cloud."
+            return
+        }
+        guard let pullURL = URL(string: "\(base)/rest/v1/lexinote_backups?user_id=eq.\(uid)&select=payload,updated_at") else {
+            cloudSyncStatus = "URL đồng bộ không hợp lệ."
+            return
+        }
+        isSyncingCloud = true
+        cloudSyncStatus = "Đang đồng bộ 2 chiều với Cloud..."
+
+        var getReq = URLRequest(url: pullURL)
+        getReq.httpMethod = "GET"
+        getReq.timeoutInterval = 18
+        getReq.setValue(anon, forHTTPHeaderField: "apikey")
+        getReq.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+
+        URLSession.shared.dataTask(with: getReq) { [weak self] data, resp, err in
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+                if code == 401 && !retriedRefresh {
+                    self.refreshCloudTokenAndRetrySync()
+                    return
+                }
+                guard err == nil, (200...299).contains(code), let data = data else {
+                    self.isSyncingCloud = false
+                    self.cloudSyncStatus = "Lỗi tải Cloud (mã \(code))."
+                    return
+                }
+                let decoder = JSONDecoder()
+                decoder.dateDecodingStrategy = .iso8601
+                if let rows = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]],
+                   let first = rows.first,
+                   let payloadObj = first["payload"],
+                   let payloadData = try? JSONSerialization.data(withJSONObject: payloadObj),
+                   let remoteBackup = try? decoder.decode(LexiNoteBackup.self, from: payloadData) {
+                    self.mergeBackupData(remoteBackup)
+                }
+                self.pushMergedBackupToCloud(base: base, anon: anon, uid: uid, token: token)
+            }
+        }.resume()
+    }
+
+    private func refreshCloudTokenAndRetrySync() {
+        let base = supabaseURL
+        let anon = supabaseAnonKey
+        guard let refresh = KeychainHelper.load(key: cloudRefreshTokenAccount), !refresh.isEmpty,
+              let url = URL(string: "\(base)/auth/v1/token?grant_type=refresh_token") else {
+            isSyncingCloud = false
+            cloudSyncStatus = "Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại."
+            return
+        }
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue(anon, forHTTPHeaderField: "apikey")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: ["refresh_token": refresh])
+        URLSession.shared.dataTask(with: req) { [weak self] data, resp, _ in
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+                guard (200...299).contains(code), let data = data,
+                      let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                      let newAccess = obj["access_token"] as? String else {
+                    self.isSyncingCloud = false
+                    self.cloudSyncStatus = "Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại."
+                    return
+                }
+                KeychainHelper.save(key: self.cloudAccessTokenAccount, value: newAccess)
+                if let newRef = obj["refresh_token"] as? String {
+                    KeychainHelper.save(key: self.cloudRefreshTokenAccount, value: newRef)
+                }
+                self.syncWithCloud(retriedRefresh: true)
+            }
+        }.resume()
+    }
+
+    private func pushMergedBackupToCloud(base: String, anon: String, uid: String, token: String) {
+        guard let pushURL = URL(string: "\(base)/rest/v1/lexinote_backups?on_conflict=user_id") else {
+            isSyncingCloud = false
+            return
+        }
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        guard let snapData = try? encoder.encode(makeBackupSnapshot()),
+              let snapObj = try? JSONSerialization.jsonObject(with: snapData) else {
+            isSyncingCloud = false
+            cloudSyncStatus = "Không thể đóng gói dữ liệu đồng bộ."
+            return
+        }
+        let isoNow = ISO8601DateFormatter().string(from: Date())
+        let row: [String: Any] = ["user_id": uid, "payload": snapObj, "updated_at": isoNow]
+
+        var postReq = URLRequest(url: pushURL)
+        postReq.httpMethod = "POST"
+        postReq.timeoutInterval = 18
+        postReq.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        postReq.setValue(anon, forHTTPHeaderField: "apikey")
+        postReq.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        postReq.setValue("resolution=merge-duplicates", forHTTPHeaderField: "Prefer")
+        postReq.httpBody = try? JSONSerialization.data(withJSONObject: row)
+
+        URLSession.shared.dataTask(with: postReq) { [weak self] _, resp, err in
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                self.isSyncingCloud = false
+                let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+                if err == nil && (200...299).contains(code) {
+                    let now = Date()
+                    self.cloudLastSyncDate = now
+                    self.cloudSyncStatus = "Đồng bộ thành công lúc \(now.formatted(date: .omitted, time: .shortened))!"
+                } else {
+                    self.cloudSyncStatus = "Lưu Cloud thất bại (mã \(code))."
+                }
+            }
+        }.resume()
+    }
 
     var autoBackupFileURL: URL? {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?
