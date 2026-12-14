@@ -366,7 +366,7 @@ struct PronunciationResultDetailsView: View {
                 }
             }
 
-            if let missing = checker.missingEnding, !missing.isEmpty, checker.matchScore >= 0.20 {
+            if let missing = checker.missingEnding, !missing.isEmpty, (checker.matchScore ?? 0) >= 0.20 {
                 let trimmed = target.trimmingCharacters(in: .whitespacesAndNewlines)
                 if trimmed.lowercased().hasSuffix(missing.lowercased()) {
                     let stem = String(trimmed.dropLast(missing.count))
