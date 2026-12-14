@@ -615,7 +615,7 @@ final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDeleg
             }
 
             let now = Date().timeIntervalSinceReferenceDate
-            guard let self = self, now - self.lastLevelUpdate >= 0.07 else { return }
+            guard now - self.lastLevelUpdate >= 0.07 else { return }
             self.lastLevelUpdate = now
             let level = self.computeRMSLevel(buffer: buffer)
             DispatchQueue.main.async {
