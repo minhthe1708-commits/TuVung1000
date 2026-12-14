@@ -561,24 +561,10 @@ final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDeleg
             }
         }
 
-        if interruptionObserver == nil {
-            interruptionObserver = NotificationCenter.default.addObserver(
-                forName: AVAudioSession.interruptionNotification,
-                object: nil,
-                queue: .main
-            ) { [weak self] _ in
-                guard let self = self, self.isRecording else { return }
-                self.stopAndCommit()
-            }
-        }
         audioEngine.prepare()
         do {
             try audioEngine.start()
             isRecording = true
-            silenceTimer?.invalidate()
-            silenceTimer = Timer.scheduledTimer(withTimeInterval: 4.5, repeats: false) { [weak self] _ in
-                self?.stopAndCommit()
-            }
         } catch {
             recordingFile = nil
             feedbackMessage = "Lỗi khởi động ghi âm."
@@ -1179,10 +1165,24 @@ final class VoiceInputManager: ObservableObject {
             request.append(buffer)
         }
 
+        if interruptionObserver == nil {
+            interruptionObserver = NotificationCenter.default.addObserver(
+                forName: AVAudioSession.interruptionNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                guard let self = self, self.isRecording else { return }
+                self.stopAndCommit()
+            }
+        }
         audioEngine.prepare()
         do {
             try audioEngine.start()
             isRecording = true
+            silenceTimer?.invalidate()
+            silenceTimer = Timer.scheduledTimer(withTimeInterval: 4.5, repeats: false) { [weak self] _ in
+                self?.stopAndCommit()
+            }
         } catch {
             errorMessage = "Không thể khởi động Micro."
             restoreSpeakerSession()
