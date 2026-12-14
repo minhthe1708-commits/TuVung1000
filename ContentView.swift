@@ -3583,7 +3583,6 @@ struct ReleaseNotesSheet: View {
             List {
                 Section("v2.3.1 (Build 42) — Mới nhất") {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("• Thêm đăng nhập tài khoản Email & Đồng bộ Cloud 2 chiều qua Supabase (gộp thông minh tiến độ SRS, từ đã thuộc, chuỗi ngày và lỗi sai giữa iPhone và LexiNote Web).")
                     }
                     .font(.caption)
                     .foregroundColor(pal.ink)
@@ -5637,11 +5636,6 @@ struct SettingsView: View {
     @ObservedObject private var speaker = SpeechSpeaker.shared
     @Environment(\.dismiss) var dismiss
     @State private var apiKeyInput: String = ""
-    @State private var sbURLInput: String = ""
-    @State private var sbAnonInput: String = ""
-    @State private var cloudEmailInput: String = ""
-    @State private var cloudPassInput: String = ""
-    @State private var showSupabaseConfig: Bool = false
     @State private var savedBanner: Bool = false
     @FocusState private var isApiKeyFocused: Bool
 
@@ -5897,95 +5891,6 @@ struct SettingsView: View {
                 }
 
                 Section(
-                    header: Text("Tài khoản & Đồng bộ Cloud (Email)"),
-                    footer: Text("Đăng nhập cùng Email trên iPhone và LexiNote Web để gộp tiến độ tự động qua Supabase (miễn phí, không cần thẻ).")
-                ) {
-                    DisclosureGroup("Cấu hình máy chủ Supabase", isExpanded: $showSupabaseConfig) {
-                        TextField("https://xxxx.supabase.co", text: $sbURLInput)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                        SecureField("Supabase Anon Public Key...", text: $sbAnonInput)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                        Button("Lưu cấu hình Supabase") {
-                            store.supabaseURL = sbURLInput
-                            store.supabaseAnonKey = sbAnonInput
-                            showSupabaseConfig = false
-                        }
-                        .foregroundColor(pal.accent)
-                    }
-                    .listRowBackground(pal.card)
-
-                    if store.isCloudSignedIn {
-                        HStack {
-                            Text("Tài khoản")
-                            Spacer()
-                            Text(store.cloudEmail).foregroundColor(pal.green).font(.caption.bold())
-                        }
-                        .listRowBackground(pal.card)
-
-                        Button {
-                            store.supabaseURL = sbURLInput
-                            store.supabaseAnonKey = sbAnonInput
-                            store.syncWithCloud()
-                        } label: {
-                            HStack {
-                                Label(store.isSyncingCloud ? "Đang đồng bộ..." : "Đồng bộ ngay (2 chiều)", systemImage: "arrow.triangle.2.circlepath.icloud")
-                                    .foregroundColor(pal.accent)
-                                if store.isSyncingCloud {
-                                    Spacer()
-                                    ProgressView().scaleEffect(0.8)
-                                }
-                            }
-                        }
-                        .disabled(store.isSyncingCloud)
-                        .listRowBackground(pal.card)
-
-                        Button(role: .destructive) {
-                            store.cloudSignOut()
-                        } label: {
-                            Label("Đăng xuất tài khoản Cloud", systemImage: "rectangle.portrait.and.arrow.right")
-                        }
-                        .listRowBackground(pal.card)
-                    } else {
-                        TextField("Email đăng nhập...", text: $cloudEmailInput)
-                            .keyboardType(.emailAddress)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .listRowBackground(pal.card)
-                        SecureField("Mật khẩu (>= 6 ký tự)...", text: $cloudPassInput)
-                            .listRowBackground(pal.card)
-                        HStack(spacing: 12) {
-                            Button("Đăng nhập") {
-                                store.supabaseURL = sbURLInput
-                                store.supabaseAnonKey = sbAnonInput
-                                store.cloudSignIn(email: cloudEmailInput, password: cloudPassInput)
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .tint(pal.accent)
-                            .disabled(store.isSyncingCloud)
-
-                            Button("Đăng ký") {
-                                store.supabaseURL = sbURLInput
-                                store.supabaseAnonKey = sbAnonInput
-                                store.cloudSignUp(email: cloudEmailInput, password: cloudPassInput)
-                            }
-                            .buttonStyle(.bordered)
-                            .tint(pal.green)
-                            .disabled(store.isSyncingCloud)
-                        }
-                        .listRowBackground(pal.card)
-                    }
-
-                    if !store.cloudSyncStatus.isEmpty {
-                        Text(store.cloudSyncStatus)
-                            .font(.caption)
-                            .foregroundColor(pal.muted)
-                            .listRowBackground(pal.card)
-                    }
-                }
-
-                Section(
                     header: Text("Gemini API Key (Bảo mật Keychain)"),
                     footer: Text("API Key được lưu an toàn trong iOS Keychain trên máy, không đưa vào file sao lưu.")
                 ) {
@@ -6070,10 +5975,6 @@ struct SettingsView: View {
             }
             .onAppear {
                 apiKeyInput = store.geminiAPIKey
-                sbURLInput = store.supabaseURL
-                sbAnonInput = store.supabaseAnonKey
-                cloudEmailInput = store.cloudEmail
-                showSupabaseConfig = store.supabaseURL.isEmpty || store.supabaseAnonKey.isEmpty
             }
             .onDisappear {
                 isApiKeyFocused = false
