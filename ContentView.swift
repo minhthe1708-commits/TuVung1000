@@ -608,6 +608,12 @@ struct StudyTabView: View {
                 .padding(.vertical, 8)
             }
             .background(pal.bg.ignoresSafeArea())
+            .onDisappear {
+                checker.stopPlayback()
+                if checker.isRecording {
+                    checker.stopAndEvaluate()
+                }
+            }
             .navigationTitle("LexiNote")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(pal.bg, for: .navigationBar)
@@ -4853,10 +4859,12 @@ struct ErrorDrillSheet: View {
         ]
         req.httpBody = try? JSONSerialization.data(withJSONObject: body)
 
-        URLSession.shared.dataTask(with: req) { data, _, _ in
+        URLSession.shared.dataTask(with: req) { data, resp, err in
             DispatchQueue.main.async {
                 self.isLoading = false
-                if let data = data,
+                let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+                if err == nil, (200...299).contains(code),
+                   let data = data,
                    let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                    let candidates = root["candidates"] as? [[String: Any]],
                    let content = candidates.first?["content"] as? [String: Any],
@@ -4870,9 +4878,6 @@ struct ErrorDrillSheet: View {
                         let qCode = (q.mistake_code ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
                         if !qCode.isEmpty {
                             copy.targetMistakeID = mistakes.first(where: { ($0.code ?? "").lowercased() == qCode })?.id
-                        }
-                        if copy.targetMistakeID == nil, !mistakes.isEmpty {
-                            copy.targetMistakeID = mistakes.first?.id
                         }
                         return copy
                     }

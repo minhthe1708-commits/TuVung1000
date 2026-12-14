@@ -457,14 +457,18 @@ final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDeleg
         audioLevels = Array(repeating: 0.1, count: 16)
         isFinalized = false
 
+        let geminiKey = (KeychainHelper.load(key: "gemini_api_key_v1") ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let canUseGemini = SpeechSpeaker.shared.aiPronunciationJudgeEnabled && !geminiKey.isEmpty
+
         SFSpeechRecognizer.requestAuthorization { authStatus in
             DispatchQueue.main.async {
-                guard authStatus == .authorized else {
-                    self.feedbackMessage = "Vui lòng cấp quyền Nhận diện giọng nói trong Cài đặt iPhone."
-                    return
-                }
-                guard let recognizer = self.speechRecognizer, recognizer.isAvailable else {
-                    self.feedbackMessage = "Micro nhận diện tạm thời không khả dụng (kiểm tra mạng hoặc bật Đọc chính tả trong Cài đặt iPhone)."
+                let speechReady = (authStatus == .authorized) && (self.speechRecognizer?.isAvailable ?? false)
+                if !speechReady && !canUseGemini {
+                    if authStatus != .authorized {
+                        self.feedbackMessage = "Vui lòng cấp quyền Nhận diện giọng nói trong Cài đặt iPhone."
+                    } else {
+                        self.feedbackMessage = "Micro nhận diện tạm thời không khả dụng (kiểm tra mạng hoặc bật Đọc chính tả trong Cài đặt iPhone)."
+                    }
                     return
                 }
                 AVAudioApplication.requestRecordPermission { granted in
@@ -473,14 +477,14 @@ final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDeleg
                             self.feedbackMessage = "Vui lòng cấp quyền Micro trong Cài đặt iPhone."
                             return
                         }
-                        self.beginAudioSession()
+                        self.beginAudioSession(useSpeechRecognizer: speechReady)
                     }
                 }
             }
         }
     }
 
-    private func beginAudioSession() {
+    private func beginAudioSession(useSpeechRecognizer: Bool) {
         recognitionTask?.cancel()
         recognitionTask = nil
         try? FileManager.default.removeItem(at: recordingURL)
@@ -494,9 +498,15 @@ final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDeleg
             return
         }
 
-        let request = SFSpeechAudioBufferRecognitionRequest()
-        request.shouldReportPartialResults = true
-        self.recognitionRequest = request
+        var request: SFSpeechAudioBufferRecognitionRequest? = nil
+        if useSpeechRecognizer {
+            let r = SFSpeechAudioBufferRecognitionRequest()
+            r.shouldReportPartialResults = true
+            self.recognitionRequest = r
+            request = r
+        } else {
+            self.recognitionRequest = nil
+        }
 
         let inputNode = audioEngine.inputNode
         let format = inputNode.outputFormat(forBus: 0)
@@ -510,7 +520,7 @@ final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDeleg
 
         inputNode.removeTap(onBus: 0)
         inputNode.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
-            request.append(buffer)
+            request?.append(buffer)
             try? self?.recordingFile?.write(from: buffer)
             if let self = self, let ch = buffer.floatChannelData?[0] {
                 let count = Int(buffer.frameLength)
@@ -551,10 +561,24 @@ final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDeleg
             }
         }
 
+        if interruptionObserver == nil {
+            interruptionObserver = NotificationCenter.default.addObserver(
+                forName: AVAudioSession.interruptionNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                guard let self = self, self.isRecording else { return }
+                self.stopAndCommit()
+            }
+        }
         audioEngine.prepare()
         do {
             try audioEngine.start()
             isRecording = true
+            silenceTimer?.invalidate()
+            silenceTimer = Timer.scheduledTimer(withTimeInterval: 4.5, repeats: false) { [weak self] _ in
+                self?.stopAndCommit()
+            }
         } catch {
             recordingFile = nil
             feedbackMessage = "Lỗi khởi động ghi âm."
@@ -562,7 +586,8 @@ final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDeleg
             return
         }
 
-        recognitionTask = speechRecognizer?.recognitionTask(with: request) { [weak self] result, error in
+        if let request = request {
+            recognitionTask = speechRecognizer?.recognitionTask(with: request) { [weak self] result, error in
             guard let self else { return }
             DispatchQueue.main.async {
                 if let result = result, !self.isFinalized {
@@ -581,6 +606,9 @@ final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDeleg
                     self.stopAndEvaluate()
                 }
             }
+            }
+        } else {
+            recognitionTask = nil
         }
     }
 
@@ -653,14 +681,22 @@ final class PronunciationChecker: NSObject, ObservableObject, AVAudioPlayerDeleg
     private func hasDetectedSpeech(pcm: [Int16]) -> Bool {
         let minSamples = max(3200, recordedSampleRate / 5)
         guard pcm.count >= minSamples else { return false }
-        var peak = 0
-        var activeSamples = 0
-        for sample in pcm {
-            let amp = abs(Int(sample))
-            if amp > peak { peak = amp }
-            if amp >= 500 { activeSamples += 1 }
+        let frameSize = 320 // 20ms at 16kHz
+        var speechFrames = 0
+        var maxFrameRMS: Double = 0
+        var idx = 0
+        while idx + frameSize <= pcm.count {
+            var sumSq: Double = 0
+            for j in idx..<(idx + frameSize) {
+                let v = Double(pcm[j])
+                sumSq += v * v
+            }
+            let rms = sqrt(sumSq / Double(frameSize))
+            if rms > maxFrameRMS { maxFrameRMS = rms }
+            if rms >= 320.0 { speechFrames += 1 }
+            idx += frameSize
         }
-        return peak >= 900 && activeSamples >= 320
+        return maxFrameRMS >= 420.0 && speechFrames >= 4
     }
 
     private func buildRecordedWavData(pcm: [Int16]) -> Data? {
@@ -769,9 +805,23 @@ Return ONLY valid JSON with these exact keys:
                 guard let self = self, token == self.evaluationToken else { return }
                 if let nsErr = err as NSError?, nsErr.code == NSURLErrorCancelled { return }
                 self.isAnalyzingAI = false
+                if let http = resp as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+                    if self.recognizedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        self.matchScore = 0
+                        if http.statusCode == 401 || http.statusCode == 403 {
+                            self.feedbackMessage = "API Key Gemini không hợp lệ (mã \(http.statusCode)). Kiểm tra lại ở Cài đặt."
+                        } else if http.statusCode == 429 {
+                            self.feedbackMessage = "Gemini đang hết lượt miễn phí trong phút này (429). Đợi vài giây rồi thử lại."
+                        } else {
+                            self.feedbackMessage = "Lỗi máy chủ Gemini (mã \(http.statusCode)). Vui lòng thử lại."
+                        }
+                        PronunciationFeedbackPlayer.shared.play(.error)
+                    } else {
+                        self.evaluatePronunciation()
+                    }
+                    return
+                }
                 guard err == nil,
-                      let http = resp as? HTTPURLResponse,
-                      (200...299).contains(http.statusCode),
                       let data = data,
                       let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                       let candidates = root["candidates"] as? [[String: Any]],
@@ -1056,9 +1106,13 @@ final class VoiceInputManager: ObservableObject {
     private var silenceTimer: Timer?
     private var onFinalResult: ((String) -> Void)?
     private var didEmitResult: Bool = false
+    private var interruptionObserver: NSObjectProtocol?
 
     deinit {
         silenceTimer?.invalidate()
+        if let obs = interruptionObserver {
+            NotificationCenter.default.removeObserver(obs)
+        }
         if audioEngine.isRunning {
             audioEngine.stop()
             audioEngine.inputNode.removeTap(onBus: 0)

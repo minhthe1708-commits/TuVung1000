@@ -1066,20 +1066,7 @@ class WordStore: ObservableObject {
         }
         if let profileData = UserDefaults.standard.data(forKey: learnerProfileKey),
            var decodedProfile = try? JSONDecoder().decode(LearnerMemoryProfile.self, from: profileData) {
-            var needsSave = false
-            for idx in decodedProfile.mistakes.indices {
-                if (decodedProfile.mistakes[idx].code ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    decodedProfile.mistakes[idx].code = "legacy_\(decodedProfile.mistakes[idx].id.uuidString.prefix(8).lowercased())"
-                    needsSave = true
-                }
-            }
-            if (decodedProfile.companionNoteItems?.isEmpty ?? true),
-               let legacyNotes = decodedProfile.companionNotes, !legacyNotes.isEmpty {
-                decodedProfile.companionNoteItems = legacyNotes.map {
-                    CompanionNoteItem(text: $0, source: "Ghi chú cũ", createdAt: Date(), confidence: 1.0)
-                }
-                needsSave = true
-            }
+            let needsSave = Self.migrateLegacyProfile(&decodedProfile)
             self.learnerProfile = decodedProfile
             if needsSave { saveLearnerProfile() }
         }
@@ -1402,7 +1389,8 @@ class WordStore: ObservableObject {
             writeValue(backup.dailyDateString, forKey: dailyDateKey)
             refreshDailyCountersIfNeeded()
 
-            if let restoredProfile = backup.learnerProfile {
+            if var restoredProfile = backup.learnerProfile {
+                _ = Self.migrateLegacyProfile(&restoredProfile)
                 learnerProfile = restoredProfile
                 saveLearnerProfile()
             }
@@ -1468,6 +1456,24 @@ class WordStore: ObservableObject {
             }
         let byID = Dictionary(uniqueKeysWithValues: allWords.map { ($0.id, $0) })
         return weakStates.compactMap { byID[$0.wordID] }.prefix(limit).map { $0 }
+    }
+
+    private static func migrateLegacyProfile(_ profile: inout LearnerMemoryProfile) -> Bool {
+        var changed = false
+        for idx in profile.mistakes.indices {
+            if (profile.mistakes[idx].code ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                profile.mistakes[idx].code = "legacy_\(profile.mistakes[idx].id.uuidString.prefix(8).lowercased())"
+                changed = true
+            }
+        }
+        if (profile.companionNoteItems?.isEmpty ?? true),
+           let legacyNotes = profile.companionNotes, !legacyNotes.isEmpty {
+            profile.companionNoteItems = legacyNotes.map {
+                CompanionNoteItem(text: $0, source: "Ghi chú cũ", createdAt: Date(), confidence: 1.0)
+            }
+            changed = true
+        }
+        return changed
     }
 
     func saveLearnerProfile() {
